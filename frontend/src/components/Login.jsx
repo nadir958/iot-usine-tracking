@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Factory } from 'lucide-react';
 import { apiFetch, IS_DEMO, setToken } from '../api';
 
 export default function Login({ onLogin }) {
@@ -29,16 +28,23 @@ export default function Login({ onLogin }) {
   return (
     <div className="login-wrapper">
       <form className="card login-card" onSubmit={handleSubmit}>
-        <div className="brand" style={{ marginBottom: '1rem' }}>
-          <Factory size={24} color="#3b82f6" />
-          <span>Usine 4.0 — Connexion</span>
+        <div className="brand" style={{ marginBottom: '0.5rem' }}>
+          <div className="brand-icon">IoT</div>
+          <div>
+            <div>Usine 4.0</div>
+            <div style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--muted)' }}>
+              Suivi des ouvriers en temps réel
+            </div>
+          </div>
         </div>
+
         {IS_DEMO && (
-          <div className="badge badge-warning" style={{ marginBottom: '0.75rem' }}>
+          <div className="badge badge-warning" style={{ margin: '0.75rem 0' }}>
             Mode Démo (données simulées) — clique sur Se connecter
           </div>
         )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '1rem' }}>
           <input
             className="input"
             placeholder="Nom d'utilisateur"

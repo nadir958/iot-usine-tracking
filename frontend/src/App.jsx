@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import { Factory, History, LogOut, Radio, Settings } from 'lucide-react';
+import { History, LogOut, Radio, Settings } from 'lucide-react';
 import { apiFetch, getToken, IS_DEMO, setToken } from './api';
 import Login from './components/Login';
 import LiveView from './components/LiveView';
@@ -84,43 +84,43 @@ export default function App() {
   }
 
   return (
-    <div>
+    <div className="app-shell">
       <header className="navbar">
         <div className="brand">
-          <Factory size={22} color="#3b82f6" />
-          <span>Usine 4.0 — Suivi Ouvriers</span>
+          <div className="brand-icon">IoT</div>
+          <span>Usine 4.0</span>
         </div>
 
         <nav className="nav-tabs">
           <button className={`tab-btn ${tab === 'live' ? 'active' : ''}`} onClick={() => setTab('live')}>
-            <Radio size={16} /> Temps Réel
+            <Radio size={15} /> Temps Réel
           </button>
           <button className={`tab-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
-            <History size={16} /> Historique (5 min)
+            <History size={15} /> Historique
           </button>
           <button className={`tab-btn ${tab === 'admin' ? 'active' : ''}`} onClick={() => setTab('admin')}>
-            <Settings size={16} /> Administration
+            <Settings size={15} /> Administration
           </button>
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <span style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>
-            {user.username} ({user.role})
+          <span className={`badge ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
+            ● {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} ESP32
           </span>
           <button
             className="btn btn-outline"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 0.7rem' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.42rem 0.75rem' }}
             onClick={() => {
               setToken(null);
               setUser(null);
             }}
           >
-            <LogOut size={15} /> Quitter
+            <LogOut size={14} /> Quitter
           </button>
         </div>
       </header>
 
-      <main className="container">
+      <main>
         {tab === 'live' && (
           <LiveView stats={stats} zones={zones} liveWorkers={liveWorkers} wsConnected={wsConnected} />
         )}
