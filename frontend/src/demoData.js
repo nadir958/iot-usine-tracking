@@ -5,8 +5,8 @@ const minsAgo = (m) => new Date(now - m * 60_000).toISOString();
 
 const state = {
   zones: [
-    { id: 1, nom: 'Atelier Assemblage', description: 'Zone principale de montage', plan_x: 40, plan_y: 40, plan_w: 390, plan_h: 320 },
-    { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', plan_x: 470, plan_y: 40, plan_w: 390, plan_h: 320 },
+    { id: 1, nom: 'Atelier Assemblage', description: 'Zone principale de montage', zone_type: 'normale', plan_x: 40, plan_y: 40, plan_w: 390, plan_h: 320 },
+    { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', zone_type: 'restreinte', plan_x: 470, plan_y: 40, plan_w: 390, plan_h: 320 },
   ],
   nodes: [
     { id: 1, esp_code: 'esp32_01', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online' },
@@ -113,6 +113,7 @@ export async function handleDemoRequest(path, options = {}) {
         id: idx + 1,
         nom: body.nom,
         description: body.description || '',
+        zone_type: body.zone_type || 'normale',
         plan_x: 40 + (idx % 2) * 430,
         plan_y: 40 + Math.floor(idx / 2) * 180,
         plan_w: 360,

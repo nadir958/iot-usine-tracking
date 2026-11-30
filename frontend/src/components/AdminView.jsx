@@ -4,6 +4,7 @@ import { apiFetch } from '../api';
 
 export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, notificationsEnabled = true, onRefresh }) {
   const [zoneName, setZoneName] = useState('');
+  const [zoneType, setZoneType] = useState('normale');
   const [matricule, setMatricule] = useState('');
   const [nomComplet, setNomComplet] = useState('');
   const [poste, setPoste] = useState('');
@@ -45,12 +46,18 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
             onSubmit={(e) => {
               e.preventDefault();
               handleAction(async () => {
-                await apiFetch('/zones', { method: 'POST', body: JSON.stringify({ nom: zoneName }) });
+                await apiFetch('/zones', { method: 'POST', body: JSON.stringify({ nom: zoneName, zone_type: zoneType }) });
                 setZoneName('');
+                setZoneType('normale');
               });
             }}
           >
             <input className="input" placeholder="Nom de la zone" value={zoneName} onChange={(e) => setZoneName(e.target.value)} required />
+            <select className="select" value={zoneType} onChange={(e) => setZoneType(e.target.value)}>
+              <option value="normale">Normale</option>
+              <option value="restreinte">Restreinte</option>
+              <option value="danger">Danger</option>
+            </select>
             <button className="btn" type="submit">Ajouter</button>
           </form>
         </div>

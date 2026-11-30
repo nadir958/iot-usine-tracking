@@ -13,12 +13,14 @@ router.get('/zones', async (req, res) => {
 });
 
 router.post('/zones', requireRole('admin'), async (req, res) => {
-  const { nom, description = '', plan_x = 40, plan_y = 40, plan_w = 340, plan_h = 260 } = req.body || {};
+  const { nom, description = '', zone_type = 'normale', plan_x = 40, plan_y = 40, plan_w = 340, plan_h = 260 } = req.body || {};
   if (!nom) return res.status(400).json({ error: 'nom requis' });
+  const allowedTypes = ['normale', 'restreinte', 'danger'];
+  if (!allowedTypes.includes(zone_type)) return res.status(400).json({ error: 'zone_type invalide' });
   try {
     const { rows } = await pool.query(
-      'INSERT INTO zones (nom, description, plan_x, plan_y, plan_w, plan_h) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
-      [nom.trim(), description, Number(plan_x), Number(plan_y), Number(plan_w), Number(plan_h)]
+      'INSERT INTO zones (nom, description, zone_type, plan_x, plan_y, plan_w, plan_h) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
+      [nom.trim(), description, zone_type, Number(plan_x), Number(plan_y), Number(plan_w), Number(plan_h)]
     );
     return res.status(201).json(rows[0]);
   } catch (err) {
@@ -27,21 +29,23 @@ router.post('/zones', requireRole('admin'), async (req, res) => {
 });
 
 router.patch('/zones/:id', requireRole('admin'), async (req, res) => {
-  const { plan_x, plan_y, plan_w, plan_h } = req.body || {};
+  const { plan_x, plan_y, plan_w, plan_h, zone_type } = req.body || {};
   try {
     const { rows } = await pool.query(
       `UPDATE zones
        SET plan_x = COALESCE($1, plan_x),
            plan_y = COALESCE($2, plan_y),
            plan_w = COALESCE($3, plan_w),
-           plan_h = COALESCE($4, plan_h)
-       WHERE id = $5
+           plan_h = COALESCE($4, plan_h),
+           zone_type = COALESCE($5, zone_type)
+       WHERE id = $6
        RETURNING *`,
       [
         plan_x != null ? Math.round(Number(plan_x)) : null,
         plan_y != null ? Math.round(Number(plan_y)) : null,
         plan_w != null ? Math.max(120, Math.round(Number(plan_w))) : null,
         plan_h != null ? Math.max(100, Math.round(Number(plan_h))) : null,
+        zone_type || null,
         Number(req.params.id),
       ]
     );

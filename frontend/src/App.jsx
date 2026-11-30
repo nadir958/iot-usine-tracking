@@ -38,12 +38,16 @@ export default function App() {
     notifEnabledRef.current = notificationsEnabled;
   }, [notificationsEnabled]);
 
-  const pushRoomNotification = useCallback((worker, newZoneName) => {
-    if (!notifEnabledRef.current || worker.notify_on_move === false) return;
+  const pushRoomNotification = useCallback((worker, newZoneName, zoneType = 'normale') => {
+    const isCritical = zoneType === 'danger';
+    if (!isCritical && (!notifEnabledRef.current || worker.notify_on_move === false)) return;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const entry = {
       id,
-      title: `${worker.nom_complet} a changé de salle`,
+      critical: isCritical,
+      title: isCritical
+        ? `⚠ ALERTE ZONE DANGER : ${worker.nom_complet}`
+        : `${worker.nom_complet} a changé de salle`,
       detail: `${worker.zone_nom || 'Hors zone'} → ${newZoneName}`,
       time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
     };
@@ -244,7 +248,7 @@ export default function App() {
                   const first = liveWorkers[0];
                   const nextZone = zones.find((z) => z.id !== first.zone_id) || zones[0];
                   const nowIso = new Date().toISOString();
-                  pushRoomNotification(first, nextZone.nom);
+                  pushRoomNotification(first, nextZone.nom, nextZone.zone_type);
                   setLiveWorkers((prev) =>
                     prev.map((w) =>
                       w.ouvrier_id === first.ouvrier_id
@@ -275,7 +279,11 @@ export default function App() {
       {/* Toasts temps réel */}
       <div className="toast-stack">
         {toasts.map((t) => (
-          <div className="toast-item" key={t.id}>
+          <div
+            className="toast-item"
+            key={t.id}
+            style={t.critical ? { background: '#991b1b', border: '1px solid #ef4444' } : undefined}
+          >
             <div>
               <div style={{ fontWeight: 600 }}>{t.title}</div>
               <div style={{ color: '#a1a1aa', fontSize: '0.75rem', marginTop: '0.15rem' }}>

@@ -121,18 +121,40 @@ export default function FactoryMap({
   const presentWorkers = liveWorkers.filter((w) => w.statut === 'present' && w.zone_id);
   const absentWorkers = liveWorkers.filter((w) => w.statut !== 'present' || !w.zone_id);
 
-  // Calcule la position animée de chaque ouvrier dans sa zone
+  // Calcule la position animée et gère le clustering (+N) si la salle est petite/pleine
   const positionedWorkers = [];
+  const clusters = [];
   zoneRects.forEach((zr) => {
     const inZone = presentWorkers.filter((w) => w.zone_id === zr.id);
-    inZone.forEach((w, idx) => {
-      const cols = Math.max(1, Math.floor((zr.rw - 30) / 110));
+    const cols = Math.max(1, Math.floor((zr.rw - 24) / 108));
+    const rows = Math.max(1, Math.floor((zr.rh - 54) / 88));
+    const maxSlots = cols * rows;
+    const hasOverflow = inZone.length > maxSlots;
+    const visibleCount = hasOverflow ? Math.max(0, maxSlots - 1) : inZone.length;
+
+    inZone.slice(0, visibleCount).forEach((w, idx) => {
       const c = idx % cols;
       const r = Math.floor(idx / cols);
-      const x = zr.rx + 45 + c * 110;
-      const y = zr.ry + 65 + r * 92;
+      const x = zr.rx + 40 + c * 108;
+      const y = zr.ry + 60 + r * 88;
       positionedWorkers.push({ worker: w, x, y });
     });
+
+    if (hasOverflow) {
+      const idx = visibleCount;
+      const c = idx % cols;
+      const r = Math.floor(idx / cols);
+      const x = zr.rx + 40 + c * 108;
+      const y = zr.ry + 60 + r * 88;
+      clusters.push({
+        zoneId: zr.id,
+        zoneNom: zr.nom,
+        hiddenCount: inZone.length - visibleCount,
+        firstHidden: inZone[visibleCount],
+        x,
+        y,
+      });
+    }
   });
 
   // Centrer et zoomer sur l'ouvrier recherché (Find My Worker)
@@ -256,6 +278,20 @@ export default function FactoryMap({
                       const zoneNodes = nodes.filter((n) => n.zone_id === zr.id);
                       const hasOnline = zoneNodes.some((n) => n.statut === 'online');
                       const count = presentWorkers.filter((w) => w.zone_id === zr.id).length;
+                      const zType = zr.zone_type || 'normale';
+                      const strokeColor = editMode
+                        ? '#2563eb'
+                        : zType === 'danger'
+                        ? '#ef4444'
+                        : zType === 'restreinte'
+                        ? '#f59e0b'
+                        : 'var(--map-room-stroke)';
+                      const headerFill =
+                        zType === 'danger'
+                          ? 'rgba(239, 68, 68, 0.14)'
+                          : zType === 'restreinte'
+                          ? 'rgba(245, 158, 11, 0.14)'
+                          : 'var(--map-room-header)';
 
                       return (
                         <g key={zr.id}>
@@ -266,8 +302,8 @@ export default function FactoryMap({
                             height={zr.rh}
                             rx="12"
                             fill={bgImage ? 'rgba(255,255,255,0.72)' : 'var(--map-room)'}
-                            stroke={editMode ? '#2563eb' : 'var(--map-room-stroke)'}
-                            strokeWidth={editMode ? '2.5' : '2'}
+                            stroke={strokeColor}
+                            strokeWidth={editMode || zType !== 'normale' ? '2.5' : '2'}
                             strokeDasharray={editMode ? '6 4' : undefined}
                             style={{ cursor: editMode ? 'move' : 'default' }}
                             onPointerDown={(e) => handlePointerDown(e, zr, 'move')}
@@ -278,11 +314,11 @@ export default function FactoryMap({
                             width={zr.rw}
                             height="36"
                             rx="12"
-                            fill="var(--map-room-header)"
+                            fill={headerFill}
                             style={{ cursor: editMode ? 'move' : 'default', pointerEvents: 'none' }}
                           />
                           <text x={zr.rx + 14} y={zr.ry + 23} fontSize="13" fontWeight="700" fill="var(--text)" style={{ pointerEvents: 'none' }}>
-                            {zr.nom} ({count})
+                            {zr.nom} ({count}){zType === 'danger' ? ' ⚠ DANGER' : zType === 'restreinte' ? ' 🔒' : ''}
                           </text>
                           <circle cx={zr.rx + zr.rw - 18} cy={zr.ry + 18} r="5" fill={hasOnline ? '#059669' : '#dc2626'} />
                           <text x={zr.rx + zr.rw - 28} y={zr.ry + 22} fontSize="11" fontWeight="600" textAnchor="end" fill={hasOnline ? '#059669' : '#dc2626'} style={{ pointerEvents: 'none' }}>
@@ -331,6 +367,33 @@ export default function FactoryMap({
                           </motion.div>
                         );
                       })}
+                      {clusters.map((cl) => (
+                        <div
+                          key={`cluster-${cl.zoneId}`}
+                          className="map-marker"
+                          style={{ transform: `translate(${cl.x}px, ${cl.y}px)` }}
+                          onClick={() => cl.firstHidden && onSelectWorker(cl.firstHidden)}
+                          title={`${cl.hiddenCount} autre(s) ouvrier(s) dans ${cl.zoneNom}`}
+                        >
+                          <div
+                            style={{
+                              width: 42,
+                              height: 42,
+                              borderRadius: '999px',
+                              background: 'var(--primary)',
+                              color: '#fff',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontWeight: 700,
+                              fontSize: '0.85rem',
+                              boxShadow: '0 2px 8px rgba(37,99,235,0.35)',
+                            }}
+                          >
+                            +{cl.hiddenCount}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>

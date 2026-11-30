@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS zones (
     id SERIAL PRIMARY KEY,
     nom VARCHAR(100) NOT NULL UNIQUE,
     description TEXT,
+    zone_type VARCHAR(20) NOT NULL DEFAULT 'normale' CHECK (zone_type IN ('normale', 'restreinte', 'danger')),
     plan_x INTEGER DEFAULT 40,
     plan_y INTEGER DEFAULT 40,
     plan_w INTEGER DEFAULT 360,
