@@ -1,0 +1,107 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: iot-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      # Décommenter après configuration des certificats TLS :
+      # - "8883:8883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    networks:
+      - iot-net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: iot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-usine_tracking}
+      POSTGRES_USER: ${POSTGRES_USER:-usine_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_strong_password}
+    # Lié uniquement à localhost (non exposé sur Internet)
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-usine_admin} -d ${POSTGRES_DB:-usine_tracking}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - iot-net
+
+  python-worker:
+    build: ./python-worker
+    container_name: iot-python-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-usine_tracking}
+      POSTGRES_USER: ${POSTGRES_USER:-usine_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_strong_password}
+      MQTT_HOST: ${MQTT_HOST:-mosquitto}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_PYTHON_USER: ${MQTT_PYTHON_USER:-python_worker}
+      MQTT_PYTHON_PASSWORD: ${MQTT_PYTHON_PASSWORD:-}
+      SAVE_INTERVAL_SECONDS: ${SAVE_INTERVAL_SECONDS:-300}
+    networks:
+      - iot-net
+
+  node-api:
+    build: ./node-api
+    container_name: iot-node-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    ports:
+      - "127.0.0.1:4000:4000"
+    environment:
+      PORT: 4000
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-usine_tracking}
+      POSTGRES_USER: ${POSTGRES_USER:-usine_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_strong_password}
+      MQTT_HOST: ${MQTT_HOST:-mosquitto}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_NODE_USER: ${MQTT_NODE_USER:-node_api}
+      MQTT_NODE_PASSWORD: ${MQTT_NODE_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-dev_insecure_jwt_secret_change_me}
+      ADMIN_DEFAULT_PASSWORD: ${ADMIN_DEFAULT_PASSWORD:-Admin123!}
+    networks:
+      - iot-net
+
+  frontend:
+    build: ./frontend
+    container_name: iot-frontend
+    restart: unless-stopped
+    depends_on:
+      - node-api
+    ports:
+      - "80:80"
+    networks:
+      - iot-net
+
+volumes:
+  mosquitto_data:
+  mosquitto_log:
+  pgdata:
+
+networks:
+  iot-net:
+    driver: bridge

@@ -1,0 +1,10 @@
+.env
+mosquitto/config/passwd
+mosquitto/data/
+mosquitto/log/
+postgres/data/
+esp32-firmware/usine_ble_scanner/config.h
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store

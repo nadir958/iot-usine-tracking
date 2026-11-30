@@ -1,0 +1,129 @@
+import { useCallback, useEffect, useState } from 'react';
+import { io } from 'socket.io-client';
+import { Factory, History, LogOut, Radio, Settings } from 'lucide-react';
+import { apiFetch, getToken, setToken } from './api';
+import Login from './components/Login';
+import LiveView from './components/LiveView';
+import HistoryView from './components/HistoryView';
+import AdminView from './components/AdminView';
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [tab, setTab] = useState('live');
+  const [wsConnected, setWsConnected] = useState(false);
+
+  const [stats, setStats] = useState({});
+  const [zones, setZones] = useState([]);
+  const [ouvriers, setOuvriers] = useState([]);
+  const [badges, setBadges] = useState([]);
+  const [nodes, setNodes] = useState([]);
+  const [liveWorkers, setLiveWorkers] = useState([]);
+
+  const loadAll = useCallback(async () => {
+    const [s, z, o, b, n, l] = await Promise.all([
+      apiFetch('/stats'),
+      apiFetch('/zones'),
+      apiFetch('/ouvriers'),
+      apiFetch('/badges'),
+      apiFetch('/nodes'),
+      apiFetch('/live'),
+    ]);
+    setStats(s);
+    setZones(z);
+    setOuvriers(o);
+    setBadges(b);
+    setNodes(n);
+    setLiveWorkers(l);
+  }, []);
+
+  useEffect(() => {
+    if (!getToken()) return;
+    apiFetch('/auth/me')
+      .then((res) => setUser(res.user))
+      .catch(() => setToken(null));
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    loadAll().catch(console.error);
+
+    const socket = io({ auth: { token: getToken() } });
+    socket.on('connect', () => setWsConnected(true));
+    socket.on('disconnect', () => setWsConnected(false));
+    socket.on('position_update', (evt) => {
+      setLiveWorkers((prev) =>
+        prev.map((w) =>
+          w.ouvrier_id === evt.ouvrier_id
+            ? {
+                ...w,
+                zone_id: evt.zone_id,
+                zone_nom: evt.zone_nom,
+                rssi: evt.rssi,
+                niveau_batterie: evt.battery ?? w.niveau_batterie,
+                statut: 'present',
+              }
+            : w
+        )
+      );
+    });
+
+    const interval = setInterval(() => loadAll().catch(() => {}), 30000);
+    return () => {
+      clearInterval(interval);
+      socket.disconnect();
+    };
+  }, [user, loadAll]);
+
+  if (!user) {
+    return <Login onLogin={setUser} />;
+  }
+
+  return (
+    <div>
+      <header className="navbar">
+        <div className="brand">
+          <Factory size={22} color="#3b82f6" />
+          <span>Usine 4.0 — Suivi Ouvriers</span>
+        </div>
+
+        <nav className="nav-tabs">
+          <button className={`tab-btn ${tab === 'live' ? 'active' : ''}`} onClick={() => setTab('live')}>
+            <Radio size={16} /> Temps Réel
+          </button>
+          <button className={`tab-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
+            <History size={16} /> Historique (5 min)
+          </button>
+          <button className={`tab-btn ${tab === 'admin' ? 'active' : ''}`} onClick={() => setTab('admin')}>
+            <Settings size={16} /> Administration
+          </button>
+        </nav>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <span style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>
+            {user.username} ({user.role})
+          </span>
+          <button
+            className="btn btn-outline"
+            style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 0.7rem' }}
+            onClick={() => {
+              setToken(null);
+              setUser(null);
+            }}
+          >
+            <LogOut size={15} /> Quitter
+          </button>
+        </div>
+      </header>
+
+      <main className="container">
+        {tab === 'live' && (
+          <LiveView stats={stats} zones={zones} liveWorkers={liveWorkers} wsConnected={wsConnected} />
+        )}
+        {tab === 'history' && <HistoryView ouvriers={ouvriers} zones={zones} />}
+        {tab === 'admin' && (
+          <AdminView zones={zones} ouvriers={ouvriers} badges={badges} nodes={nodes} onRefresh={loadAll} />
+        )}
+      </main>
+    </div>
+  );
+}

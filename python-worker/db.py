@@ -1,0 +1,123 @@
+"""Couche d'accès PostgreSQL pour le worker IoT."""
+
+from dataclasses import dataclass
+import os
+import psycopg2
+from psycopg2.extras import execute_values
+
+
+@dataclass(frozen=True)
+class BadgeInfo:
+    badge_id: int
+    ouvrier_id: int
+    mac_address: str
+
+
+@dataclass(frozen=True)
+class EspNodeInfo:
+    esp_node_id: int
+    esp_code: str
+    zone_id: int
+    zone_nom: str
+
+
+class DatabaseClient:
+    """Gère la connexion PostgreSQL et les opérations du worker."""
+
+    def __init__(self) -> None:
+        self._conn = None
+
+    def _get_conn(self):
+        if self._conn is None or self._conn.closed != 0:
+            self._conn = psycopg2.connect(
+                host=os.getenv("POSTGRES_HOST", "postgres"),
+                port=int(os.getenv("POSTGRES_PORT", "5432")),
+                dbname=os.getenv("POSTGRES_DB", "usine_tracking"),
+                user=os.getenv("POSTGRES_USER", "usine_admin"),
+                password=os.getenv("POSTGRES_PASSWORD", "changeme_strong_password"),
+            )
+            self._conn.autocommit = True
+        return self._conn
+
+    def load_metadata(self) -> tuple[dict[str, BadgeInfo], dict[str, EspNodeInfo]]:
+        """Charge les badges actifs (whitelist) et les nœuds ESP32 enregistrés."""
+        conn = self._get_conn()
+        badges: dict[str, BadgeInfo] = {}
+        nodes: dict[str, EspNodeInfo] = {}
+
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT b.id, b.ouvrier_id, UPPER(b.mac_address)
+                FROM badges b
+                JOIN ouvriers o ON o.id = b.ouvrier_id
+                WHERE o.actif = TRUE
+                """
+            )
+            for badge_id, ouvrier_id, mac in cur.fetchall():
+                badges[mac] = BadgeInfo(badge_id=badge_id, ouvrier_id=ouvrier_id, mac_address=mac)
+
+            cur.execute(
+                """
+                SELECT e.id, e.esp_code, e.zone_id, z.nom
+                FROM esp_nodes e
+                JOIN zones z ON z.id = e.zone_id
+                """
+            )
+            for node_id, esp_code, zone_id, zone_nom in cur.fetchall():
+                nodes[esp_code] = EspNodeInfo(
+                    esp_node_id=node_id,
+                    esp_code=esp_code,
+                    zone_id=zone_id,
+                    zone_nom=zone_nom,
+                )
+
+        return badges, nodes
+
+    def mark_node_online(self, esp_code: str) -> None:
+        """Met à jour le heartbeat du nœud ESP32."""
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE esp_nodes
+                SET dernier_heartbeat = NOW(), statut = 'online'
+                WHERE esp_code = %s
+                """,
+                (esp_code,),
+            )
+
+    def update_badge_telemetry(self, badge_id: int, battery: int | None) -> None:
+        """Met à jour la dernière détection et le niveau de batterie d'un badge."""
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            if battery is not None:
+                cur.execute(
+                    """
+                    UPDATE badges
+                    SET derniere_detection = NOW(), niveau_batterie = %s
+                    WHERE id = %s
+                    """,
+                    (battery, badge_id),
+                )
+            else:
+                cur.execute(
+                    "UPDATE badges SET derniere_detection = NOW() WHERE id = %s",
+                    (badge_id,),
+                )
+
+    def insert_position_snapshots(self, rows: list[tuple]) -> None:
+        """Insère en lot l'état des ouvriers dans historique_positions."""
+        if not rows:
+            return
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            execute_values(
+                cur,
+                """
+                INSERT INTO historique_positions
+                    (ouvrier_id, badge_id, zone_id, esp_node_id, rssi, statut)
+                VALUES %s
+                """,
+                rows,
+            )

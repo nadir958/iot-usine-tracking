@@ -1,0 +1,20 @@
+{
+  "name": "iot-usine-node-api",
+  "version": "1.0.0",
+  "description": "API REST et WebSockets temps réel pour le suivi des ouvriers en usine",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mqtt": "^5.10.1",
+    "pg": "^8.12.0",
+    "socket.io": "^4.7.5"
+  }
+}

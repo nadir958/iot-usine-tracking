@@ -1,0 +1,14 @@
+# Contrôle d'accès par utilisateur (ACL)
+
+# Les nœuds ESP32 peuvent uniquement publier leurs scans
+user esp_node
+topic write usine/nodes/#
+
+# Le worker Python lit les scans des ESP32 et publie les mises à jour live
+user python_worker
+topic read usine/nodes/#
+topic write usine/live/#
+
+# L'API Node.js écoute uniquement les mises à jour live
+user node_api
+topic read usine/live/#
