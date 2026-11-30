@@ -35,7 +35,7 @@ $env:GIT_TERMINAL_PROMPT = "0"
 $env:GCM_INTERACTIVE = "never"
 $pushUrl = git config branch.main.remote
 if (-not $pushUrl) { $pushUrl = "origin" }
-git push $pushUrl main
+git -c http.version=HTTP/1.1 push $pushUrl main
 if ($LASTEXITCODE -ne 0) { throw "Échec du git push (code $LASTEXITCODE)" }
 
 Write-Host "Terminé ! GitHub Actions (CI/CD + GitHub Pages + Oracle) est déclenché." -ForegroundColor Green

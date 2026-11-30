@@ -34,7 +34,7 @@ jobs:
       - name: Vérifier syntaxe Node API
         working-directory: node-api
         run: |
-          npm ci
+          npm install
           node -c src/index.js
           node -c src/db.js
           node -c src/middleware/auth.js
