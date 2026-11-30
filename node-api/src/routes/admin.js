@@ -1,4 +1,5 @@
 const express = require('express');
+const bcrypt = require('bcryptjs');
 const { pool } = require('../db');
 const { authenticateToken, requireRole } = require('../middleware/auth');
 
@@ -111,6 +112,98 @@ router.post('/nodes', requireRole('admin'), async (req, res) => {
       [esp_code.trim(), Number(zone_id)]
     );
     return res.status(201).json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/zones/:id', requireRole('admin'), async (req, res) => {
+  try {
+    await pool.query('DELETE FROM zones WHERE id = $1', [Number(req.params.id)]);
+    return res.json({ deleted: true });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.patch('/ouvriers/:id', requireRole('admin'), async (req, res) => {
+  const { actif } = req.body || {};
+  try {
+    const { rows } = await pool.query(
+      'UPDATE ouvriers SET actif = $1 WHERE id = $2 RETURNING *',
+      [Boolean(actif), Number(req.params.id)]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Ouvrier introuvable' });
+    return res.json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/ouvriers/:id', requireRole('admin'), async (req, res) => {
+  try {
+    await pool.query('DELETE FROM ouvriers WHERE id = $1', [Number(req.params.id)]);
+    return res.json({ deleted: true });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/badges/:id', requireRole('admin'), async (req, res) => {
+  try {
+    await pool.query('DELETE FROM badges WHERE id = $1', [Number(req.params.id)]);
+    return res.json({ deleted: true });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/nodes/:id', requireRole('admin'), async (req, res) => {
+  try {
+    await pool.query('DELETE FROM esp_nodes WHERE id = $1', [Number(req.params.id)]);
+    return res.json({ deleted: true });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+// --- UTILISATEURS & ROLES ---
+router.get('/users', requireRole('admin'), async (req, res) => {
+  const { rows } = await pool.query(
+    'SELECT id, username, role, created_at FROM users ORDER BY id ASC'
+  );
+  res.json(rows);
+});
+
+router.post('/users', requireRole('admin'), async (req, res) => {
+  const { username, password, role = 'superviseur' } = req.body || {};
+  if (!username || !password || String(password).length < 6) {
+    return res.status(400).json({ error: 'username et password (min 6 caractères) requis' });
+  }
+  const allowedRoles = ['admin', 'superviseur', 'securite'];
+  if (!allowedRoles.includes(role)) {
+    return res.status(400).json({ error: 'Rôle invalide' });
+  }
+  try {
+    const hash = await bcrypt.hash(String(password), 10);
+    const { rows } = await pool.query(
+      'INSERT INTO users (username, password_hash, role) VALUES ($1, $2, $3) RETURNING id, username, role, created_at',
+      [String(username).trim(), hash, role]
+    );
+    return res.status(201).json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/users/:id', requireRole('admin'), async (req, res) => {
+  const targetId = Number(req.params.id);
+  if (targetId === req.user.id) {
+    return res.status(400).json({ error: 'Impossible de supprimer votre propre compte connecté' });
+  }
+  try {
+    await pool.query('DELETE FROM users WHERE id = $1', [targetId]);
+    return res.json({ deleted: true });
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }

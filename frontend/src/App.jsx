@@ -17,24 +17,30 @@ export default function App() {
   const [ouvriers, setOuvriers] = useState([]);
   const [badges, setBadges] = useState([]);
   const [nodes, setNodes] = useState([]);
+  const [users, setUsers] = useState([]);
   const [liveWorkers, setLiveWorkers] = useState([]);
 
   const loadAll = useCallback(async () => {
-    const [s, z, o, b, n, l] = await Promise.all([
+    const requests = [
       apiFetch('/stats'),
       apiFetch('/zones'),
       apiFetch('/ouvriers'),
       apiFetch('/badges'),
       apiFetch('/nodes'),
       apiFetch('/live'),
-    ]);
+    ];
+    if (user?.role === 'admin') {
+      requests.push(apiFetch('/users'));
+    }
+    const [s, z, o, b, n, l, u] = await Promise.all(requests);
     setStats(s);
     setZones(z);
     setOuvriers(o);
     setBadges(b);
     setNodes(n);
     setLiveWorkers(l);
-  }, []);
+    if (u) setUsers(u);
+  }, [user?.role]);
 
   useEffect(() => {
     if (!getToken()) return;
@@ -98,9 +104,11 @@ export default function App() {
           <button className={`tab-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
             <History size={15} /> Historique
           </button>
-          <button className={`tab-btn ${tab === 'admin' ? 'active' : ''}`} onClick={() => setTab('admin')}>
-            <Settings size={15} /> Administration
-          </button>
+          {user.role === 'admin' && (
+            <button className={`tab-btn ${tab === 'admin' ? 'active' : ''}`} onClick={() => setTab('admin')}>
+              <Settings size={15} /> Administration
+            </button>
+          )}
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -125,8 +133,8 @@ export default function App() {
           <LiveView stats={stats} zones={zones} liveWorkers={liveWorkers} wsConnected={wsConnected} />
         )}
         {tab === 'history' && <HistoryView ouvriers={ouvriers} zones={zones} />}
-        {tab === 'admin' && (
-          <AdminView zones={zones} ouvriers={ouvriers} badges={badges} nodes={nodes} onRefresh={loadAll} />
+        {tab === 'admin' && user.role === 'admin' && (
+          <AdminView zones={zones} ouvriers={ouvriers} badges={badges} nodes={nodes} users={users} currentUser={user} onRefresh={loadAll} />
         )}
       </main>
     </div>

@@ -167,6 +167,7 @@ def snapshot_loop() -> None:
             rows.append((badge.ouvrier_id, badge.badge_id, None, None, None, "absent"))
 
         try:
+            state.db.mark_stale_nodes_offline(timeout_minutes=3)
             state.db.insert_position_snapshots(rows)
             logger.info("Snapshot 5 min enregistré : %d ouvriers traités.", len(rows))
         except Exception as exc:

@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { apiFetch } from '../api';
 
-export default function AdminView({ zones, ouvriers, badges, nodes, onRefresh }) {
+export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, onRefresh }) {
   const [zoneName, setZoneName] = useState('');
   const [matricule, setMatricule] = useState('');
   const [nomComplet, setNomComplet] = useState('');
@@ -9,13 +10,16 @@ export default function AdminView({ zones, ouvriers, badges, nodes, onRefresh })
   const [badgeOuvrierId, setBadgeOuvrierId] = useState('');
   const [espCode, setEspCode] = useState('');
   const [espZoneId, setEspZoneId] = useState('');
+  const [newUsername, setNewUsername] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newRole, setNewRole] = useState('superviseur');
   const [message, setMessage] = useState('');
 
   async function handleAction(fn) {
     setMessage('');
     try {
       await fn();
-      setMessage('Enregistré avec succès.');
+      setMessage('Opération effectuée avec succès.');
       onRefresh();
     } catch (err) {
       setMessage(`Erreur : ${err.message}`);
@@ -30,6 +34,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, onRefresh })
         </div>
       )}
 
+      {/* Formulaires d'ajout */}
       <div className="grid-zones">
         <div className="card">
           <h4>Ajouter une Zone</h4>
@@ -123,12 +128,71 @@ export default function AdminView({ zones, ouvriers, badges, nodes, onRefresh })
         </div>
       </div>
 
+      {/* Gestion des Utilisateurs & Rôles */}
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <h4>Utilisateurs & Rôles de l'application ({users.length})</h4>
+          <form
+            className="form-row"
+            style={{ marginTop: 0 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAction(async () => {
+                await apiFetch('/users', {
+                  method: 'POST',
+                  body: JSON.stringify({ username: newUsername, password: newPassword, role: newRole }),
+                });
+                setNewUsername('');
+                setNewPassword('');
+              });
+            }}
+          >
+            <input className="input" placeholder="Identifiant" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required />
+            <input className="input" type="password" placeholder="Mot de passe (min 6)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} />
+            <select className="select" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
+              <option value="superviseur">Superviseur</option>
+              <option value="securite">Sécurité</option>
+              <option value="admin">Admin</option>
+            </select>
+            <button className="btn" type="submit">Créer compte</button>
+          </form>
+        </div>
+
+        <table style={{ marginTop: '0.85rem' }}>
+          <thead>
+            <tr><th>Utilisateur</th><th>Rôle</th><th>Créé le</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td><strong>{u.username}</strong></td>
+                <td><span className="badge badge-primary">{u.role}</span></td>
+                <td>{u.created_at ? new Date(u.created_at).toLocaleDateString('fr-FR') : '—'}</td>
+                <td>
+                  {currentUser?.id !== u.id && (
+                    <button
+                      className="btn btn-outline"
+                      style={{ padding: '0.3rem 0.55rem', color: 'var(--danger)' }}
+                      onClick={() => handleAction(() => apiFetch(`/users/${u.id}`, { method: 'DELETE' }))}
+                      title="Supprimer"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Listes ESP32 & Badges */}
       <div className="grid-zones">
         <div className="card">
           <h4 style={{ marginBottom: '0.6rem' }}>Nœuds ESP32 ({nodes.length})</h4>
           <table>
             <thead>
-              <tr><th>Code</th><th>Zone</th><th>Statut</th></tr>
+              <tr><th>Code</th><th>Zone</th><th>Statut</th><th></th></tr>
             </thead>
             <tbody>
               {nodes.map((n) => (
@@ -140,6 +204,15 @@ export default function AdminView({ zones, ouvriers, badges, nodes, onRefresh })
                       {n.statut}
                     </span>
                   </td>
+                  <td>
+                    <button
+                      className="btn btn-outline"
+                      style={{ padding: '0.25rem 0.5rem', color: 'var(--danger)' }}
+                      onClick={() => handleAction(() => apiFetch(`/nodes/${n.id}`, { method: 'DELETE' }))}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -150,7 +223,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, onRefresh })
           <h4 style={{ marginBottom: '0.6rem' }}>Badges BLE ({badges.length})</h4>
           <table>
             <thead>
-              <tr><th>MAC</th><th>Ouvrier</th><th>Batterie</th></tr>
+              <tr><th>MAC</th><th>Ouvrier</th><th>Batterie</th><th></th></tr>
             </thead>
             <tbody>
               {badges.map((b) => (
@@ -158,6 +231,15 @@ export default function AdminView({ zones, ouvriers, badges, nodes, onRefresh })
                   <td><code>{b.mac_address}</code></td>
                   <td>{b.nom_complet || 'Non assigné'}</td>
                   <td>{b.niveau_batterie != null ? `${b.niveau_batterie}%` : '—'}</td>
+                  <td>
+                    <button
+                      className="btn btn-outline"
+                      style={{ padding: '0.25rem 0.5rem', color: 'var(--danger)' }}
+                      onClick={() => handleAction(() => apiFetch(`/badges/${b.id}`, { method: 'DELETE' }))}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

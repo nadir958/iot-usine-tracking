@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
+import { Download } from 'lucide-react';
 import { apiFetch } from '../api';
 
 export default function HistoryView({ ouvriers, zones }) {
   const [rows, setRows] = useState([]);
   const [ouvrierId, setOuvrierId] = useState('');
   const [zoneId, setZoneId] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function loadHistory() {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ limit: '100' });
+      const params = new URLSearchParams({ limit: '200' });
       if (ouvrierId) params.set('ouvrier_id', ouvrierId);
       if (zoneId) params.set('zone_id', zoneId);
+      if (dateFrom) params.set('from', `${dateFrom}T00:00:00Z`);
+      if (dateTo) params.set('to', `${dateTo}T23:59:59Z`);
       const data = await apiFetch(`/historique?${params.toString()}`);
       setRows(data);
     } finally {
@@ -20,14 +25,33 @@ export default function HistoryView({ ouvriers, zones }) {
     }
   }
 
+  function exportCsv() {
+    const header = ['Date', 'Matricule', 'Ouvrier', 'Zone', 'RSSI', 'Statut'];
+    const lines = rows.map((r) => [
+      new Date(r.recorded_at).toISOString(),
+      r.matricule,
+      `"${(r.nom_complet || '').replace(/"/g, '""')}"`,
+      `"${(r.zone_nom || '').replace(/"/g, '""')}"`,
+      r.rssi ?? '',
+      r.statut,
+    ].join(','));
+    const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `historique_usine_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   useEffect(() => {
     loadHistory();
-  }, [ouvrierId, zoneId]);
+  }, [ouvrierId, zoneId, dateFrom, dateTo]);
 
   return (
     <div className="card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
-        <h3>Historique des déplacements (pas de 5 min)</h3>
+        <h3 style={{ fontSize: '0.95rem', fontWeight: 600 }}>Historique des déplacements (pas de 5 min)</h3>
         <div className="form-row" style={{ marginTop: 0 }}>
           <select className="select" value={ouvrierId} onChange={(e) => setOuvrierId(e.target.value)}>
             <option value="">Tous les ouvriers</option>
@@ -45,8 +69,10 @@ export default function HistoryView({ ouvriers, zones }) {
               </option>
             ))}
           </select>
-          <button className="btn btn-outline" onClick={loadHistory}>
-            Actualiser
+          <input className="input" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} title="Date début" />
+          <input className="input" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} title="Date fin" />
+          <button className="btn btn-outline" onClick={exportCsv} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <Download size={14} /> CSV
           </button>
         </div>
       </div>

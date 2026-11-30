@@ -87,6 +87,20 @@ class DatabaseClient:
                 (esp_code,),
             )
 
+    def mark_stale_nodes_offline(self, timeout_minutes: int = 3) -> None:
+        """Passe en 'offline' les nœuds ESP32 sans heartbeat récent."""
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE esp_nodes
+                SET statut = 'offline'
+                WHERE statut = 'online'
+                  AND (dernier_heartbeat IS NULL OR dernier_heartbeat < NOW() - (%s * INTERVAL '1 minute'))
+                """,
+                (timeout_minutes,),
+            )
+
     def update_badge_telemetry(self, badge_id: int, battery: int | None) -> None:
         """Met à jour la dernière détection et le niveau de batterie d'un badge."""
         conn = self._get_conn()

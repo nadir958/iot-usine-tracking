@@ -20,6 +20,10 @@ const state = {
     { id: 1, mac_address: 'AA:BB:CC:11:22:33', ouvrier_id: 1, nom_complet: 'Ouvrier Test 1', niveau_batterie: 92 },
     { id: 2, mac_address: 'DD:EE:FF:44:55:66', ouvrier_id: 2, nom_complet: 'Ouvrier Test 2', niveau_batterie: 86 },
   ],
+  users: [
+    { id: 1, username: 'admin', role: 'admin', created_at: minsAgo(1440) },
+    { id: 2, username: 'superviseur1', role: 'superviseur', created_at: minsAgo(720) },
+  ],
   liveWorkers: [
     {
       ouvrier_id: 1,
@@ -85,9 +89,15 @@ export async function handleDemoRequest(path, options = {}) {
   if (cleanPath === '/historique') {
     const oId = params.get('ouvrier_id');
     const zId = params.get('zone_id');
-    return state.historique.filter(
-      (r) => (!oId || String(r.ouvrier_id) === oId) && (!zId || String(r.zone_id) === zId)
-    );
+    const from = params.get('from');
+    const to = params.get('to');
+    return state.historique.filter((r) => {
+      if (oId && String(r.ouvrier_id) !== oId) return false;
+      if (zId && String(r.zone_id) !== zId) return false;
+      if (from && new Date(r.recorded_at) < new Date(from)) return false;
+      if (to && new Date(r.recorded_at) > new Date(to)) return false;
+      return true;
+    });
   }
   if (cleanPath === '/zones') {
     if (method === 'POST') {
@@ -142,6 +152,41 @@ export async function handleDemoRequest(path, options = {}) {
       return n;
     }
     return [...state.nodes];
+  }
+  if (cleanPath.startsWith('/zones/') && method === 'DELETE') {
+    const id = Number(cleanPath.split('/')[2]);
+    state.zones = state.zones.filter((z) => z.id !== id);
+    return { deleted: true };
+  }
+  if (cleanPath.startsWith('/ouvriers/') && method === 'DELETE') {
+    const id = Number(cleanPath.split('/')[2]);
+    state.ouvriers = state.ouvriers.filter((o) => o.id !== id);
+    state.liveWorkers = state.liveWorkers.filter((w) => w.ouvrier_id !== id);
+    return { deleted: true };
+  }
+  if (cleanPath.startsWith('/badges/') && method === 'DELETE') {
+    const id = Number(cleanPath.split('/')[2]);
+    state.badges = state.badges.filter((b) => b.id !== id);
+    return { deleted: true };
+  }
+  if (cleanPath.startsWith('/nodes/') && method === 'DELETE') {
+    const id = Number(cleanPath.split('/')[2]);
+    state.nodes = state.nodes.filter((n) => n.id !== id);
+    return { deleted: true };
+  }
+  if (cleanPath === '/users') {
+    if (method === 'POST') {
+      const u = { id: state.users.length + 1, username: body.username, role: body.role || 'superviseur', created_at: new Date().toISOString() };
+      state.users.push(u);
+      return u;
+    }
+    return [...state.users];
+  }
+  if (cleanPath.startsWith('/users/') && method === 'DELETE') {
+    const id = Number(cleanPath.split('/')[2]);
+    if (id === 1) throw new Error('Impossible de supprimer votre propre compte connecté');
+    state.users = state.users.filter((u) => u.id !== id);
+    return { deleted: true };
   }
   return {};
 }
