@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { History, LogOut, Radio, Settings } from 'lucide-react';
+import { Bell, History, LogOut, Radio, Settings, X } from 'lucide-react';
 import { apiFetch, getToken, IS_DEMO, setToken } from './api';
 import Login from './components/Login';
 import LiveView from './components/LiveView';
@@ -21,6 +21,33 @@ export default function App() {
   const [nodes, setNodes] = useState([]);
   const [users, setUsers] = useState([]);
   const [liveWorkers, setLiveWorkers] = useState([]);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [toasts, setToasts] = useState([]);
+  const notifEnabledRef = useRef(true);
+
+  useEffect(() => {
+    notifEnabledRef.current = notificationsEnabled;
+  }, [notificationsEnabled]);
+
+  const pushRoomNotification = useCallback((worker, newZoneName) => {
+    if (!notifEnabledRef.current || worker.notify_on_move === false) return;
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const entry = {
+      id,
+      title: `${worker.nom_complet} a changé de salle`,
+      detail: `${worker.zone_nom || 'Hors zone'} → ${newZoneName}`,
+      time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    };
+    setNotifications((prev) => [entry, ...prev].slice(0, 30));
+    setUnreadCount((c) => c + 1);
+    setToasts((prev) => [...prev, entry]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 5000);
+  }, []);
 
   const loadAll = useCallback(async () => {
     const requests = [
@@ -30,17 +57,19 @@ export default function App() {
       apiFetch('/badges'),
       apiFetch('/nodes'),
       apiFetch('/live'),
+      apiFetch('/settings/notifications'),
     ];
     if (user?.role === 'admin') {
       requests.push(apiFetch('/users'));
     }
-    const [s, z, o, b, n, l, u] = await Promise.all(requests);
+    const [s, z, o, b, n, l, notifCfg, u] = await Promise.all(requests);
     setStats(s);
     setZones(z);
     setOuvriers(o);
     setBadges(b);
     setNodes(n);
     setLiveWorkers(l);
+    setNotificationsEnabled(notifCfg?.enabled ?? true);
     if (u) setUsers(u);
   }, [user?.role]);
 
@@ -65,19 +94,21 @@ export default function App() {
     socket.on('disconnect', () => setWsConnected(false));
     socket.on('position_update', (evt) => {
       setLiveWorkers((prev) =>
-        prev.map((w) =>
-          w.ouvrier_id === evt.ouvrier_id
-            ? {
-                ...w,
-                zone_id: evt.zone_id,
-                zone_nom: evt.zone_nom,
-                rssi: evt.rssi,
-                niveau_batterie: evt.battery ?? w.niveau_batterie,
-                derniere_detection: evt.timestamp ? new Date(evt.timestamp * 1000).toISOString() : new Date().toISOString(),
-                statut: 'present',
-              }
-            : w
-        )
+        prev.map((w) => {
+          if (w.ouvrier_id !== evt.ouvrier_id) return w;
+          if (w.zone_id !== evt.zone_id) {
+            pushRoomNotification(w, evt.zone_nom);
+          }
+          return {
+            ...w,
+            zone_id: evt.zone_id,
+            zone_nom: evt.zone_nom,
+            rssi: evt.rssi,
+            niveau_batterie: evt.battery ?? w.niveau_batterie,
+            derniere_detection: evt.timestamp ? new Date(evt.timestamp * 1000).toISOString() : new Date().toISOString(),
+            statut: 'present',
+          };
+        })
       );
     });
 
@@ -123,10 +154,47 @@ export default function App() {
           )}
         </nav>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
           <span className={`badge ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
             ● {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} ESP32
           </span>
+
+          {/* Cloche de notifications */}
+          <div className="notif-wrap">
+            <button
+              className="btn btn-outline"
+              style={{ padding: '0.42rem 0.6rem', display: 'flex', alignItems: 'center' }}
+              onClick={() => { setNotifOpen((v) => !v); setUnreadCount(0); }}
+              title={notificationsEnabled ? 'Notifications actives' : 'Notifications désactivées'}
+            >
+              <Bell size={15} color={notificationsEnabled ? '#18181b' : '#94a3b8'} />
+            </button>
+            {unreadCount > 0 && <span className="notif-count">{unreadCount}</span>}
+
+            {notifOpen && (
+              <div className="notif-dropdown">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+                  <strong style={{ fontSize: '0.85rem' }}>Notifications</strong>
+                  <span className={`badge ${notificationsEnabled ? 'badge-success' : 'badge-danger'}`}>
+                    {notificationsEnabled ? 'ON' : 'OFF'}
+                  </span>
+                </div>
+                {notifications.length === 0 ? (
+                  <p style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Aucun changement de salle récent.</p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                    {notifications.map((n) => (
+                      <div key={n.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: '0.45rem', fontSize: '0.78rem' }}>
+                        <div style={{ fontWeight: 600 }}>{n.title}</div>
+                        <div style={{ color: 'var(--muted)' }}>{n.detail} • {n.time}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           <button
             className="btn btn-outline"
             style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.42rem 0.75rem' }}
@@ -160,6 +228,7 @@ export default function App() {
                   const first = liveWorkers[0];
                   const nextZone = zones.find((z) => z.id !== first.zone_id) || zones[0];
                   const nowIso = new Date().toISOString();
+                  pushRoomNotification(first, nextZone.nom);
                   setLiveWorkers((prev) =>
                     prev.map((w) =>
                       w.ouvrier_id === first.ouvrier_id
@@ -172,11 +241,40 @@ export default function App() {
             )}
             {tab === 'history' && <HistoryView ouvriers={ouvriers} zones={zones} />}
             {tab === 'admin' && user.role === 'admin' && (
-              <AdminView zones={zones} ouvriers={ouvriers} badges={badges} nodes={nodes} users={users} currentUser={user} onRefresh={loadAll} />
+              <AdminView
+                zones={zones}
+                ouvriers={ouvriers}
+                badges={badges}
+                nodes={nodes}
+                users={users}
+                currentUser={user}
+                notificationsEnabled={notificationsEnabled}
+                onRefresh={loadAll}
+              />
             )}
           </>
         )}
       </main>
+
+      {/* Toasts temps réel */}
+      <div className="toast-stack">
+        {toasts.map((t) => (
+          <div className="toast-item" key={t.id}>
+            <div>
+              <div style={{ fontWeight: 600 }}>{t.title}</div>
+              <div style={{ color: '#a1a1aa', fontSize: '0.75rem', marginTop: '0.15rem' }}>
+                {t.detail} • {t.time}
+              </div>
+            </div>
+            <button
+              style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer' }}
+              onClick={() => setToasts((prev) => prev.filter((item) => item.id !== t.id))}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

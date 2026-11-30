@@ -153,14 +153,50 @@ router.delete('/zones/:id', requireRole('admin'), async (req, res) => {
 });
 
 router.patch('/ouvriers/:id', requireRole('admin'), async (req, res) => {
-  const { actif } = req.body || {};
+  const { actif, notify_on_move } = req.body || {};
   try {
     const { rows } = await pool.query(
-      'UPDATE ouvriers SET actif = $1 WHERE id = $2 RETURNING *',
-      [Boolean(actif), Number(req.params.id)]
+      `UPDATE ouvriers
+       SET actif = COALESCE($1, actif),
+           notify_on_move = COALESCE($2, notify_on_move)
+       WHERE id = $3
+       RETURNING *`,
+      [
+        actif !== undefined ? Boolean(actif) : null,
+        notify_on_move !== undefined ? Boolean(notify_on_move) : null,
+        Number(req.params.id),
+      ]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Ouvrier introuvable' });
     return res.json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+// --- PARAMETRES NOTIFICATIONS ---
+router.get('/settings/notifications', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      "SELECT value FROM app_settings WHERE key = 'notifications_enabled'"
+    );
+    const enabled = rows[0] ? rows[0].value === 'true' : true;
+    return res.json({ enabled });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/settings/notifications', requireRole('admin'), async (req, res) => {
+  const { enabled } = req.body || {};
+  try {
+    const val = Boolean(enabled) ? 'true' : 'false';
+    await pool.query(
+      `INSERT INTO app_settings (key, value) VALUES ('notifications_enabled', $1)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [val]
+    );
+    return res.json({ enabled: Boolean(enabled) });
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }

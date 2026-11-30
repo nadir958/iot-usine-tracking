@@ -15,6 +15,7 @@ router.get('/live', async (req, res) => {
         o.nom_complet,
         o.poste,
         o.photo_url,
+        o.notify_on_move,
         b.mac_address,
         b.niveau_batterie,
         b.derniere_detection,

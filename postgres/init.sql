@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS ouvriers (
     nom_complet VARCHAR(150) NOT NULL,
     poste VARCHAR(100),
     photo_url TEXT,
+    notify_on_move BOOLEAN NOT NULL DEFAULT TRUE,
     actif BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -73,6 +74,15 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(30) NOT NULL DEFAULT 'superviseur' CHECK (role IN ('admin', 'superviseur', 'securite')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- 7. Paramètres globaux de l'application
+CREATE TABLE IF NOT EXISTS app_settings (
+    key VARCHAR(80) PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+INSERT INTO app_settings (key, value) VALUES ('notifications_enabled', 'true')
+ON CONFLICT (key) DO NOTHING;
 
 -- ============================================================================
 -- Données initiales de test (2 zones, 2 ESP32, 2 ouvriers, 2 badges)

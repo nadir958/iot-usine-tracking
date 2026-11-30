@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Bell, Trash2 } from 'lucide-react';
 import { apiFetch } from '../api';
 
-export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, onRefresh }) {
+export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, notificationsEnabled = true, onRefresh }) {
   const [zoneName, setZoneName] = useState('');
   const [matricule, setMatricule] = useState('');
   const [nomComplet, setNomComplet] = useState('');
@@ -132,6 +132,84 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
             <button className="btn" type="submit">Ajouter</button>
           </form>
         </div>
+      </div>
+
+      {/* Gestion des Notifications (Global + Par Ouvrier) */}
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
+          <div>
+            <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Bell size={16} color="#2563eb" /> Notifications de changement de salle
+            </h4>
+            <p style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: '0.15rem' }}>
+              Active ou désactive les alertes globalement, ou individuellement pour chaque ouvrier
+            </p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>
+              Global : {notificationsEnabled ? 'Activé' : 'Désactivé'}
+            </span>
+            <button
+              className="switch-btn"
+              style={{ background: notificationsEnabled ? 'var(--success)' : '#cbd5e1' }}
+              onClick={() =>
+                handleAction(() =>
+                  apiFetch('/settings/notifications', {
+                    method: 'PATCH',
+                    body: JSON.stringify({ enabled: !notificationsEnabled }),
+                  })
+                )
+              }
+              title="Activer / Désactiver globalement"
+            >
+              <span
+                className="switch-knob"
+                style={{ transform: notificationsEnabled ? 'translateX(18px)' : 'translateX(0)' }}
+              />
+            </button>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr><th>Matricule</th><th>Ouvrier</th><th>Poste</th><th>Notifier changement de salle</th></tr>
+          </thead>
+          <tbody>
+            {ouvriers.map((o) => {
+              const isOn = o.notify_on_move !== false;
+              return (
+                <tr key={o.id}>
+                  <td>{o.matricule}</td>
+                  <td><strong>{o.nom_complet}</strong></td>
+                  <td>{o.poste || '—'}</td>
+                  <td>
+                    <button
+                      className="switch-btn"
+                      style={{
+                        background: isOn && notificationsEnabled ? 'var(--primary)' : '#cbd5e1',
+                        opacity: notificationsEnabled ? 1 : 0.55,
+                      }}
+                      onClick={() =>
+                        handleAction(() =>
+                          apiFetch(`/ouvriers/${o.id}`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ notify_on_move: !isOn }),
+                          })
+                        )
+                      }
+                      title="Activer / Désactiver pour cet ouvrier"
+                    >
+                      <span
+                        className="switch-knob"
+                        style={{ transform: isOn ? 'translateX(18px)' : 'translateX(0)' }}
+                      />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
 
       {/* Gestion des Utilisateurs & Rôles */}

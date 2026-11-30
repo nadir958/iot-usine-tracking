@@ -13,9 +13,10 @@ const state = {
     { id: 2, esp_code: 'esp32_02', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online' },
   ],
   ouvriers: [
-    { id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Opérateur Assemblage', photo_url: null, actif: true },
-    { id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', poste: 'Magasinier', photo_url: null, actif: true },
+    { id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Opérateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
+    { id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', poste: 'Magasinier', photo_url: null, notify_on_move: true, actif: true },
   ],
+  notificationsEnabled: true,
   badges: [
     { id: 1, mac_address: 'AA:BB:CC:11:22:33', ouvrier_id: 1, nom_complet: 'Karim Benali', niveau_batterie: 92 },
     { id: 2, mac_address: 'DD:EE:FF:44:55:66', ouvrier_id: 2, nom_complet: 'Youssef Amrani', niveau_batterie: 86 },
@@ -31,6 +32,7 @@ const state = {
       nom_complet: 'Karim Benali',
       poste: 'Opérateur Assemblage',
       photo_url: null,
+      notify_on_move: true,
       mac_address: 'AA:BB:CC:11:22:33',
       niveau_batterie: 92,
       derniere_detection: minsAgo(0.2),
@@ -46,6 +48,7 @@ const state = {
       nom_complet: 'Youssef Amrani',
       poste: 'Magasinier',
       photo_url: null,
+      notify_on_move: true,
       mac_address: 'DD:EE:FF:44:55:66',
       niveau_batterie: 86,
       derniere_detection: minsAgo(0.4),
@@ -184,6 +187,18 @@ export async function handleDemoRequest(path, options = {}) {
     const id = Number(cleanPath.split('/')[2]);
     state.zones = state.zones.filter((z) => z.id !== id);
     return { deleted: true };
+  }
+  if (cleanPath.startsWith('/ouvriers/') && method === 'PATCH') {
+    const id = Number(cleanPath.split('/')[2]);
+    state.ouvriers = state.ouvriers.map((o) => (o.id === id ? { ...o, ...body } : o));
+    state.liveWorkers = state.liveWorkers.map((w) => (w.ouvrier_id === id ? { ...w, ...body } : w));
+    return state.ouvriers.find((o) => o.id === id) || {};
+  }
+  if (cleanPath === '/settings/notifications') {
+    if (method === 'PATCH') {
+      state.notificationsEnabled = Boolean(body.enabled);
+    }
+    return { enabled: state.notificationsEnabled };
   }
   if (cleanPath.startsWith('/ouvriers/') && method === 'DELETE') {
     const id = Number(cleanPath.split('/')[2]);
