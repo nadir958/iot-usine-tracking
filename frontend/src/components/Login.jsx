@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Factory } from 'lucide-react';
-import { apiFetch, setToken } from '../api';
+import { apiFetch, IS_DEMO, setToken } from '../api';
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState(IS_DEMO ? 'demo' : '');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -33,6 +33,11 @@ export default function Login({ onLogin }) {
           <Factory size={24} color="#3b82f6" />
           <span>Usine 4.0 — Connexion</span>
         </div>
+        {IS_DEMO && (
+          <div className="badge badge-warning" style={{ marginBottom: '0.75rem' }}>
+            Mode Démo (données simulées) — clique sur Se connecter
+          </div>
+        )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <input
             className="input"

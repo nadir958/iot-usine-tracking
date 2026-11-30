@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { Factory, History, LogOut, Radio, Settings } from 'lucide-react';
-import { apiFetch, getToken, setToken } from './api';
+import { apiFetch, getToken, IS_DEMO, setToken } from './api';
 import Login from './components/Login';
 import LiveView from './components/LiveView';
 import HistoryView from './components/HistoryView';
@@ -46,6 +46,11 @@ export default function App() {
   useEffect(() => {
     if (!user) return;
     loadAll().catch(console.error);
+
+    if (IS_DEMO) {
+      setWsConnected(true);
+      return;
+    }
 
     const socket = io({ auth: { token: getToken() } });
     socket.on('connect', () => setWsConnected(true));

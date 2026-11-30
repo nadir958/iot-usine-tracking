@@ -1,0 +1,147 @@
+// Données simulées pour le mode Démo (GitHub Pages)
+
+const now = Date.now();
+const minsAgo = (m) => new Date(now - m * 60_000).toISOString();
+
+const state = {
+  zones: [
+    { id: 1, nom: 'Atelier Assemblage', description: 'Zone principale de montage', plan_x: 100, plan_y: 120 },
+    { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', plan_x: 350, plan_y: 120 },
+  ],
+  nodes: [
+    { id: 1, esp_code: 'esp32_01', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online' },
+    { id: 2, esp_code: 'esp32_02', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online' },
+  ],
+  ouvriers: [
+    { id: 1, matricule: 'OUV-001', nom_complet: 'Ouvrier Test 1', poste: 'Opérateur Assemblage', actif: true },
+    { id: 2, matricule: 'OUV-002', nom_complet: 'Ouvrier Test 2', poste: 'Magasinier', actif: true },
+  ],
+  badges: [
+    { id: 1, mac_address: 'AA:BB:CC:11:22:33', ouvrier_id: 1, nom_complet: 'Ouvrier Test 1', niveau_batterie: 92 },
+    { id: 2, mac_address: 'DD:EE:FF:44:55:66', ouvrier_id: 2, nom_complet: 'Ouvrier Test 2', niveau_batterie: 86 },
+  ],
+  liveWorkers: [
+    {
+      ouvrier_id: 1,
+      matricule: 'OUV-001',
+      nom_complet: 'Ouvrier Test 1',
+      poste: 'Opérateur Assemblage',
+      mac_address: 'AA:BB:CC:11:22:33',
+      niveau_batterie: 92,
+      zone_id: 1,
+      zone_nom: 'Atelier Assemblage',
+      rssi: -57,
+      statut: 'present',
+      recorded_at: minsAgo(2),
+    },
+    {
+      ouvrier_id: 2,
+      matricule: 'OUV-002',
+      nom_complet: 'Ouvrier Test 2',
+      poste: 'Magasinier',
+      mac_address: 'DD:EE:FF:44:55:66',
+      niveau_batterie: 86,
+      zone_id: 2,
+      zone_nom: 'Entrepôt Logistique',
+      rssi: -64,
+      statut: 'present',
+      recorded_at: minsAgo(2),
+    },
+  ],
+  historique: [
+    { id: 106, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Ouvrier Test 1', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -57, statut: 'present', recorded_at: minsAgo(5) },
+    { id: 105, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Ouvrier Test 2', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -64, statut: 'present', recorded_at: minsAgo(5) },
+    { id: 104, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Ouvrier Test 1', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -59, statut: 'present', recorded_at: minsAgo(10) },
+    { id: 103, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Ouvrier Test 2', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -71, statut: 'present', recorded_at: minsAgo(10) },
+    { id: 102, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Ouvrier Test 1', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -66, statut: 'present', recorded_at: minsAgo(15) },
+    { id: 101, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Ouvrier Test 2', zone_id: null, zone_nom: null, rssi: null, statut: 'absent', recorded_at: minsAgo(15) },
+  ],
+};
+
+export async function handleDemoRequest(path, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const body = options.body ? JSON.parse(options.body) : {};
+  const [cleanPath, queryString] = path.split('?');
+  const params = new URLSearchParams(queryString || '');
+
+  if (cleanPath === '/auth/login' && method === 'POST') {
+    return { token: 'demo-token', user: { id: 1, username: body.username || 'admin', role: 'admin' } };
+  }
+  if (cleanPath === '/auth/me') {
+    return { user: { id: 1, username: 'admin', role: 'admin' } };
+  }
+  if (cleanPath === '/stats') {
+    const presents = state.liveWorkers.filter((w) => w.statut === 'present').length;
+    return {
+      total_ouvriers: state.ouvriers.length,
+      presents,
+      absents: state.ouvriers.length - presents,
+      total_nodes: state.nodes.length,
+      online_nodes: state.nodes.filter((n) => n.statut === 'online').length,
+      total_zones: state.zones.length,
+    };
+  }
+  if (cleanPath === '/live') return [...state.liveWorkers];
+  if (cleanPath === '/historique') {
+    const oId = params.get('ouvrier_id');
+    const zId = params.get('zone_id');
+    return state.historique.filter(
+      (r) => (!oId || String(r.ouvrier_id) === oId) && (!zId || String(r.zone_id) === zId)
+    );
+  }
+  if (cleanPath === '/zones') {
+    if (method === 'POST') {
+      const z = { id: state.zones.length + 1, nom: body.nom, description: body.description || '' };
+      state.zones.push(z);
+      return z;
+    }
+    return [...state.zones];
+  }
+  if (cleanPath === '/ouvriers') {
+    if (method === 'POST') {
+      const o = { id: state.ouvriers.length + 1, matricule: body.matricule, nom_complet: body.nom_complet, actif: true };
+      state.ouvriers.push(o);
+      state.liveWorkers.push({
+        ouvrier_id: o.id,
+        matricule: o.matricule,
+        nom_complet: o.nom_complet,
+        statut: 'absent',
+        zone_id: null,
+        zone_nom: null,
+      });
+      return o;
+    }
+    return [...state.ouvriers];
+  }
+  if (cleanPath === '/badges') {
+    if (method === 'POST') {
+      const worker = state.ouvriers.find((o) => String(o.id) === String(body.ouvrier_id));
+      const b = {
+        id: state.badges.length + 1,
+        mac_address: String(body.mac_address).toUpperCase(),
+        ouvrier_id: worker ? worker.id : null,
+        nom_complet: worker ? worker.nom_complet : null,
+        niveau_batterie: 100,
+      };
+      state.badges.push(b);
+      return b;
+    }
+    return [...state.badges];
+  }
+  if (cleanPath === '/nodes') {
+    if (method === 'POST') {
+      const zone = state.zones.find((z) => String(z.id) === String(body.zone_id));
+      const n = {
+        id: state.nodes.length + 1,
+        esp_code: body.esp_code,
+        zone_id: Number(body.zone_id),
+        zone_nom: zone ? zone.nom : 'Inconnue',
+        statut: 'online',
+      };
+      state.nodes.push(n);
+      return n;
+    }
+    return [...state.nodes];
+  }
+  return {};
+}
