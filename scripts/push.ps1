@@ -36,5 +36,6 @@ $env:GCM_INTERACTIVE = "never"
 $pushUrl = git config branch.main.remote
 if (-not $pushUrl) { $pushUrl = "origin" }
 git push $pushUrl main
+if ($LASTEXITCODE -ne 0) { throw "Échec du git push (code $LASTEXITCODE)" }
 
 Write-Host "Terminé ! GitHub Actions (CI/CD + GitHub Pages + Oracle) est déclenché." -ForegroundColor Green
