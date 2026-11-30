@@ -218,11 +218,11 @@ export default function FactoryMap({
                   <svg width={MAP_W} height={MAP_H} viewBox={`0 0 ${MAP_W} ${MAP_H}`}>
                     <defs>
                       <pattern id="bp-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-                        <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e2e8f0" strokeWidth="0.8" />
+                        <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--map-grid)" strokeWidth="0.8" />
                       </pattern>
                     </defs>
 
-                    <rect width={MAP_W} height={MAP_H} fill="#f8fafc" />
+                    <rect width={MAP_W} height={MAP_H} fill="var(--map-bg)" />
                     <rect width={MAP_W} height={MAP_H} fill="url(#bp-grid)" />
 
                     {/* Image plan d'architecte en arrière-plan (si importée) */}
@@ -231,7 +231,7 @@ export default function FactoryMap({
                     )}
 
                     {/* Murs extérieurs */}
-                    <rect x="14" y="14" width={MAP_W - 28} height={MAP_H - 28} rx="14" fill="none" stroke="#94a3b8" strokeWidth="3" />
+                    <rect x="14" y="14" width={MAP_W - 28} height={MAP_H - 28} rx="14" fill="none" stroke="var(--map-wall)" strokeWidth="3" />
 
                     {/* Salles / Zones adaptables */}
                     {zoneRects.map((zr) => {
@@ -247,8 +247,8 @@ export default function FactoryMap({
                             width={zr.rw}
                             height={zr.rh}
                             rx="12"
-                            fill={bgImage ? 'rgba(255,255,255,0.72)' : '#ffffff'}
-                            stroke={editMode ? '#2563eb' : '#64748b'}
+                            fill={bgImage ? 'rgba(255,255,255,0.72)' : 'var(--map-room)'}
+                            stroke={editMode ? '#2563eb' : 'var(--map-room-stroke)'}
                             strokeWidth={editMode ? '2.5' : '2'}
                             strokeDasharray={editMode ? '6 4' : undefined}
                             style={{ cursor: editMode ? 'move' : 'default' }}
@@ -260,10 +260,10 @@ export default function FactoryMap({
                             width={zr.rw}
                             height="36"
                             rx="12"
-                            fill="#f1f5f9"
+                            fill="var(--map-room-header)"
                             style={{ cursor: editMode ? 'move' : 'default', pointerEvents: 'none' }}
                           />
-                          <text x={zr.rx + 14} y={zr.ry + 23} fontSize="13" fontWeight="700" fill="#18181b" style={{ pointerEvents: 'none' }}>
+                          <text x={zr.rx + 14} y={zr.ry + 23} fontSize="13" fontWeight="700" fill="var(--text)" style={{ pointerEvents: 'none' }}>
                             {zr.nom} ({count})
                           </text>
                           <circle cx={zr.rx + zr.rw - 18} cy={zr.ry + 18} r="5" fill={hasOnline ? '#059669' : '#dc2626'} />

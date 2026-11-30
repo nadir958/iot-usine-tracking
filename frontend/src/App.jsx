@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { Bell, History, LogOut, Radio, Settings, X } from 'lucide-react';
+import { Bell, History, LogOut, Moon, Radio, Settings, Sun, X } from 'lucide-react';
 import { apiFetch, getToken, IS_DEMO, setToken } from './api';
 import Login from './components/Login';
 import LiveView from './components/LiveView';
@@ -26,7 +26,13 @@ export default function App() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [theme, setTheme] = useState(() => localStorage.getItem('iot_usine_theme') || 'light');
   const notifEnabledRef = useRef(true);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('iot_usine_theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     notifEnabledRef.current = notificationsEnabled;
@@ -159,6 +165,16 @@ export default function App() {
             ● {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} ESP32
           </span>
 
+          {/* Bouton Thème Clair / Sombre */}
+          <button
+            className="btn btn-outline"
+            style={{ padding: '0.42rem 0.6rem', display: 'flex', alignItems: 'center' }}
+            onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+            title={theme === 'light' ? 'Passer en mode Control Room Sombre' : 'Passer en mode Bento Clair'}
+          >
+            {theme === 'light' ? <Moon size={15} /> : <Sun size={15} color="#f59e0b" />}
+          </button>
+
           {/* Cloche de notifications */}
           <div className="notif-wrap">
             <button
@@ -167,7 +183,7 @@ export default function App() {
               onClick={() => { setNotifOpen((v) => !v); setUnreadCount(0); }}
               title={notificationsEnabled ? 'Notifications actives' : 'Notifications désactivées'}
             >
-              <Bell size={15} color={notificationsEnabled ? '#18181b' : '#94a3b8'} />
+              <Bell size={15} color={notificationsEnabled ? 'currentColor' : '#94a3b8'} />
             </button>
             {unreadCount > 0 && <span className="notif-count">{unreadCount}</span>}
 
