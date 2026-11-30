@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Clock, MapPin, Play, Radio, Search, X } from 'lucide-react';
+import { ArrowRight, Clock, Play, Radio, Search, X } from 'lucide-react';
 import { apiFetch, IS_DEMO } from '../api';
 import WorkerAvatar from './WorkerAvatar';
+import FactoryMap from './FactoryMap';
 
 function formatTimeAgo(isoDate, nowMs) {
   if (!isoDate) return 'Jamais détecté';
@@ -88,92 +89,14 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
           </div>
         </div>
 
-        <div className="factory-map">
-          {zones.map((zone) => {
-            const zoneWorkers = liveWorkers.filter((w) => w.zone_id === zone.id && w.statut === 'present');
-            const zoneNodes = nodes.filter((n) => n.zone_id === zone.id);
-            const hasOnlineNode = zoneNodes.some((n) => n.statut === 'online');
-
-            return (
-              <div className="map-zone" key={zone.id}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: '0.9rem' }}>
-                      <MapPin size={15} color="#2563eb" />
-                      {zone.nom}
-                    </div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--muted)', marginTop: '0.15rem' }}>
-                      Capteur : {zoneNodes.map((n) => n.esp_code).join(', ') || 'Aucun'}
-                    </div>
-                  </div>
-                  <span className={`badge ${hasOnlineNode ? 'badge-success' : 'badge-danger'}`}>
-                    {hasOnlineNode ? 'ESP Online' : 'ESP Offline'}
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  {zoneWorkers.length === 0 ? (
-                    <div style={{ color: 'var(--muted)', fontSize: '0.8rem', fontStyle: 'italic' }}>
-                      Zone vide pour le moment
-                    </div>
-                  ) : (
-                    zoneWorkers.map((w) => {
-                      const lastSeen = w.derniere_detection || w.recorded_at;
-                      return (
-                        <div className="worker-pin" key={w.ouvrier_id} onClick={() => openWorkerPopup(w)}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                            <WorkerAvatar photoUrl={w.photo_url} name={w.nom_complet} isPresent={true} size={34} />
-                            <div>
-                              <div style={{ fontSize: '0.83rem', fontWeight: 600 }}>{w.nom_complet}</div>
-                              <div style={{ fontSize: '0.7rem', color: 'var(--success)', fontWeight: 500 }}>
-                                Connecté • {formatTimeAgo(lastSeen, nowMs)}
-                              </div>
-                            </div>
-                          </div>
-                          <div style={{ textAlign: 'right', fontSize: '0.7rem', color: 'var(--muted)' }}>
-                            <div style={{ fontWeight: 600, color: 'var(--text)' }}>{formatExactTime(lastSeen)}</div>
-                            <div>{w.rssi ? `${w.rssi} dBm` : ''}</div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Zone Hors couverture / Déconnectés */}
-          <div className="map-zone map-zone-offline">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong style={{ fontSize: '0.88rem', color: 'var(--danger)' }}>Hors zone / Non détectés</strong>
-              <span className="badge badge-danger">{absentWorkers.length}</span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {absentWorkers.length === 0 ? (
-                <div style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Tous les ouvriers sont localisés</div>
-              ) : (
-                absentWorkers.map((w) => {
-                  const lastSeen = w.derniere_detection || w.recorded_at;
-                  return (
-                    <div className="worker-pin" key={w.ouvrier_id} onClick={() => openWorkerPopup(w)}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <WorkerAvatar photoUrl={w.photo_url} name={w.nom_complet} isPresent={false} size={34} />
-                        <div>
-                          <div style={{ fontSize: '0.83rem', fontWeight: 600 }}>{w.nom_complet}</div>
-                          <div style={{ fontSize: '0.7rem', color: 'var(--danger)' }}>
-                            Hors ligne • {formatTimeAgo(lastSeen, nowMs)}
-                          </div>
-                        </div>
-                      </div>
-                      <span style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>{w.matricule}</span>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
+        <FactoryMap
+          zones={zones}
+          nodes={nodes}
+          liveWorkers={liveWorkers}
+          nowMs={nowMs}
+          formatTimeAgo={formatTimeAgo}
+          onSelectWorker={openWorkerPopup}
+        />
       </div>
 
       {/* Bento gauche : Taux de présence */}
