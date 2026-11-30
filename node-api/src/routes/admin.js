@@ -38,14 +38,14 @@ router.get('/ouvriers', async (req, res) => {
 });
 
 router.post('/ouvriers', requireRole('admin'), async (req, res) => {
-  const { matricule, nom_complet, poste = '' } = req.body || {};
+  const { matricule, nom_complet, poste = '', photo_url = null } = req.body || {};
   if (!matricule || !nom_complet) {
     return res.status(400).json({ error: 'matricule et nom_complet requis' });
   }
   try {
     const { rows } = await pool.query(
-      'INSERT INTO ouvriers (matricule, nom_complet, poste) VALUES ($1, $2, $3) RETURNING *',
-      [matricule.trim(), nom_complet.trim(), poste.trim()]
+      'INSERT INTO ouvriers (matricule, nom_complet, poste, photo_url) VALUES ($1, $2, $3, $4) RETURNING *',
+      [matricule.trim(), nom_complet.trim(), poste.trim(), photo_url ? String(photo_url).trim() : null]
     );
     return res.status(201).json(rows[0]);
   } catch (err) {

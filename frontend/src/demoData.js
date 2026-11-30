@@ -13,12 +13,12 @@ const state = {
     { id: 2, esp_code: 'esp32_02', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online' },
   ],
   ouvriers: [
-    { id: 1, matricule: 'OUV-001', nom_complet: 'Ouvrier Test 1', poste: 'Opérateur Assemblage', actif: true },
-    { id: 2, matricule: 'OUV-002', nom_complet: 'Ouvrier Test 2', poste: 'Magasinier', actif: true },
+    { id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Opérateur Assemblage', photo_url: null, actif: true },
+    { id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', poste: 'Magasinier', photo_url: null, actif: true },
   ],
   badges: [
-    { id: 1, mac_address: 'AA:BB:CC:11:22:33', ouvrier_id: 1, nom_complet: 'Ouvrier Test 1', niveau_batterie: 92 },
-    { id: 2, mac_address: 'DD:EE:FF:44:55:66', ouvrier_id: 2, nom_complet: 'Ouvrier Test 2', niveau_batterie: 86 },
+    { id: 1, mac_address: 'AA:BB:CC:11:22:33', ouvrier_id: 1, nom_complet: 'Karim Benali', niveau_batterie: 92 },
+    { id: 2, mac_address: 'DD:EE:FF:44:55:66', ouvrier_id: 2, nom_complet: 'Youssef Amrani', niveau_batterie: 86 },
   ],
   users: [
     { id: 1, username: 'admin', role: 'admin', created_at: minsAgo(1440) },
@@ -28,10 +28,12 @@ const state = {
     {
       ouvrier_id: 1,
       matricule: 'OUV-001',
-      nom_complet: 'Ouvrier Test 1',
+      nom_complet: 'Karim Benali',
       poste: 'Opérateur Assemblage',
+      photo_url: null,
       mac_address: 'AA:BB:CC:11:22:33',
       niveau_batterie: 92,
+      derniere_detection: minsAgo(0.2),
       zone_id: 1,
       zone_nom: 'Atelier Assemblage',
       rssi: -57,
@@ -41,10 +43,12 @@ const state = {
     {
       ouvrier_id: 2,
       matricule: 'OUV-002',
-      nom_complet: 'Ouvrier Test 2',
+      nom_complet: 'Youssef Amrani',
       poste: 'Magasinier',
+      photo_url: null,
       mac_address: 'DD:EE:FF:44:55:66',
       niveau_batterie: 86,
+      derniere_detection: minsAgo(0.4),
       zone_id: 2,
       zone_nom: 'Entrepôt Logistique',
       rssi: -64,
@@ -53,12 +57,12 @@ const state = {
     },
   ],
   historique: [
-    { id: 106, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Ouvrier Test 1', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -57, statut: 'present', recorded_at: minsAgo(5) },
-    { id: 105, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Ouvrier Test 2', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -64, statut: 'present', recorded_at: minsAgo(5) },
-    { id: 104, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Ouvrier Test 1', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -59, statut: 'present', recorded_at: minsAgo(10) },
-    { id: 103, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Ouvrier Test 2', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -71, statut: 'present', recorded_at: minsAgo(10) },
-    { id: 102, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Ouvrier Test 1', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -66, statut: 'present', recorded_at: minsAgo(15) },
-    { id: 101, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Ouvrier Test 2', zone_id: null, zone_nom: null, rssi: null, statut: 'absent', recorded_at: minsAgo(15) },
+    { id: 106, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -57, statut: 'present', recorded_at: minsAgo(5) },
+    { id: 105, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -64, statut: 'present', recorded_at: minsAgo(5) },
+    { id: 104, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -59, statut: 'present', recorded_at: minsAgo(10) },
+    { id: 103, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -71, statut: 'present', recorded_at: minsAgo(10) },
+    { id: 102, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -66, statut: 'present', recorded_at: minsAgo(15) },
+    { id: 101, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: null, zone_nom: null, rssi: null, statut: 'absent', recorded_at: minsAgo(15) },
   ],
 };
 
@@ -109,12 +113,21 @@ export async function handleDemoRequest(path, options = {}) {
   }
   if (cleanPath === '/ouvriers') {
     if (method === 'POST') {
-      const o = { id: state.ouvriers.length + 1, matricule: body.matricule, nom_complet: body.nom_complet, actif: true };
+      const o = {
+        id: state.ouvriers.length + 1,
+        matricule: body.matricule,
+        nom_complet: body.nom_complet,
+        poste: body.poste || '',
+        photo_url: body.photo_url || null,
+        actif: true,
+      };
       state.ouvriers.push(o);
       state.liveWorkers.push({
         ouvrier_id: o.id,
         matricule: o.matricule,
         nom_complet: o.nom_complet,
+        poste: o.poste,
+        photo_url: o.photo_url,
         statut: 'absent',
         zone_id: null,
         zone_nom: null,

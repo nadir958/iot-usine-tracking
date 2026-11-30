@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS ouvriers (
     matricule VARCHAR(50) NOT NULL UNIQUE,
     nom_complet VARCHAR(150) NOT NULL,
     poste VARCHAR(100),
+    photo_url TEXT,
     actif BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

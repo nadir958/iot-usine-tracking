@@ -6,10 +6,12 @@ import Login from './components/Login';
 import LiveView from './components/LiveView';
 import HistoryView from './components/HistoryView';
 import AdminView from './components/AdminView';
+import WorkerProfileView from './components/WorkerProfileView';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [tab, setTab] = useState('live');
+  const [profileWorker, setProfileWorker] = useState(null);
   const [wsConnected, setWsConnected] = useState(false);
 
   const [stats, setStats] = useState({});
@@ -71,6 +73,7 @@ export default function App() {
                 zone_nom: evt.zone_nom,
                 rssi: evt.rssi,
                 niveau_batterie: evt.battery ?? w.niveau_batterie,
+                derniere_detection: evt.timestamp ? new Date(evt.timestamp * 1000).toISOString() : new Date().toISOString(),
                 statut: 'present',
               }
             : w
@@ -98,14 +101,23 @@ export default function App() {
         </div>
 
         <nav className="nav-tabs">
-          <button className={`tab-btn ${tab === 'live' ? 'active' : ''}`} onClick={() => setTab('live')}>
+          <button
+            className={`tab-btn ${tab === 'live' && !profileWorker ? 'active' : ''}`}
+            onClick={() => { setProfileWorker(null); setTab('live'); }}
+          >
             <Radio size={15} /> Temps Réel
           </button>
-          <button className={`tab-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
+          <button
+            className={`tab-btn ${tab === 'history' && !profileWorker ? 'active' : ''}`}
+            onClick={() => { setProfileWorker(null); setTab('history'); }}
+          >
             <History size={15} /> Historique
           </button>
           {user.role === 'admin' && (
-            <button className={`tab-btn ${tab === 'admin' ? 'active' : ''}`} onClick={() => setTab('admin')}>
+            <button
+              className={`tab-btn ${tab === 'admin' && !profileWorker ? 'active' : ''}`}
+              onClick={() => { setProfileWorker(null); setTab('admin'); }}
+            >
               <Settings size={15} /> Administration
             </button>
           )}
@@ -129,12 +141,38 @@ export default function App() {
       </header>
 
       <main>
-        {tab === 'live' && (
-          <LiveView stats={stats} zones={zones} liveWorkers={liveWorkers} wsConnected={wsConnected} />
-        )}
-        {tab === 'history' && <HistoryView ouvriers={ouvriers} zones={zones} />}
-        {tab === 'admin' && user.role === 'admin' && (
-          <AdminView zones={zones} ouvriers={ouvriers} badges={badges} nodes={nodes} users={users} currentUser={user} onRefresh={loadAll} />
+        {profileWorker ? (
+          <WorkerProfileView worker={profileWorker} onBack={() => setProfileWorker(null)} />
+        ) : (
+          <>
+            {tab === 'live' && (
+              <LiveView
+                stats={stats}
+                zones={zones}
+                nodes={nodes}
+                liveWorkers={liveWorkers}
+                wsConnected={wsConnected}
+                onOpenProfile={(w) => setProfileWorker(w)}
+                onSimulateMove={() => {
+                  if (zones.length < 2 || liveWorkers.length === 0) return;
+                  const first = liveWorkers[0];
+                  const nextZone = zones.find((z) => z.id !== first.zone_id) || zones[0];
+                  const nowIso = new Date().toISOString();
+                  setLiveWorkers((prev) =>
+                    prev.map((w) =>
+                      w.ouvrier_id === first.ouvrier_id
+                        ? { ...w, zone_id: nextZone.id, zone_nom: nextZone.nom, statut: 'present', derniere_detection: nowIso, rssi: -54 }
+                        : w
+                    )
+                  );
+                }}
+              />
+            )}
+            {tab === 'history' && <HistoryView ouvriers={ouvriers} zones={zones} />}
+            {tab === 'admin' && user.role === 'admin' && (
+              <AdminView zones={zones} ouvriers={ouvriers} badges={badges} nodes={nodes} users={users} currentUser={user} onRefresh={loadAll} />
+            )}
+          </>
         )}
       </main>
     </div>

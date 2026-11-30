@@ -6,6 +6,8 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
   const [zoneName, setZoneName] = useState('');
   const [matricule, setMatricule] = useState('');
   const [nomComplet, setNomComplet] = useState('');
+  const [poste, setPoste] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [mac, setMac] = useState('');
   const [badgeOuvrierId, setBadgeOuvrierId] = useState('');
   const [espCode, setEspCode] = useState('');
@@ -62,15 +64,19 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               handleAction(async () => {
                 await apiFetch('/ouvriers', {
                   method: 'POST',
-                  body: JSON.stringify({ matricule, nom_complet: nomComplet }),
+                  body: JSON.stringify({ matricule, nom_complet: nomComplet, poste, photo_url: photoUrl || null }),
                 });
                 setMatricule('');
                 setNomComplet('');
+                setPoste('');
+                setPhotoUrl('');
               });
             }}
           >
             <input className="input" placeholder="Matricule (ex: OUV-003)" value={matricule} onChange={(e) => setMatricule(e.target.value)} required />
             <input className="input" placeholder="Nom complet" value={nomComplet} onChange={(e) => setNomComplet(e.target.value)} required />
+            <input className="input" placeholder="Poste (optionnel)" value={poste} onChange={(e) => setPoste(e.target.value)} />
+            <input className="input" placeholder="URL Photo (optionnel)" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} />
             <button className="btn" type="submit">Ajouter</button>
           </form>
         </div>
