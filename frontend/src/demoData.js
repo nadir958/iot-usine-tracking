@@ -19,7 +19,7 @@ const state = {
   notificationsEnabled: true,
   badges: [
     { id: 1, mac_address: 'AA:BB:CC:11:22:33', ouvrier_id: 1, nom_complet: 'Karim Benali', niveau_batterie: 92 },
-    { id: 2, mac_address: 'DD:EE:FF:44:55:66', ouvrier_id: 2, nom_complet: 'Youssef Amrani', niveau_batterie: 86 },
+    { id: 2, mac_address: 'DD:EE:FF:44:55:66', ouvrier_id: 2, nom_complet: 'Youssef Amrani', niveau_batterie: 18 },
   ],
   users: [
     { id: 1, username: 'admin', role: 'admin', created_at: minsAgo(1440) },
@@ -50,7 +50,7 @@ const state = {
       photo_url: null,
       notify_on_move: true,
       mac_address: 'DD:EE:FF:44:55:66',
-      niveau_batterie: 86,
+      niveau_batterie: 18,
       derniere_detection: minsAgo(0.4),
       zone_id: 2,
       zone_nom: 'Entrepôt Logistique',

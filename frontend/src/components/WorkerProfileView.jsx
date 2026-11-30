@@ -49,6 +49,29 @@ export default function WorkerProfileView({ worker, onBack }) {
   const isPresent = worker.statut === 'present';
   const lastSeen = worker.derniere_detection || worker.recorded_at;
 
+  // Point 6 : Calcul du temps passé par zone (chaque relevé = 5 min)
+  const dwellMap = {};
+  let totalPresentSteps = 0;
+  rows.forEach((r) => {
+    if (r.statut === 'present' && r.zone_nom) {
+      dwellMap[r.zone_nom] = (dwellMap[r.zone_nom] || 0) + 1;
+      totalPresentSteps += 1;
+    }
+  });
+  const dwellStats = Object.entries(dwellMap)
+    .map(([zoneNom, steps]) => {
+      const totalMin = steps * 5;
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return {
+        zoneNom,
+        totalMin,
+        label: h > 0 ? `${h}h ${m.toString().padStart(2, '0')}m` : `${m} min`,
+        pct: totalPresentSteps > 0 ? Math.round((steps / totalPresentSteps) * 100) : 0,
+      };
+    })
+    .sort((a, b) => b.totalMin - a.totalMin);
+
   return (
     <div className="bento-grid">
       {/* En-tête fiche ouvrier */}
@@ -99,14 +122,41 @@ export default function WorkerProfileView({ worker, onBack }) {
 
           <div className="card col-4" style={{ background: 'var(--surface-alt)', padding: '0.9rem' }}>
             <div className="kpi-label" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Battery size={14} color="#059669" /> Badge BLE & Signal
+              <Battery size={14} color={worker.niveau_batterie != null && worker.niveau_batterie < 20 ? '#dc2626' : '#059669'} /> Badge BLE & Signal
             </div>
-            <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: '0.3rem' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.92rem', marginTop: '0.3rem', color: worker.niveau_batterie != null && worker.niveau_batterie < 20 ? 'var(--danger)' : 'inherit' }}>
               {worker.mac_address || 'Non assigné'} • {worker.niveau_batterie != null ? `${worker.niveau_batterie}%` : '—'}
               {worker.rssi != null ? ` • ${worker.rssi} dBm` : ''}
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Temps passé par zone (Dwell Time Analytics) */}
+      <div className="card col-12">
+        <h3 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: '0.85rem' }}>
+          Temps passé par zone (Dwell Time — pas de 5 min)
+        </h3>
+        {dwellStats.length === 0 ? (
+          <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucune donnée de présence sur cette période.</p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+            {dwellStats.map((d, idx) => (
+              <div key={d.zoneNom}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem' }}>
+                  <strong>{d.zoneNom}</strong>
+                  <span>{d.label} ({d.pct}%)</span>
+                </div>
+                <div className="progress-track">
+                  <div
+                    className="progress-fill"
+                    style={{ width: `${d.pct}%`, background: idx === 0 ? '#2563eb' : '#10b981' }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Historique complet des déplacements */}

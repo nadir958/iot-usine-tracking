@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { Bell, History, LogOut, Moon, Radio, Settings, Sun, X } from 'lucide-react';
+import { BatteryWarning, Bell, History, LogOut, Moon, Radio, Settings, Sun, X } from 'lucide-react';
 import { apiFetch, getToken, IS_DEMO, setToken } from './api';
 import Login from './components/Login';
 import LiveView from './components/LiveView';
@@ -133,6 +133,8 @@ export default function App() {
     return <Login onLogin={setUser} />;
   }
 
+  const lowBatteryWorkers = liveWorkers.filter((w) => w.niveau_batterie != null && w.niveau_batterie < 20);
+
   return (
     <div className="app-shell">
       <header className="navbar">
@@ -165,6 +167,16 @@ export default function App() {
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          {lowBatteryWorkers.length > 0 && (
+            <button
+              className="badge badge-warning"
+              style={{ border: 'none', cursor: 'pointer' }}
+              onClick={() => setProfileWorker(lowBatteryWorkers[0])}
+              title={`Batterie faible : ${lowBatteryWorkers.map((w) => `${w.nom_complet} (${w.niveau_batterie}%)`).join(', ')}`}
+            >
+              <BatteryWarning size={13} /> {lowBatteryWorkers.length} Batterie &lt;20%
+            </button>
+          )}
           <span className={`badge ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
             ● {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} ESP32
           </span>

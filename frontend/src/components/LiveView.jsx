@@ -177,8 +177,8 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
                       <div style={{ fontSize: '0.7rem', fontWeight: 600, color: isPresent ? 'var(--success)' : 'var(--danger)' }}>
                         {isPresent ? '● En ligne' : '○ Absent'}
                       </div>
-                      <div style={{ color: 'var(--muted)', fontSize: '0.68rem' }}>
-                        {w.niveau_batterie != null ? `${w.niveau_batterie}%` : '—'}
+                      <div style={{ color: w.niveau_batterie != null && w.niveau_batterie < 20 ? 'var(--danger)' : 'var(--muted)', fontSize: '0.68rem', fontWeight: w.niveau_batterie != null && w.niveau_batterie < 20 ? 700 : 400 }}>
+                        {w.niveau_batterie != null ? (w.niveau_batterie < 20 ? `⚠ ${w.niveau_batterie}%` : `${w.niveau_batterie}%`) : '—'}
                       </div>
                     </div>
                     {isPresent && (
