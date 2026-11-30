@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Clock, Crosshair, Play, Radio, Search, X } from 'lucide-react';
+import { ArrowRight, Clock, Crosshair, History, Pause, Play, Radio, Search, X } from 'lucide-react';
 import { apiFetch, IS_DEMO } from '../api';
 import WorkerAvatar from './WorkerAvatar';
 import FactoryMap from './FactoryMap';
@@ -34,6 +34,63 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
   }
   const [recentMoves, setRecentMoves] = useState([]);
   const [loadingMoves, setLoadingMoves] = useState(false);
+
+  // Point 9 : Replay Historique (Time-Scrubber)
+  const [replayMode, setReplayMode] = useState(false);
+  const [replayFrames, setReplayFrames] = useState([]);
+  const [replayIndex, setReplayIndex] = useState(0);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+
+  async function toggleReplay() {
+    if (replayMode) {
+      setReplayMode(false);
+      setReplayPlaying(false);
+      return;
+    }
+    try {
+      const hist = await apiFetch('/historique?limit=200');
+      const byTime = {};
+      hist.forEach((r) => {
+        const key = new Date(r.recorded_at).toISOString().slice(0, 16);
+        if (!byTime[key]) byTime[key] = { iso: r.recorded_at, records: [] };
+        byTime[key].records.push(r);
+      });
+      const frames = Object.keys(byTime)
+        .sort()
+        .map((k) => {
+          const slot = byTime[k];
+          const frameWorkers = liveWorkers.map((lw) => {
+            const rec = slot.records.find((r) => r.ouvrier_id === lw.ouvrier_id);
+            if (!rec) return lw;
+            return {
+              ...lw,
+              zone_id: rec.zone_id,
+              zone_nom: rec.zone_nom,
+              rssi: rec.rssi,
+              statut: rec.statut,
+              derniere_detection: rec.recorded_at,
+            };
+          });
+          return {
+            timeLabel: new Date(slot.iso).toLocaleString('fr-FR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }),
+            workers: frameWorkers,
+          };
+        });
+      setReplayFrames(frames);
+      setReplayIndex(0);
+      setReplayMode(true);
+    } catch {
+      setReplayFrames([]);
+    }
+  }
+
+  useEffect(() => {
+    if (!replayMode || !replayPlaying || replayFrames.length === 0) return;
+    const t = setInterval(() => {
+      setReplayIndex((idx) => (idx + 1 >= replayFrames.length ? 0 : idx + 1));
+    }, 1400);
+    return () => clearInterval(t);
+  }, [replayMode, replayPlaying, replayFrames.length]);
 
   // Ticker temps réel chaque seconde pour actualiser "il y a Xs"
   useEffect(() => {
@@ -70,6 +127,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
 
   const absentWorkers = liveWorkers.filter((w) => w.statut !== 'present' || !w.zone_id);
   const barColors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6'];
+  const displayedWorkers = replayMode && replayFrames[replayIndex] ? replayFrames[replayIndex].workers : liveWorkers;
 
   return (
     <div className="command-layout">
@@ -82,8 +140,15 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
               Clique sur un ouvrier pour voir ses derniers déplacements
             </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            {IS_DEMO && onSimulateMove && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              className={`btn ${replayMode ? '' : 'btn-outline'}`}
+              onClick={toggleReplay}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
+            >
+              <History size={13} /> {replayMode ? 'Quitter Replay' : 'Replay Historique'}
+            </button>
+            {IS_DEMO && onSimulateMove && !replayMode && (
               <button
                 className="btn btn-outline"
                 onClick={onSimulateMove}
@@ -92,8 +157,8 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
                 <Play size={13} /> Simuler un déplacement
               </button>
             )}
-            <span className={`badge ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
-              <Radio size={13} /> {wsConnected ? 'Temps Réel' : 'Reconnexion...'}
+            <span className={`badge ${replayMode ? 'badge-primary' : wsConnected ? 'badge-success' : 'badge-warning'}`}>
+              <Radio size={13} /> {replayMode ? 'Mode Replay' : wsConnected ? 'Temps Réel' : 'Reconnexion...'}
             </span>
           </div>
         </div>
@@ -101,14 +166,44 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
         <FactoryMap
           zones={zones}
           nodes={nodes}
-          liveWorkers={liveWorkers}
+          liveWorkers={displayedWorkers}
           nowMs={nowMs}
           formatTimeAgo={formatTimeAgo}
-          isAdmin={isAdmin}
+          isAdmin={isAdmin && !replayMode}
           focusedWorkerId={focusedWorkerId}
           onRefresh={onRefresh}
           onSelectWorker={openWorkerPopup}
         />
+
+        {replayMode && (
+          <div style={{ marginTop: '0.85rem', padding: '0.65rem 0.9rem', background: 'var(--surface-alt)', border: '1px solid var(--border)', borderRadius: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            {replayFrames.length === 0 ? (
+              <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>Aucun historique disponible pour le replay.</span>
+            ) : (
+              <>
+                <button
+                  className="btn"
+                  style={{ padding: '0.35rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem' }}
+                  onClick={() => setReplayPlaying((p) => !p)}
+                >
+                  {replayPlaying ? <Pause size={13} /> : <Play size={13} />}
+                  {replayPlaying ? 'Pause' : 'Lecture'}
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={Math.max(0, replayFrames.length - 1)}
+                  value={replayIndex}
+                  onChange={(e) => { setReplayPlaying(false); setReplayIndex(Number(e.target.value)); }}
+                  style={{ flex: 1, accentColor: 'var(--primary)' }}
+                />
+                <span className="badge badge-primary">
+                  {replayFrames[replayIndex]?.timeLabel} ({replayIndex + 1}/{replayFrames.length})
+                </span>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Colonne droite (~30%) : KPIs + Liste Live */}

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { BatteryWarning, Bell, History, LogOut, Moon, Radio, Settings, Sun, X } from 'lucide-react';
+import { BatteryWarning, Bell, CheckCircle2, History, LogOut, Moon, Radio, Settings, ShieldAlert, Sun, X } from 'lucide-react';
 import { apiFetch, getToken, IS_DEMO, setToken } from './api';
 import Login from './components/Login';
 import LiveView from './components/LiveView';
 import HistoryView from './components/HistoryView';
 import AdminView from './components/AdminView';
 import WorkerProfileView from './components/WorkerProfileView';
+import WorkerAvatar from './components/WorkerAvatar';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -27,6 +28,8 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [theme, setTheme] = useState(() => localStorage.getItem('iot_usine_theme') || 'light');
+  const [musteringOpen, setMusteringOpen] = useState(false);
+  const [evacuatedIds, setEvacuatedIds] = useState({});
   const notifEnabledRef = useRef(true);
 
   useEffect(() => {
@@ -167,6 +170,15 @@ export default function App() {
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <button
+            className="badge badge-danger"
+            style={{ border: '1px solid #ef4444', cursor: 'pointer', padding: '0.35rem 0.7rem' }}
+            onClick={() => setMusteringOpen(true)}
+            title="Mode Évacuation / Appel d'urgence (Mustering)"
+          >
+            <ShieldAlert size={13} /> Urgence
+          </button>
+
           {lowBatteryWorkers.length > 0 && (
             <button
               className="badge badge-warning"
@@ -311,6 +323,72 @@ export default function App() {
           </div>
         ))}
       </div>
+
+      {/* Modal Mode Évacuation / Urgence (Mustering) */}
+      {musteringOpen && (
+        <div className="popup-backdrop" onClick={() => setMusteringOpen(false)}>
+          <div className="popup-card" style={{ maxWidth: '620px', maxHeight: '85vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--danger)' }}>
+                <ShieldAlert size={20} />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Mode Évacuation / Appel d'Urgence</h3>
+              </div>
+              <button className="btn btn-outline" style={{ padding: '0.3rem 0.5rem' }} onClick={() => setMusteringOpen(false)}>
+                <X size={15} />
+              </button>
+            </div>
+
+            {(() => {
+              const insideWorkers = liveWorkers.filter((w) => w.statut === 'present');
+              const checkedCount = insideWorkers.filter((w) => evacuatedIds[w.ouvrier_id]).length;
+              return (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', background: 'var(--danger-soft)', padding: '0.75rem 1rem', borderRadius: '0.75rem' }}>
+                    <div style={{ fontSize: '0.85rem' }}>
+                      <strong>{insideWorkers.length}</strong> personne(s) détectée(s) à l'intérieur •{' '}
+                      <strong style={{ color: 'var(--success)' }}>{checkedCount}</strong> évacuée(s) / pointée(s)
+                    </div>
+                    <button className="btn btn-outline" style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem' }} onClick={() => setEvacuatedIds({})}>
+                      Réinitialiser
+                    </button>
+                  </div>
+
+                  {insideWorkers.length === 0 ? (
+                    <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucun ouvrier détecté à l'intérieur de l'usine.</p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                      {insideWorkers.map((w) => {
+                        const isChecked = Boolean(evacuatedIds[w.ouvrier_id]);
+                        return (
+                          <div
+                            key={w.ouvrier_id}
+                            className="worker-tile"
+                            style={{ opacity: isChecked ? 0.65 : 1 }}
+                            onClick={() => setEvacuatedIds((prev) => ({ ...prev, [w.ouvrier_id]: !prev[w.ouvrier_id] }))}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+                              <WorkerAvatar photoUrl={w.photo_url} name={w.nom_complet} isPresent={true} size={36} />
+                              <div>
+                                <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{w.nom_complet} ({w.matricule})</div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>
+                                  Dernière zone : <strong>{w.zone_nom || 'Inconnue'}</strong>
+                                </div>
+                              </div>
+                            </div>
+                            <span className={`badge ${isChecked ? 'badge-success' : 'badge-danger'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                              <CheckCircle2 size={13} /> {isChecked ? 'Évacué' : 'À vérifier'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
