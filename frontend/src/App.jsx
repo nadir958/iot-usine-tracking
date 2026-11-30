@@ -150,38 +150,41 @@ export default function App() {
           <button
             className={`tab-btn ${tab === 'live' && !profileWorker ? 'active' : ''}`}
             onClick={() => { setProfileWorker(null); setTab('live'); }}
+            title="Temps Réel"
           >
-            <Radio size={15} /> Temps Réel
+            <Radio size={17} /> <span className="tab-text">Temps Réel</span>
           </button>
           <button
             className={`tab-btn ${tab === 'history' && !profileWorker ? 'active' : ''}`}
             onClick={() => { setProfileWorker(null); setTab('history'); }}
+            title="Historique"
           >
-            <History size={15} /> Historique
+            <History size={17} /> <span className="tab-text">Historique</span>
           </button>
           {user.role === 'admin' && (
             <button
               className={`tab-btn ${tab === 'admin' && !profileWorker ? 'active' : ''}`}
               onClick={() => { setProfileWorker(null); setTab('admin'); }}
+              title="Administration"
             >
-              <Settings size={15} /> Administration
+              <Settings size={17} /> <span className="tab-text">Administration</span>
             </button>
           )}
         </nav>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
           <button
             className="badge badge-danger"
-            style={{ border: '1px solid #ef4444', cursor: 'pointer', padding: '0.35rem 0.7rem' }}
+            style={{ border: '1px solid #ef4444', cursor: 'pointer', padding: '0.35rem 0.6rem' }}
             onClick={() => setMusteringOpen(true)}
             title="Mode Évacuation / Appel d'urgence (Mustering)"
           >
-            <ShieldAlert size={13} /> Urgence
+            <ShieldAlert size={14} /> <span className="tab-text">Urgence</span>
           </button>
 
           {lowBatteryWorkers.length > 0 && (
             <button
-              className="badge badge-warning"
+              className="badge badge-warning hide-mobile"
               style={{ border: 'none', cursor: 'pointer' }}
               onClick={() => setProfileWorker(lowBatteryWorkers[0])}
               title={`Batterie faible : ${lowBatteryWorkers.map((w) => `${w.nom_complet} (${w.niveau_batterie}%)`).join(', ')}`}
@@ -189,7 +192,7 @@ export default function App() {
               <BatteryWarning size={13} /> {lowBatteryWorkers.length} Batterie &lt;20%
             </button>
           )}
-          <span className={`badge ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
+          <span className={`badge hide-mobile ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
             ● {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} ESP32
           </span>
 
@@ -241,13 +244,14 @@ export default function App() {
 
           <button
             className="btn btn-outline"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.42rem 0.75rem' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.42rem 0.65rem' }}
             onClick={() => {
               setToken(null);
               setUser(null);
             }}
+            title="Quitter"
           >
-            <LogOut size={14} /> Quitter
+            <LogOut size={14} /> <span className="tab-text">Quitter</span>
           </button>
         </div>
       </header>

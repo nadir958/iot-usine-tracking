@@ -170,6 +170,8 @@ export default function FactoryMap({
     transformRef.current.setTransform(posX, posY, targetScale, 350);
   }, [focusedWorkerId]);
 
+  const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
+
   return (
     <div>
       {isAdmin && (
@@ -237,8 +239,8 @@ export default function FactoryMap({
       >
         <TransformWrapper
           ref={transformRef}
-          initialScale={1}
-          minScale={0.6}
+          initialScale={initialScale}
+          minScale={0.3}
           maxScale={2.5}
           centerOnInit={true}
           panning={{ disabled: editMode }}
@@ -293,7 +295,9 @@ export default function FactoryMap({
                           ? 'rgba(245, 158, 11, 0.14)'
                           : 'var(--map-room-header)';
 
-                      return (
+                      const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
+
+  return (
                         <g key={zr.id}>
                           <rect
                             x={zr.rx}
@@ -348,7 +352,9 @@ export default function FactoryMap({
                     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
                       {positionedWorkers.map(({ worker, x, y }) => {
                         const lastSeen = worker.derniere_detection || worker.recorded_at;
-                        return (
+                        const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
+
+  return (
                           <motion.div
                             key={worker.ouvrier_id}
                             className={`map-marker ${focusedWorkerId === worker.ouvrier_id ? 'map-marker-focused' : ''}`}
