@@ -13,14 +13,40 @@ router.get('/zones', async (req, res) => {
 });
 
 router.post('/zones', requireRole('admin'), async (req, res) => {
-  const { nom, description = '', plan_x = 0, plan_y = 0 } = req.body || {};
+  const { nom, description = '', plan_x = 40, plan_y = 40, plan_w = 340, plan_h = 260 } = req.body || {};
   if (!nom) return res.status(400).json({ error: 'nom requis' });
   try {
     const { rows } = await pool.query(
-      'INSERT INTO zones (nom, description, plan_x, plan_y) VALUES ($1, $2, $3, $4) RETURNING *',
-      [nom.trim(), description, Number(plan_x), Number(plan_y)]
+      'INSERT INTO zones (nom, description, plan_x, plan_y, plan_w, plan_h) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+      [nom.trim(), description, Number(plan_x), Number(plan_y), Number(plan_w), Number(plan_h)]
     );
     return res.status(201).json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.patch('/zones/:id', requireRole('admin'), async (req, res) => {
+  const { plan_x, plan_y, plan_w, plan_h } = req.body || {};
+  try {
+    const { rows } = await pool.query(
+      `UPDATE zones
+       SET plan_x = COALESCE($1, plan_x),
+           plan_y = COALESCE($2, plan_y),
+           plan_w = COALESCE($3, plan_w),
+           plan_h = COALESCE($4, plan_h)
+       WHERE id = $5
+       RETURNING *`,
+      [
+        plan_x != null ? Math.round(Number(plan_x)) : null,
+        plan_y != null ? Math.round(Number(plan_y)) : null,
+        plan_w != null ? Math.max(120, Math.round(Number(plan_w))) : null,
+        plan_h != null ? Math.max(100, Math.round(Number(plan_h))) : null,
+        Number(req.params.id),
+      ]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Zone introuvable' });
+    return res.json(rows[0]);
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }

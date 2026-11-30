@@ -152,6 +152,8 @@ export default function App() {
                 nodes={nodes}
                 liveWorkers={liveWorkers}
                 wsConnected={wsConnected}
+                isAdmin={user.role === 'admin'}
+                onRefresh={loadAll}
                 onOpenProfile={(w) => setProfileWorker(w)}
                 onSimulateMove={() => {
                   if (zones.length < 2 || liveWorkers.length === 0) return;

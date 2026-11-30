@@ -19,7 +19,7 @@ function formatExactTime(isoDate) {
   return new Date(isoDate).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
-export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConnected, onOpenProfile, onSimulateMove }) {
+export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConnected, isAdmin, onRefresh, onOpenProfile, onSimulateMove }) {
   const [query, setQuery] = useState('');
   const [nowMs, setNowMs] = useState(Date.now());
   const [popupWorker, setPopupWorker] = useState(null);
@@ -95,6 +95,8 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
           liveWorkers={liveWorkers}
           nowMs={nowMs}
           formatTimeAgo={formatTimeAgo}
+          isAdmin={isAdmin}
+          onRefresh={onRefresh}
           onSelectWorker={openWorkerPopup}
         />
       </div>

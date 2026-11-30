@@ -5,8 +5,8 @@ const minsAgo = (m) => new Date(now - m * 60_000).toISOString();
 
 const state = {
   zones: [
-    { id: 1, nom: 'Atelier Assemblage', description: 'Zone principale de montage', plan_x: 100, plan_y: 120 },
-    { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', plan_x: 350, plan_y: 120 },
+    { id: 1, nom: 'Atelier Assemblage', description: 'Zone principale de montage', plan_x: 40, plan_y: 40, plan_w: 390, plan_h: 320 },
+    { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', plan_x: 470, plan_y: 40, plan_w: 390, plan_h: 320 },
   ],
   nodes: [
     { id: 1, esp_code: 'esp32_01', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online' },
@@ -105,11 +105,25 @@ export async function handleDemoRequest(path, options = {}) {
   }
   if (cleanPath === '/zones') {
     if (method === 'POST') {
-      const z = { id: state.zones.length + 1, nom: body.nom, description: body.description || '' };
+      const idx = state.zones.length;
+      const z = {
+        id: idx + 1,
+        nom: body.nom,
+        description: body.description || '',
+        plan_x: 40 + (idx % 2) * 430,
+        plan_y: 40 + Math.floor(idx / 2) * 180,
+        plan_w: 360,
+        plan_h: 160,
+      };
       state.zones.push(z);
       return z;
     }
     return [...state.zones];
+  }
+  if (cleanPath.startsWith('/zones/') && method === 'PATCH') {
+    const id = Number(cleanPath.split('/')[2]);
+    state.zones = state.zones.map((z) => (z.id === id ? { ...z, ...body } : z));
+    return state.zones.find((z) => z.id === id) || {};
   }
   if (cleanPath === '/ouvriers') {
     if (method === 'POST') {

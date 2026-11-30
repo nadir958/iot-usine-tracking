@@ -5,8 +5,10 @@ CREATE TABLE IF NOT EXISTS zones (
     id SERIAL PRIMARY KEY,
     nom VARCHAR(100) NOT NULL UNIQUE,
     description TEXT,
-    plan_x INTEGER DEFAULT 0,
-    plan_y INTEGER DEFAULT 0,
+    plan_x INTEGER DEFAULT 40,
+    plan_y INTEGER DEFAULT 40,
+    plan_w INTEGER DEFAULT 360,
+    plan_h INTEGER DEFAULT 280,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -75,9 +77,9 @@ CREATE TABLE IF NOT EXISTS users (
 -- ============================================================================
 -- Données initiales de test (2 zones, 2 ESP32, 2 ouvriers, 2 badges)
 -- ============================================================================
-INSERT INTO zones (nom, description, plan_x, plan_y) VALUES
-    ('Atelier Assemblage', 'Zone principale de montage', 100, 120),
-    ('Entrepôt Logistique', 'Zone de stockage et expédition', 350, 120)
+INSERT INTO zones (nom, description, plan_x, plan_y, plan_w, plan_h) VALUES
+    ('Atelier Assemblage', 'Zone principale de montage', 40, 40, 390, 320),
+    ('Entrepôt Logistique', 'Zone de stockage et expédition', 470, 40, 390, 320)
 ON CONFLICT (nom) DO NOTHING;
 
 INSERT INTO esp_nodes (esp_code, zone_id, statut)

@@ -1,35 +1,22 @@
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
-import { Maximize2, Minus, Plus } from 'lucide-react';
+import { Check, Edit3, Image as ImageIcon, Maximize2, Minus, Plus, Trash2 } from 'lucide-react';
+import { apiFetch } from '../api';
 import WorkerAvatar from './WorkerAvatar';
 
 const MAP_W = 900;
-const MAP_H = 410;
+const MAP_H = 420;
+const BG_STORAGE_KEY = 'iot_usine_floorplan_bg';
 
-/**
- * Calcule automatiquement la position (x, y, w, h) de chaque zone sur le plan SVG.
- */
-function computeZoneRects(zones) {
-  const count = zones.length || 1;
-  const cols = count <= 2 ? count : Math.ceil(count / 2);
-  const rows = count <= 2 ? 1 : 2;
-  const padX = 36;
-  const padY = 36;
-  const gap = 28;
-  const cellW = (MAP_W - padX * 2 - gap * (cols - 1)) / cols;
-  const cellH = (MAP_H - padY * 2 - gap * (rows - 1)) / rows;
-
-  return zones.map((z, idx) => {
-    const col = idx % cols;
-    const row = Math.floor(idx / cols);
-    return {
-      ...z,
-      rx: padX + col * (cellW + gap),
-      ry: padY + row * (cellH + gap),
-      rw: cellW,
-      rh: cellH,
-    };
-  });
+function getInitialRects(zones) {
+  return zones.map((z, idx) => ({
+    ...z,
+    rx: Number.isFinite(z.plan_x) && z.plan_x > 0 ? z.plan_x : 40 + (idx % 2) * 430,
+    ry: Number.isFinite(z.plan_y) && z.plan_y > 0 ? z.plan_y : 40 + Math.floor(idx / 2) * 180,
+    rw: Number.isFinite(z.plan_w) && z.plan_w >= 120 ? z.plan_w : 380,
+    rh: Number.isFinite(z.plan_h) && z.plan_h >= 100 ? z.plan_h : 310,
+  }));
 }
 
 export default function FactoryMap({
@@ -38,53 +25,196 @@ export default function FactoryMap({
   liveWorkers,
   nowMs,
   formatTimeAgo,
+  isAdmin,
+  onRefresh,
   onSelectWorker,
 }) {
-  const zoneRects = computeZoneRects(zones);
+  const [editMode, setEditMode] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [zoneRects, setZoneRects] = useState(() => getInitialRects(zones));
+  const [bgImage, setBgImage] = useState(() => localStorage.getItem(BG_STORAGE_KEY) || '');
+  const [dragState, setDragState] = useState(null); // { id, mode: 'move'|'resize', startX, startY, orig }
+  const scaleRef = useRef(1);
+  const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!editMode) {
+      setZoneRects(getInitialRects(zones));
+    }
+  }, [zones, editMode]);
+
+  function handlePointerDown(e, zr, mode) {
+    if (!editMode) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDragState({
+      id: zr.id,
+      mode,
+      startX: e.clientX,
+      startY: e.clientY,
+      orig: { rx: zr.rx, ry: zr.ry, rw: zr.rw, rh: zr.rh },
+    });
+  }
+
+  function handlePointerMove(e) {
+    if (!dragState) return;
+    const scale = scaleRef.current || 1;
+    const dx = (e.clientX - dragState.startX) / scale;
+    const dy = (e.clientY - dragState.startY) / scale;
+
+    setZoneRects((prev) =>
+      prev.map((z) => {
+        if (z.id !== dragState.id) return z;
+        if (dragState.mode === 'move') {
+          return {
+            ...z,
+            rx: Math.max(16, Math.min(MAP_W - z.rw - 16, Math.round(dragState.orig.rx + dx))),
+            ry: Math.max(16, Math.min(MAP_H - z.rh - 16, Math.round(dragState.orig.ry + dy))),
+          };
+        }
+        return {
+          ...z,
+          rw: Math.max(140, Math.min(MAP_W - z.rx - 16, Math.round(dragState.orig.rw + dx))),
+          rh: Math.max(110, Math.min(MAP_H - z.ry - 16, Math.round(dragState.orig.rh + dy))),
+        };
+      })
+    );
+  }
+
+  function handlePointerUp() {
+    setDragState(null);
+  }
+
+  async function saveLayout() {
+    setSaving(true);
+    try {
+      await Promise.all(
+        zoneRects.map((z) =>
+          apiFetch(`/zones/${z.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ plan_x: z.rx, plan_y: z.ry, plan_w: z.rw, plan_h: z.rh }),
+          })
+        )
+      );
+      setEditMode(false);
+      if (onRefresh) onRefresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleBgUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      setBgImage(dataUrl);
+      localStorage.setItem(BG_STORAGE_KEY, dataUrl);
+    };
+    reader.readAsDataURL(file);
+  }
+
   const presentWorkers = liveWorkers.filter((w) => w.statut === 'present' && w.zone_id);
   const absentWorkers = liveWorkers.filter((w) => w.statut !== 'present' || !w.zone_id);
 
-  // Calcule la position (x, y) animée de chaque ouvrier dans sa salle
+  // Calcule la position animée de chaque ouvrier dans sa zone
   const positionedWorkers = [];
   zoneRects.forEach((zr) => {
     const inZone = presentWorkers.filter((w) => w.zone_id === zr.id);
     inZone.forEach((w, idx) => {
-      const cols = Math.max(1, Math.floor((zr.rw - 40) / 110));
+      const cols = Math.max(1, Math.floor((zr.rw - 30) / 110));
       const c = idx % cols;
       const r = Math.floor(idx / cols);
-      const x = zr.rx + 55 + c * 115;
-      const y = zr.ry + 85 + r * 95;
+      const x = zr.rx + 45 + c * 110;
+      const y = zr.ry + 65 + r * 92;
       positionedWorkers.push({ worker: w, x, y });
     });
   });
 
   return (
     <div>
-      <div className="map-viewport">
+      {isAdmin && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {!editMode ? (
+              <button
+                className="btn btn-outline"
+                onClick={() => setEditMode(true)}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
+              >
+                <Edit3 size={13} /> Éditer le plan des zones
+              </button>
+            ) : (
+              <>
+                <button
+                  className="btn"
+                  disabled={saving}
+                  onClick={saveLayout}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
+                >
+                  <Check size={13} /> {saving ? 'Sauvegarde...' : 'Sauvegarder le plan'}
+                </button>
+                <button
+                  className="btn btn-outline"
+                  onClick={() => { setEditMode(false); setZoneRects(getInitialRects(zones)); }}
+                  style={{ padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
+                >
+                  Annuler
+                </button>
+                <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleBgUpload} />
+                <button
+                  className="btn btn-outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
+                >
+                  <ImageIcon size={13} /> Importer plan (image)
+                </button>
+                {bgImage && (
+                  <button
+                    className="btn btn-outline"
+                    onClick={() => { setBgImage(''); localStorage.removeItem(BG_STORAGE_KEY); }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.65rem', fontSize: '0.78rem', color: 'var(--danger)' }}
+                  >
+                    <Trash2 size={13} /> Retirer fond
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+          {editMode && (
+            <span className="badge badge-primary">
+              Glisse une salle pour la déplacer • Tire le coin ↘ pour redimensionner
+            </span>
+          )}
+        </div>
+      )}
+
+      <div
+        className="map-viewport"
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+      >
         <TransformWrapper
           initialScale={1}
           minScale={0.6}
           maxScale={2.5}
           centerOnInit={true}
+          panning={{ disabled: editMode }}
           wheel={{ step: 0.12 }}
+          onTransformed={(_, state) => { scaleRef.current = state.scale; }}
         >
           {({ zoomIn, zoomOut, resetTransform }) => (
             <>
               <div className="map-controls">
-                <button className="map-ctrl-btn" onClick={() => zoomIn()} title="Zoom +">
-                  <Plus size={15} />
-                </button>
-                <button className="map-ctrl-btn" onClick={() => zoomOut()} title="Zoom -">
-                  <Minus size={15} />
-                </button>
-                <button className="map-ctrl-btn" onClick={() => resetTransform()} title="Réinitialiser la vue">
-                  <Maximize2 size={14} />
-                </button>
+                <button className="map-ctrl-btn" onClick={() => zoomIn()} title="Zoom +"><Plus size={15} /></button>
+                <button className="map-ctrl-btn" onClick={() => zoomOut()} title="Zoom -"><Minus size={15} /></button>
+                <button className="map-ctrl-btn" onClick={() => resetTransform()} title="Réinitialiser la vue"><Maximize2 size={14} /></button>
               </div>
 
               <TransformComponent wrapperStyle={{ width: '100%', height: '100%' }}>
                 <div style={{ position: 'relative', width: MAP_W, height: MAP_H }}>
-                  {/* Plan architectural SVG */}
                   <svg width={MAP_W} height={MAP_H} viewBox={`0 0 ${MAP_W} ${MAP_H}`}>
                     <defs>
                       <pattern id="bp-grid" width="24" height="24" patternUnits="userSpaceOnUse">
@@ -95,19 +225,15 @@ export default function FactoryMap({
                     <rect width={MAP_W} height={MAP_H} fill="#f8fafc" />
                     <rect width={MAP_W} height={MAP_H} fill="url(#bp-grid)" />
 
-                    {/* Murs extérieurs de l'usine */}
-                    <rect
-                      x="14"
-                      y="14"
-                      width={MAP_W - 28}
-                      height={MAP_H - 28}
-                      rx="14"
-                      fill="none"
-                      stroke="#94a3b8"
-                      strokeWidth="3"
-                    />
+                    {/* Image plan d'architecte en arrière-plan (si importée) */}
+                    {bgImage && (
+                      <image href={bgImage} x="14" y="14" width={MAP_W - 28} height={MAP_H - 28} preserveAspectRatio="xMidYMid meet" opacity="0.55" />
+                    )}
 
-                    {/* Salles / Zones */}
+                    {/* Murs extérieurs */}
+                    <rect x="14" y="14" width={MAP_W - 28} height={MAP_H - 28} rx="14" fill="none" stroke="#94a3b8" strokeWidth="3" />
+
+                    {/* Salles / Zones adaptables */}
                     {zoneRects.map((zr) => {
                       const zoneNodes = nodes.filter((n) => n.zone_id === zr.id);
                       const hasOnline = zoneNodes.some((n) => n.statut === 'online');
@@ -121,80 +247,74 @@ export default function FactoryMap({
                             width={zr.rw}
                             height={zr.rh}
                             rx="12"
-                            fill="#ffffff"
-                            stroke="#64748b"
-                            strokeWidth="2"
+                            fill={bgImage ? 'rgba(255,255,255,0.72)' : '#ffffff'}
+                            stroke={editMode ? '#2563eb' : '#64748b'}
+                            strokeWidth={editMode ? '2.5' : '2'}
+                            strokeDasharray={editMode ? '6 4' : undefined}
+                            style={{ cursor: editMode ? 'move' : 'default' }}
+                            onPointerDown={(e) => handlePointerDown(e, zr, 'move')}
                           />
-                          {/* En-tête de la salle */}
                           <rect
                             x={zr.rx}
                             y={zr.ry}
                             width={zr.rw}
-                            height="38"
+                            height="36"
                             rx="12"
                             fill="#f1f5f9"
+                            style={{ cursor: editMode ? 'move' : 'default', pointerEvents: 'none' }}
                           />
-                          <text
-                            x={zr.rx + 14}
-                            y={zr.ry + 24}
-                            fontSize="13"
-                            fontWeight="700"
-                            fill="#18181b"
-                          >
+                          <text x={zr.rx + 14} y={zr.ry + 23} fontSize="13" fontWeight="700" fill="#18181b" style={{ pointerEvents: 'none' }}>
                             {zr.nom} ({count})
                           </text>
-
-                          {/* Statut passerelle ESP32 */}
-                          <circle
-                            cx={zr.rx + zr.rw - 20}
-                            cy={zr.ry + 19}
-                            r="5"
-                            fill={hasOnline ? '#059669' : '#dc2626'}
-                          />
-                          <text
-                            x={zr.rx + zr.rw - 32}
-                            y={zr.ry + 23}
-                            fontSize="11"
-                            fontWeight="600"
-                            textAnchor="end"
-                            fill={hasOnline ? '#059669' : '#dc2626'}
-                          >
+                          <circle cx={zr.rx + zr.rw - 18} cy={zr.ry + 18} r="5" fill={hasOnline ? '#059669' : '#dc2626'} />
+                          <text x={zr.rx + zr.rw - 28} y={zr.ry + 22} fontSize="11" fontWeight="600" textAnchor="end" fill={hasOnline ? '#059669' : '#dc2626'} style={{ pointerEvents: 'none' }}>
                             {zoneNodes.map((n) => n.esp_code).join(', ') || 'Aucun ESP32'}
                           </text>
+
+                          {/* Poignée de redimensionnement en mode édition */}
+                          {editMode && (
+                            <rect
+                              x={zr.rx + zr.rw - 16}
+                              y={zr.ry + zr.rh - 16}
+                              width="16"
+                              height="16"
+                              rx="4"
+                              fill="#2563eb"
+                              style={{ cursor: 'nwse-resize' }}
+                              onPointerDown={(e) => handlePointerDown(e, zr, 'resize')}
+                            />
+                          )}
                         </g>
                       );
                     })}
                   </svg>
 
-                  {/* Marqueurs animés des ouvriers (Framer Motion) */}
-                  <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-                    {positionedWorkers.map(({ worker, x, y }) => {
-                      const lastSeen = worker.derniere_detection || worker.recorded_at;
-                      return (
-                        <motion.div
-                          key={worker.ouvrier_id}
-                          className="map-marker"
-                          initial={false}
-                          animate={{ x, y }}
-                          transition={{ type: 'spring', stiffness: 110, damping: 18 }}
-                          onClick={() => onSelectWorker(worker)}
-                        >
-                          <WorkerAvatar
-                            photoUrl={worker.photo_url}
-                            name={worker.nom_complet}
-                            isPresent={true}
-                            size={42}
-                          />
-                          <div className="map-marker-label">
-                            <div>{worker.nom_complet}</div>
-                            <div style={{ fontSize: '0.64rem', color: 'var(--success)', fontWeight: 500 }}>
-                              {formatTimeAgo(lastSeen, nowMs)}
+                  {/* Marqueurs animés des ouvriers */}
+                  {!editMode && (
+                    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+                      {positionedWorkers.map(({ worker, x, y }) => {
+                        const lastSeen = worker.derniere_detection || worker.recorded_at;
+                        return (
+                          <motion.div
+                            key={worker.ouvrier_id}
+                            className="map-marker"
+                            initial={false}
+                            animate={{ x, y }}
+                            transition={{ type: 'spring', stiffness: 110, damping: 18 }}
+                            onClick={() => onSelectWorker(worker)}
+                          >
+                            <WorkerAvatar photoUrl={worker.photo_url} name={worker.nom_complet} isPresent={true} size={42} />
+                            <div className="map-marker-label">
+                              <div>{worker.nom_complet}</div>
+                              <div style={{ fontSize: '0.64rem', color: 'var(--success)', fontWeight: 500 }}>
+                                {formatTimeAgo(lastSeen, nowMs)}
+                              </div>
                             </div>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </TransformComponent>
             </>
@@ -202,7 +322,6 @@ export default function FactoryMap({
         </TransformWrapper>
       </div>
 
-      {/* Barre des ouvriers hors zone / déconnectés */}
       {absentWorkers.length > 0 && (
         <div className="map-offline-bar">
           <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--danger)' }}>
@@ -210,12 +329,7 @@ export default function FactoryMap({
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
             {absentWorkers.map((w) => (
-              <div
-                key={w.ouvrier_id}
-                className="worker-pin"
-                style={{ padding: '0.35rem 0.65rem' }}
-                onClick={() => onSelectWorker(w)}
-              >
+              <div key={w.ouvrier_id} className="worker-pin" style={{ padding: '0.35rem 0.65rem' }} onClick={() => onSelectWorker(w)}>
                 <WorkerAvatar photoUrl={w.photo_url} name={w.nom_complet} isPresent={false} size={28} />
                 <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>{w.nom_complet}</span>
               </div>
