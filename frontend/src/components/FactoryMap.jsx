@@ -26,6 +26,7 @@ export default function FactoryMap({
   nowMs,
   formatTimeAgo,
   isAdmin,
+  focusedWorkerId,
   onRefresh,
   onSelectWorker,
 }) {
@@ -35,6 +36,8 @@ export default function FactoryMap({
   const [bgImage, setBgImage] = useState(() => localStorage.getItem(BG_STORAGE_KEY) || '');
   const [dragState, setDragState] = useState(null); // { id, mode: 'move'|'resize', startX, startY, orig }
   const scaleRef = useRef(1);
+  const transformRef = useRef(null);
+  const viewportRef = useRef(null);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -132,6 +135,19 @@ export default function FactoryMap({
     });
   });
 
+  // Centrer et zoomer sur l'ouvrier recherché (Find My Worker)
+  useEffect(() => {
+    if (!focusedWorkerId || !transformRef.current || !viewportRef.current) return;
+    const target = positionedWorkers.find((p) => p.worker.ouvrier_id === focusedWorkerId);
+    if (!target) return;
+    const vw = viewportRef.current.clientWidth || 700;
+    const vh = viewportRef.current.clientHeight || 500;
+    const targetScale = 1.45;
+    const posX = vw / 2 - (target.x + 21) * targetScale;
+    const posY = vh / 2 - (target.y + 21) * targetScale;
+    transformRef.current.setTransform(posX, posY, targetScale, 350);
+  }, [focusedWorkerId]);
+
   return (
     <div>
       {isAdmin && (
@@ -191,12 +207,14 @@ export default function FactoryMap({
       )}
 
       <div
+        ref={viewportRef}
         className="map-viewport"
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
       >
         <TransformWrapper
+          ref={transformRef}
           initialScale={1}
           minScale={0.6}
           maxScale={2.5}
@@ -297,7 +315,7 @@ export default function FactoryMap({
                         return (
                           <motion.div
                             key={worker.ouvrier_id}
-                            className="map-marker"
+                            className={`map-marker ${focusedWorkerId === worker.ouvrier_id ? 'map-marker-focused' : ''}`}
                             initial={false}
                             animate={{ x, y }}
                             transition={{ type: 'spring', stiffness: 110, damping: 18 }}

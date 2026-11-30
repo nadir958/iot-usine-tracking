@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Clock, Play, Radio, Search, X } from 'lucide-react';
+import { ArrowRight, Clock, Crosshair, Play, Radio, Search, X } from 'lucide-react';
 import { apiFetch, IS_DEMO } from '../api';
 import WorkerAvatar from './WorkerAvatar';
 import FactoryMap from './FactoryMap';
@@ -22,7 +22,16 @@ function formatExactTime(isoDate) {
 export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConnected, isAdmin, onRefresh, onOpenProfile, onSimulateMove }) {
   const [query, setQuery] = useState('');
   const [nowMs, setNowMs] = useState(Date.now());
+  const [focusedWorkerId, setFocusedWorkerId] = useState(null);
   const [popupWorker, setPopupWorker] = useState(null);
+
+  function locateOnMap(e, worker) {
+    e.stopPropagation();
+    setFocusedWorkerId(worker.ouvrier_id);
+    setTimeout(() => {
+      setFocusedWorkerId((prev) => (prev === worker.ouvrier_id ? null : prev));
+    }, 4500);
+  }
   const [recentMoves, setRecentMoves] = useState([]);
   const [loadingMoves, setLoadingMoves] = useState(false);
 
@@ -96,6 +105,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
           nowMs={nowMs}
           formatTimeAgo={formatTimeAgo}
           isAdmin={isAdmin}
+          focusedWorkerId={focusedWorkerId}
           onRefresh={onRefresh}
           onSelectWorker={openWorkerPopup}
         />
@@ -162,13 +172,24 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
                     </div>
                   </div>
 
-                  <div style={{ textAlign: 'right', shrink: 0 }}>
-                    <div style={{ fontSize: '0.7rem', fontWeight: 600, color: isPresent ? 'var(--success)' : 'var(--danger)' }}>
-                      {isPresent ? '● En ligne' : '○ Absent'}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', shrink: 0 }}>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 600, color: isPresent ? 'var(--success)' : 'var(--danger)' }}>
+                        {isPresent ? '● En ligne' : '○ Absent'}
+                      </div>
+                      <div style={{ color: 'var(--muted)', fontSize: '0.68rem' }}>
+                        {w.niveau_batterie != null ? `${w.niveau_batterie}%` : '—'}
+                      </div>
                     </div>
-                    <div style={{ color: 'var(--muted)', fontSize: '0.68rem' }}>
-                      {w.niveau_batterie != null ? `${w.niveau_batterie}%` : '—'}
-                    </div>
+                    {isPresent && (
+                      <button
+                        className="locate-btn"
+                        onClick={(e) => locateOnMap(e, w)}
+                        title="Localiser sur la carte"
+                      >
+                        <Crosshair size={14} />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
