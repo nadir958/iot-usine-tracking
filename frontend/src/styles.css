@@ -296,11 +296,40 @@ input, select, button {
   font-size: 0.85rem;
 }
 
+/* Layout Command Center (70% Map / 30% Panneau Live) */
+.command-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .command-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.live-side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.live-worker-scroll {
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-right: 0.2rem;
+}
+
 /* Viewport Map Interactive (Zoom / Pan / SVG) */
 .map-viewport {
   position: relative;
   width: 100%;
-  height: 430px;
+  height: 500px;
   background-color: #f8fafc;
   border: 1px solid var(--border);
   border-radius: 0.9rem;

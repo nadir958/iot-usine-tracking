@@ -63,9 +63,9 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
   const barColors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6'];
 
   return (
-    <div className="bento-grid">
-      {/* Carte 2D Interactive de l'Usine */}
-      <div className="card col-12">
+    <div className="command-layout">
+      {/* Colonne gauche (~70%) : Carte 2D Interactive de l'Usine */}
+      <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
           <div>
             <h3 style={{ fontSize: '0.98rem', fontWeight: 600 }}>Carte de l'Usine en Temps Réel (Map)</h3>
@@ -84,7 +84,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
               </button>
             )}
             <span className={`badge ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
-              <Radio size={13} /> {wsConnected ? 'Flux Temps Réel Actif' : 'Reconnexion...'}
+              <Radio size={13} /> {wsConnected ? 'Temps Réel' : 'Reconnexion...'}
             </span>
           </div>
         </div>
@@ -101,80 +101,79 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
         />
       </div>
 
-      {/* Bento gauche : Taux de présence */}
-      <div className="card col-4" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-        <div>
-          <span className="kpi-label">Taux de présence usine</span>
-          <div className="kpi-value">{presenceRate}%</div>
-          <p style={{ color: 'var(--muted)', fontSize: '0.82rem', marginTop: '0.25rem' }}>
-            {presents} ouvrier(s) connecté(s) sur {total} actif(s)
-          </p>
+      {/* Colonne droite (~30%) : KPIs + Liste Live */}
+      <div className="live-side-panel">
+        <div className="card" style={{ padding: '1rem 1.1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <span className="kpi-label">Présence usine</span>
+            <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+              {presents} / {total} actif(s)
+            </span>
+          </div>
+          <div className="kpi-value" style={{ fontSize: '1.85rem', marginTop: '0.2rem' }}>{presenceRate}%</div>
+
+          <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+            {zones.map((zone, idx) => {
+              const count = liveWorkers.filter((w) => w.zone_id === zone.id && w.statut === 'present').length;
+              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+              return (
+                <div key={zone.id}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem' }}>
+                    <span>{zone.nom}</span>
+                    <span style={{ fontWeight: 600 }}>{count}</span>
+                  </div>
+                  <div className="progress-track">
+                    <div className="progress-fill" style={{ width: `${pct}%`, background: barColors[idx % barColors.length] }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        <div style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {zones.map((zone, idx) => {
-            const count = liveWorkers.filter((w) => w.zone_id === zone.id && w.statut === 'present').length;
-            const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-            return (
-              <div key={zone.id}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem' }}>
-                  <span>{zone.nom}</span>
-                  <span style={{ fontWeight: 600 }}>{count}</span>
-                </div>
-                <div className="progress-track">
-                  <div className="progress-fill" style={{ width: `${pct}%`, background: barColors[idx % barColors.length] }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Bento droite : Liste cliquable */}
-      <div className="card col-8">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 600 }}>Tous les ouvriers (cliquer pour aperçu)</h3>
-          <div style={{ position: 'relative' }}>
+        <div className="card" style={{ padding: '1rem 1.1rem' }}>
+          <h3 style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: '0.6rem' }}>Ouvriers en direct</h3>
+          <div style={{ position: 'relative', marginBottom: '0.7rem' }}>
             <Search size={14} style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
             <input
               className="input"
-              style={{ paddingLeft: '2rem', width: '220px' }}
+              style={{ paddingLeft: '2rem', width: '100%' }}
               placeholder="Rechercher un ouvrier..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-        </div>
 
-        <div className="worker-grid">
-          {filteredWorkers.map((w) => {
-            const isPresent = w.statut === 'present';
-            const lastSeen = w.derniere_detection || w.recorded_at;
-            return (
-              <div className="worker-tile" key={w.ouvrier_id} onClick={() => openWorkerPopup(w)}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0 }}>
-                  <WorkerAvatar photoUrl={w.photo_url} name={w.nom_complet} isPresent={isPresent} size={38} />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: '0.85rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {w.nom_complet}
+          <div className="live-worker-scroll">
+            {filteredWorkers.map((w) => {
+              const isPresent = w.statut === 'present';
+              const lastSeen = w.derniere_detection || w.recorded_at;
+              return (
+                <div className="worker-tile" key={w.ouvrier_id} onClick={() => openWorkerPopup(w)}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
+                    <WorkerAvatar photoUrl={w.photo_url} name={w.nom_complet} isPresent={isPresent} size={34} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.82rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {w.nom_complet}
+                      </div>
+                      <div style={{ color: 'var(--muted)', fontSize: '0.7rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {w.zone_nom || 'Hors zone'} • {formatTimeAgo(lastSeen, nowMs)}
+                      </div>
                     </div>
-                    <div style={{ color: 'var(--muted)', fontSize: '0.73rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {w.zone_nom || 'Hors zone'} • {formatTimeAgo(lastSeen, nowMs)}
+                  </div>
+
+                  <div style={{ textAlign: 'right', shrink: 0 }}>
+                    <div style={{ fontSize: '0.7rem', fontWeight: 600, color: isPresent ? 'var(--success)' : 'var(--danger)' }}>
+                      {isPresent ? '● En ligne' : '○ Absent'}
+                    </div>
+                    <div style={{ color: 'var(--muted)', fontSize: '0.68rem' }}>
+                      {w.niveau_batterie != null ? `${w.niveau_batterie}%` : '—'}
                     </div>
                   </div>
                 </div>
-
-                <div style={{ textAlign: 'right', shrink: 0 }}>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 600, color: isPresent ? 'var(--success)' : 'var(--danger)' }}>
-                    {isPresent ? '● Connecté' : '○ Hors ligne'}
-                  </div>
-                  <div style={{ color: 'var(--muted)', fontSize: '0.7rem' }}>
-                    {w.niveau_batterie != null ? `Bat. ${w.niveau_batterie}%` : '—'}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
 
