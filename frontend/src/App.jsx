@@ -23,6 +23,7 @@ export default function App() {
   const [users, setUsers] = useState([]);
   const [liveWorkers, setLiveWorkers] = useState([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [schedulerInterval, setSchedulerInterval] = useState(300);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -71,11 +72,12 @@ export default function App() {
       apiFetch('/nodes'),
       apiFetch('/live'),
       apiFetch('/settings/notifications'),
+      apiFetch('/settings/scheduler'),
     ];
     if (user?.role === 'admin') {
       requests.push(apiFetch('/users'));
     }
-    const [s, z, o, b, n, l, notifCfg, u] = await Promise.all(requests);
+    const [s, z, o, b, n, l, notifCfg, schedCfg, u] = await Promise.all(requests);
     setStats(s);
     setZones(z);
     setOuvriers(o);
@@ -83,6 +85,7 @@ export default function App() {
     setNodes(n);
     setLiveWorkers(l);
     setNotificationsEnabled(notifCfg?.enabled ?? true);
+    setSchedulerInterval(schedCfg?.interval_seconds ?? 300);
     if (u) setUsers(u);
   }, [user?.role]);
 
@@ -297,6 +300,7 @@ export default function App() {
                 users={users}
                 currentUser={user}
                 notificationsEnabled={notificationsEnabled}
+                schedulerInterval={schedulerInterval}
                 onRefresh={loadAll}
               />
             )}

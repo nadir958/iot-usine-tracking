@@ -138,9 +138,24 @@ def on_message(client: mqtt.Client, userdata, msg: mqtt.MQTTMessage) -> None:
 
 
 def snapshot_loop() -> None:
-    """Enregistre périodiquement (toutes les 5 minutes) la position de chaque ouvrier actif."""
-    logger.info("Scheduler démarré (intervalle = %d secondes).", SAVE_INTERVAL)
-    while not stop_event.wait(SAVE_INTERVAL):
+    """Enregistre périodiquement la position de chaque ouvrier actif (intervalle dynamique)."""
+    current_interval = state.db.get_save_interval(SAVE_INTERVAL)
+    state.tracker.set_stale_seconds(current_interval)
+    logger.info("Scheduler démarré (intervalle initial = %d secondes).", current_interval)
+
+    elapsed = 0
+    while not stop_event.wait(5):
+        elapsed += 5
+        latest_interval = state.db.get_save_interval(SAVE_INTERVAL)
+        if latest_interval != current_interval:
+            current_interval = latest_interval
+            state.tracker.set_stale_seconds(current_interval)
+            logger.info("Intervalle du planificateur mis à jour : %d secondes.", current_interval)
+
+        if elapsed < current_interval:
+            continue
+        elapsed = 0
+
         state.refresh_metadata(force=True)
         with state.lock:
             badges_snapshot = list(state.badges.values())
@@ -163,13 +178,13 @@ def snapshot_loop() -> None:
                     ))
                     continue
 
-            # Badge non détecté dans la fenêtre des 5 dernières minutes
+            # Badge non détecté dans la fenêtre configurée
             rows.append((badge.ouvrier_id, badge.badge_id, None, None, None, "absent"))
 
         try:
             state.db.mark_stale_nodes_offline(timeout_minutes=3)
             state.db.insert_position_snapshots(rows)
-            logger.info("Snapshot 5 min enregistré : %d ouvriers traités.", len(rows))
+            logger.info("Snapshot (%ds) enregistré : %d ouvriers traités.", current_interval, len(rows))
         except Exception as exc:
             logger.error("Erreur insertion snapshot PostgreSQL : %s", exc)
 

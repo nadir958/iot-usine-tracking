@@ -74,6 +74,22 @@ class DatabaseClient:
 
         return badges, nodes
 
+    def get_save_interval(self, default_seconds: int = 300) -> int:
+        """Lit l'intervalle dynamique du planificateur depuis app_settings."""
+        conn = self._get_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT value FROM app_settings WHERE key = 'save_interval_seconds'"
+                )
+                row = cur.fetchone()
+                if row and row[0] is not None:
+                    val = int(row[0])
+                    return max(10, min(val, 3600))
+        except Exception:
+            pass
+        return default_seconds
+
     def mark_node_online(self, esp_code: str) -> None:
         """Met à jour le heartbeat du nœud ESP32."""
         conn = self._get_conn()

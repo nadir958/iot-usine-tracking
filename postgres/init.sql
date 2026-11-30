@@ -85,6 +85,9 @@ CREATE TABLE IF NOT EXISTS app_settings (
 INSERT INTO app_settings (key, value) VALUES ('notifications_enabled', 'true')
 ON CONFLICT (key) DO NOTHING;
 
+INSERT INTO app_settings (key, value) VALUES ('save_interval_seconds', '300')
+ON CONFLICT (key) DO NOTHING;
+
 -- ============================================================================
 -- Données initiales de test (2 zones, 2 ESP32, 2 ouvriers, 2 badges)
 -- ============================================================================

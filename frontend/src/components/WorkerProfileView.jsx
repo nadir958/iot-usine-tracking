@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Battery, Clock, Download, MapPin, Radio } from 'lucide-react';
+import { ArrowLeft, Battery, Clock, Download, FileSpreadsheet, FileText, MapPin, Radio } from 'lucide-react';
 import { apiFetch } from '../api';
+import { exportToCsv, exportToExcel, exportToPdf } from '../utils/exportData';
 import WorkerAvatar from './WorkerAvatar';
 
 export default function WorkerProfileView({ worker, onBack }) {
@@ -29,21 +30,35 @@ export default function WorkerProfileView({ worker, onBack }) {
     loadWorkerHistory();
   }, [worker.ouvrier_id, dateFrom, dateTo]);
 
-  function exportCsv() {
-    const header = ['Date', 'Zone', 'RSSI', 'Statut'];
-    const lines = rows.map((r) => [
+  function buildExportData() {
+    const headers = ['Date', 'Zone', 'RSSI', 'Statut'];
+    const dataRows = rows.map((r) => [
       new Date(r.recorded_at).toISOString(),
-      `"${(r.zone_nom || '').replace(/"/g, '""')}"`,
+      r.zone_nom || '',
       r.rssi ?? '',
-      r.statut,
-    ].join(','));
-    const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${worker.matricule}_deplacements.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+      r.statut || '',
+    ]);
+    return { headers, dataRows };
+  }
+
+  function exportCsv() {
+    const { headers, dataRows } = buildExportData();
+    exportToCsv(`${worker.matricule}_deplacements.csv`, headers, dataRows);
+  }
+
+  function exportExcel() {
+    const { headers, dataRows } = buildExportData();
+    exportToExcel(`${worker.matricule}_deplacements.xlsx`, 'Déplacements', headers, dataRows);
+  }
+
+  function exportPdf() {
+    const { headers, dataRows } = buildExportData();
+    exportToPdf(
+      `${worker.matricule}_deplacements.pdf`,
+      `Déplacements — ${worker.nom_complet} (${worker.matricule})`,
+      headers,
+      dataRows
+    );
   }
 
   const isPresent = worker.statut === 'present';
@@ -170,6 +185,12 @@ export default function WorkerProfileView({ worker, onBack }) {
             <input className="input" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
             <button className="btn btn-outline" onClick={exportCsv} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <Download size={14} /> Exporter CSV
+            </button>
+            <button className="btn btn-outline" onClick={exportExcel} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <FileSpreadsheet size={14} /> Exporter Excel
+            </button>
+            <button className="btn btn-outline" onClick={exportPdf} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <FileText size={14} /> Exporter PDF
             </button>
           </div>
         </div>

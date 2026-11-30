@@ -201,6 +201,12 @@ export async function handleDemoRequest(path, options = {}) {
     }
     return { enabled: state.notificationsEnabled };
   }
+  if (cleanPath === '/settings/scheduler') {
+    if (method === 'PATCH') {
+      state.schedulerInterval = Number(body.interval_seconds) || 300;
+    }
+    return { interval_seconds: state.schedulerInterval ?? 300 };
+  }
   if (cleanPath.startsWith('/ouvriers/') && method === 'DELETE') {
     const id = Number(cleanPath.split('/')[2]);
     state.ouvriers = state.ouvriers.filter((o) => o.id !== id);

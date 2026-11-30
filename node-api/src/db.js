@@ -13,6 +13,16 @@ const pool = new Pool({
  * Crée un compte administrateur par défaut si la table users est vide.
  */
 async function ensureDefaultAdmin() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key VARCHAR(80) PRIMARY KEY,
+      value TEXT NOT NULL
+    )
+  `);
+  await pool.query(
+    "INSERT INTO app_settings (key, value) VALUES ('save_interval_seconds', $1) ON CONFLICT (key) DO NOTHING",
+    [String(Number(process.env.SAVE_INTERVAL_SECONDS || 300))]
+  );
   const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
   if (rows[0].count === 0) {
     const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || 'Admin123!';

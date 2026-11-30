@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { apiFetch } from '../api';
+import { exportToCsv, exportToExcel, exportToPdf } from '../utils/exportData';
 
 export default function HistoryView({ ouvriers, zones }) {
   const [rows, setRows] = useState([]);
@@ -25,23 +26,37 @@ export default function HistoryView({ ouvriers, zones }) {
     }
   }
 
-  function exportCsv() {
-    const header = ['Date', 'Matricule', 'Ouvrier', 'Zone', 'RSSI', 'Statut'];
-    const lines = rows.map((r) => [
+  function buildExportData() {
+    const headers = ['Date', 'Matricule', 'Ouvrier', 'Zone', 'RSSI', 'Statut'];
+    const dataRows = rows.map((r) => [
       new Date(r.recorded_at).toISOString(),
-      r.matricule,
-      `"${(r.nom_complet || '').replace(/"/g, '""')}"`,
-      `"${(r.zone_nom || '').replace(/"/g, '""')}"`,
+      r.matricule || '',
+      r.nom_complet || '',
+      r.zone_nom || '',
       r.rssi ?? '',
-      r.statut,
-    ].join(','));
-    const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `historique_usine_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+      r.statut || '',
+    ]);
+    return { headers, dataRows };
+  }
+
+  function exportCsv() {
+    const { headers, dataRows } = buildExportData();
+    exportToCsv(`historique_usine_${new Date().toISOString().slice(0, 10)}.csv`, headers, dataRows);
+  }
+
+  function exportExcel() {
+    const { headers, dataRows } = buildExportData();
+    exportToExcel(`historique_usine_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Historique', headers, dataRows);
+  }
+
+  function exportPdf() {
+    const { headers, dataRows } = buildExportData();
+    exportToPdf(
+      `historique_usine_${new Date().toISOString().slice(0, 10)}.pdf`,
+      'Historique des déplacements — Usine',
+      headers,
+      dataRows
+    );
   }
 
   useEffect(() => {
@@ -73,6 +88,12 @@ export default function HistoryView({ ouvriers, zones }) {
           <input className="input" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} title="Date fin" />
           <button className="btn btn-outline" onClick={exportCsv} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
             <Download size={14} /> CSV
+          </button>
+          <button className="btn btn-outline" onClick={exportExcel} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <FileSpreadsheet size={14} /> Excel
+          </button>
+          <button className="btn btn-outline" onClick={exportPdf} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <FileText size={14} /> PDF
           </button>
         </div>
       </div>

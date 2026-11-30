@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { Bell, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Bell, Clock, Trash2 } from 'lucide-react';
 import { apiFetch } from '../api';
 
-export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, notificationsEnabled = true, onRefresh }) {
+export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, notificationsEnabled = true, schedulerInterval = 300, onRefresh }) {
   const [zoneName, setZoneName] = useState('');
   const [zoneType, setZoneType] = useState('normale');
   const [matricule, setMatricule] = useState('');
@@ -16,7 +16,12 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
   const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState('superviseur');
+  const [intervalSeconds, setIntervalSeconds] = useState(schedulerInterval);
   const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    setIntervalSeconds(schedulerInterval);
+  }, [schedulerInterval]);
 
   async function handleAction(fn) {
     setMessage('');
@@ -218,6 +223,72 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               })}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Planificateur d'enregistrement */}
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Clock size={16} color="#2563eb" /> Planificateur d'enregistrement (Historique &amp; Absence)
+            </h4>
+            <p style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: '0.15rem' }}>
+              Fréquence de sauvegarde en base et délai avant qu'un badge soit considéré absent (actuel :{' '}
+              <strong>
+                {schedulerInterval >= 60 && schedulerInterval % 60 === 0
+                  ? `${schedulerInterval / 60} min (${schedulerInterval} s)`
+                  : `${schedulerInterval} s`}
+              </strong>
+              )
+            </p>
+          </div>
+          <form
+            className="form-row"
+            style={{ marginTop: 0 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAction(() =>
+                apiFetch('/settings/scheduler', {
+                  method: 'PATCH',
+                  body: JSON.stringify({ interval_seconds: Number(intervalSeconds) }),
+                })
+              );
+            }}
+          >
+            {[
+              { label: '30 s', value: 30 },
+              { label: '1 min', value: 60 },
+              { label: '2 min', value: 120 },
+              { label: '5 min', value: 300 },
+              { label: '10 min', value: 600 },
+              { label: '15 min', value: 900 },
+            ].map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                className={`btn ${Number(intervalSeconds) === preset.value ? '' : 'btn-outline'}`}
+                style={{ padding: '0.35rem 0.6rem', fontSize: '0.78rem' }}
+                onClick={() => setIntervalSeconds(preset.value)}
+              >
+                {preset.label}
+              </button>
+            ))}
+            <input
+              className="input"
+              type="number"
+              min={10}
+              max={3600}
+              step={5}
+              style={{ width: '95px' }}
+              value={intervalSeconds}
+              onChange={(e) => setIntervalSeconds(e.target.value)}
+              title="Intervalle en secondes (10 à 3600)"
+              required
+            />
+            <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>sec</span>
+            <button className="btn" type="submit">Appliquer</button>
+          </form>
         </div>
       </div>
 

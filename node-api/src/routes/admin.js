@@ -206,6 +206,38 @@ router.patch('/settings/notifications', requireRole('admin'), async (req, res) =
   }
 });
 
+// --- PARAMETRE PLANIFICATEUR (INTERVALLE SNAPSHOT) ---
+router.get('/settings/scheduler', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      "SELECT value FROM app_settings WHERE key = 'save_interval_seconds'"
+    );
+    const fallback = Number(process.env.SAVE_INTERVAL_SECONDS || 300);
+    const parsed = rows[0] ? Number(rows[0].value) : fallback;
+    const interval_seconds = Number.isFinite(parsed) && parsed >= 10 ? parsed : fallback;
+    return res.json({ interval_seconds });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/settings/scheduler', requireRole('admin'), async (req, res) => {
+  const raw = Number(req.body?.interval_seconds);
+  if (!Number.isInteger(raw) || raw < 10 || raw > 3600) {
+    return res.status(400).json({ error: 'interval_seconds doit être un entier entre 10 et 3600 secondes' });
+  }
+  try {
+    await pool.query(
+      `INSERT INTO app_settings (key, value) VALUES ('save_interval_seconds', $1)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [String(raw)]
+    );
+    return res.json({ interval_seconds: raw });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 router.delete('/ouvriers/:id', requireRole('admin'), async (req, res) => {
   try {
     await pool.query('DELETE FROM ouvriers WHERE id = $1', [Number(req.params.id)]);

@@ -24,6 +24,11 @@ class RssiTracker:
         # { mac_address: { esp_code: NodeReading } }
         self._readings: dict[str, dict[str, NodeReading]] = {}
 
+    def set_stale_seconds(self, stale_seconds: int) -> None:
+        """Met à jour dynamiquement la fenêtre d'expiration des lectures."""
+        with self._lock:
+            self._stale_seconds = max(10, min(int(stale_seconds), 3600))
+
     def update(self, mac: str, esp_code: str, raw_rssi: int, battery: int | None = None) -> None:
         """Met à jour le RSSI lissé (EMA) pour un couple (badge, ESP32)."""
         now = time.time()
