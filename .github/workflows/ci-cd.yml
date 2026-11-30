@@ -1,0 +1,81 @@
+name: CI/CD — Vérification & Déploiement Oracle VM
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Vérifier Frontend, Node API & Python Worker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build Frontend (Production)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Vérifier syntaxe Node API
+        working-directory: node-api
+        run: |
+          npm ci
+          node -c src/index.js
+          node -c src/db.js
+          node -c src/middleware/auth.js
+          node -c src/routes/auth.js
+          node -c src/routes/admin.js
+          node -c src/routes/dashboard.js
+
+      - name: Vérifier syntaxe Python Worker
+        working-directory: python-worker
+        run: |
+          python -m py_compile main.py db.py rssi_filter.py
+
+  deploy-oracle:
+    name: Déployer sur Oracle Cloud VM
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Déployer via SSH sur Oracle VM
+        env:
+          ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+          ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+          ORACLE_USER: ${{ secrets.ORACLE_USER }}
+        run: |
+          if [ -z "$ORACLE_SSH_KEY" ]; then
+            echo "Secret ORACLE_SSH_KEY non configuré dans GitHub Secrets. Déploiement Oracle ignoré."
+            exit 0
+          fi
+
+          HOST="${ORACLE_HOST:-51.170.139.248}"
+          USER="${ORACLE_USER:-ubuntu}"
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$ORACLE_SSH_KEY" > ~/.ssh/oracle_key
+          chmod 600 ~/.ssh/oracle_key
+
+          ssh -i ~/.ssh/oracle_key -o StrictHostKeyChecking=no "${USER}@${HOST}" '
+            set -e
+            cd /home/ubuntu/iot-usine-tracking
+            git pull origin main
+            docker compose up -d --build
+            sleep 3
+            curl -sf http://127.0.0.1:8080/api/health
+          '
