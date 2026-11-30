@@ -177,46 +177,48 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
           </div>
         </div>
 
-        <table>
-          <thead>
-            <tr><th>Matricule</th><th>Ouvrier</th><th>Poste</th><th>Notifier changement de salle</th></tr>
-          </thead>
-          <tbody>
-            {ouvriers.map((o) => {
-              const isOn = o.notify_on_move !== false;
-              return (
-                <tr key={o.id}>
-                  <td>{o.matricule}</td>
-                  <td><strong>{o.nom_complet}</strong></td>
-                  <td>{o.poste || '—'}</td>
-                  <td>
-                    <button
-                      className="switch-btn"
-                      style={{
-                        background: isOn && notificationsEnabled ? 'var(--primary)' : '#cbd5e1',
-                        opacity: notificationsEnabled ? 1 : 0.55,
-                      }}
-                      onClick={() =>
-                        handleAction(() =>
-                          apiFetch(`/ouvriers/${o.id}`, {
-                            method: 'PATCH',
-                            body: JSON.stringify({ notify_on_move: !isOn }),
-                          })
-                        )
-                      }
-                      title="Activer / Désactiver pour cet ouvrier"
-                    >
-                      <span
-                        className="switch-knob"
-                        style={{ transform: isOn ? 'translateX(18px)' : 'translateX(0)' }}
-                      />
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Matricule</th><th>Ouvrier</th><th>Poste</th><th>Notifier changement de salle</th></tr>
+            </thead>
+            <tbody>
+              {ouvriers.map((o) => {
+                const isOn = o.notify_on_move !== false;
+                return (
+                  <tr key={o.id}>
+                    <td>{o.matricule}</td>
+                    <td><strong>{o.nom_complet}</strong></td>
+                    <td>{o.poste || '—'}</td>
+                    <td>
+                      <button
+                        className="switch-btn"
+                        style={{
+                          background: isOn && notificationsEnabled ? 'var(--primary)' : '#cbd5e1',
+                          opacity: notificationsEnabled ? 1 : 0.55,
+                        }}
+                        onClick={() =>
+                          handleAction(() =>
+                            apiFetch(`/ouvriers/${o.id}`, {
+                              method: 'PATCH',
+                              body: JSON.stringify({ notify_on_move: !isOn }),
+                            })
+                          )
+                        }
+                        title="Activer / Désactiver pour cet ouvrier"
+                      >
+                        <span
+                          className="switch-knob"
+                          style={{ transform: isOn ? 'translateX(18px)' : 'translateX(0)' }}
+                        />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Gestion des Utilisateurs & Rôles */}
@@ -249,70 +251,75 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
           </form>
         </div>
 
-        <table style={{ marginTop: '0.85rem' }}>
-          <thead>
-            <tr><th>Utilisateur</th><th>Rôle</th><th>Créé le</th><th>Action</th></tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td><strong>{u.username}</strong></td>
-                <td><span className="badge badge-primary">{u.role}</span></td>
-                <td>{u.created_at ? new Date(u.created_at).toLocaleDateString('fr-FR') : '—'}</td>
-                <td>
-                  {currentUser?.id !== u.id && (
-                    <button
-                      className="btn btn-outline"
-                      style={{ padding: '0.3rem 0.55rem', color: 'var(--danger)' }}
-                      onClick={() => handleAction(() => apiFetch(`/users/${u.id}`, { method: 'DELETE' }))}
-                      title="Supprimer"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Listes ESP32 & Badges */}
-      <div className="grid-zones">
-        <div className="card">
-          <h4 style={{ marginBottom: '0.6rem' }}>Nœuds ESP32 ({nodes.length})</h4>
+        <div className="table-wrap" style={{ marginTop: '0.85rem' }}>
           <table>
             <thead>
-              <tr><th>Code</th><th>Zone</th><th>Statut</th><th></th></tr>
+              <tr><th>Utilisateur</th><th>Rôle</th><th>Créé le</th><th>Action</th></tr>
             </thead>
             <tbody>
-              {nodes.map((n) => (
-                <tr key={n.id}>
-                  <td>{n.esp_code}</td>
-                  <td>{n.zone_nom}</td>
+              {users.map((u) => (
+                <tr key={u.id}>
+                  <td><strong>{u.username}</strong></td>
+                  <td><span className="badge badge-primary">{u.role}</span></td>
+                  <td>{u.created_at ? new Date(u.created_at).toLocaleDateString('fr-FR') : '—'}</td>
                   <td>
-                    <span className={`badge ${n.statut === 'online' ? 'badge-success' : 'badge-danger'}`}>
-                      {n.statut}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      className="btn btn-outline"
-                      style={{ padding: '0.25rem 0.5rem', color: 'var(--danger)' }}
-                      onClick={() => handleAction(() => apiFetch(`/nodes/${n.id}`, { method: 'DELETE' }))}
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    {currentUser?.id !== u.id && (
+                      <button
+                        className="btn btn-outline"
+                        style={{ padding: '0.3rem 0.55rem', color: 'var(--danger)' }}
+                        onClick={() => handleAction(() => apiFetch(`/users/${u.id}`, { method: 'DELETE' }))}
+                        title="Supprimer"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Listes ESP32 & Badges */}
+      <div className="grid-zones">
+        <div className="card">
+          <h4 style={{ marginBottom: '0.6rem' }}>Nœuds ESP32 ({nodes.length})</h4>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Code</th><th>Zone</th><th>Statut</th><th></th></tr>
+              </thead>
+              <tbody>
+                {nodes.map((n) => (
+                  <tr key={n.id}>
+                    <td>{n.esp_code}</td>
+                    <td>{n.zone_nom}</td>
+                    <td>
+                      <span className={`badge ${n.statut === 'online' ? 'badge-success' : 'badge-danger'}`}>
+                        {n.statut}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        className="btn btn-outline"
+                        style={{ padding: '0.25rem 0.5rem', color: 'var(--danger)' }}
+                        onClick={() => handleAction(() => apiFetch(`/nodes/${n.id}`, { method: 'DELETE' }))}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
 
         <div className="card">
           <h4 style={{ marginBottom: '0.6rem' }}>Badges BLE ({badges.length})</h4>
-          <table>
+          <div className="table-wrap">
+            <table>
             <thead>
               <tr><th>MAC</th><th>Ouvrier</th><th>Batterie</th><th></th></tr>
             </thead>
@@ -334,7 +341,8 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
                 </tr>
               ))}
             </tbody>
-          </table>
+            </table>
+          </div>
         </div>
       </div>
     </div>
