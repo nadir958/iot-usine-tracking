@@ -1,15 +1,11 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
-#include <BLEDevice.h>
-#include <BLEUtils.h>
-#include <BLEScan.h>
-#include <BLEAdvertisedDevice.h>
+#include <BLE.h>
 
 #include "config.h"
 
 WiFiClient espClient;
 PubSubClient mqttClient(espClient);
-BLEScan* pBLEScan;
 
 unsigned long lastScanTime = 0;
 String mqttTopic = String("usine/nodes/") + ESP_NODE_ID + "/scan";
@@ -60,8 +56,8 @@ void connectMQTT() {
 
 void performScanAndPublish() {
   Serial.println("Démarrage du scan BLE...");
-  BLEScanResults* foundDevices = pBLEScan->start(SCAN_DURATION_SEC, false);
-  int count = foundDevices->getCount();
+  BLEScan::Results foundDevices = BLE.getScan().startBlocking(SCAN_DURATION_SEC * 1000UL);
+  int count = (int)foundDevices.size();
 
   String payload = "{\"esp_id\":\"";
   payload += ESP_NODE_ID;
@@ -71,7 +67,7 @@ void performScanAndPublish() {
   int matched = 0;
 
   for (int i = 0; i < count; i++) {
-    BLEAdvertisedDevice device = foundDevices->getDevice(i);
+    BLEAdvertisedDevice device = foundDevices.getDevice(i);
     String mac = device.getAddress().toString().c_str();
     mac.toUpperCase();
 
@@ -88,7 +84,7 @@ void performScanAndPublish() {
   }
 
   payload += "]}";
-  pBLEScan->clearResults();
+  BLE.getScan().clearResults();
 
   Serial.printf("Scan terminé : %d appareils vus, %d envoyés.\n", count, matched);
   if (mqttClient.connected()) {
@@ -101,11 +97,11 @@ void setup() {
   Serial.begin(115200);
   delay(500);
 
-  BLEDevice::init("");
-  pBLEScan = BLEDevice::getScan();
-  pBLEScan->setActiveScan(false); // Passif = moins de consommation et plus rapide
-  pBLEScan->setInterval(100);
-  pBLEScan->setWindow(99);
+  BLE.begin("");
+  BLEScan scan = BLE.getScan();
+  scan.setActiveScan(false);
+  scan.setInterval(100);
+  scan.setWindow(99);
 
   connectWiFi();
   mqttClient.setServer(MQTT_SERVER, MQTT_PORT);

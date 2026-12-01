@@ -87,6 +87,23 @@ body {
   margin-bottom: 1.25rem;
 }
 
+.status-footer {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.65rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 30;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
 .brand {
   display: flex;
   align-items: center;

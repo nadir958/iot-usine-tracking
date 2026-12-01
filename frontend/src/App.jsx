@@ -176,29 +176,6 @@ export default function App() {
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-          <button
-            className="badge badge-danger"
-            style={{ border: '1px solid #ef4444', cursor: 'pointer', padding: '0.35rem 0.6rem' }}
-            onClick={() => setMusteringOpen(true)}
-            title="Mode Évacuation / Appel d'urgence (Mustering)"
-          >
-            <ShieldAlert size={14} /> <span className="tab-text">Urgence</span>
-          </button>
-
-          {lowBatteryWorkers.length > 0 && (
-            <button
-              className="badge badge-warning hide-mobile"
-              style={{ border: 'none', cursor: 'pointer' }}
-              onClick={() => setProfileWorker(lowBatteryWorkers[0])}
-              title={`Batterie faible : ${lowBatteryWorkers.map((w) => `${w.nom_complet} (${w.niveau_batterie}%)`).join(', ')}`}
-            >
-              <BatteryWarning size={13} /> {lowBatteryWorkers.length} Batterie &lt;20%
-            </button>
-          )}
-          <span className={`badge hide-mobile ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
-            ● {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} ESP32
-          </span>
-
           {/* Bouton Thème Clair / Sombre */}
           <button
             className="btn btn-outline"
@@ -307,6 +284,34 @@ export default function App() {
           </>
         )}
       </main>
+
+      {/* Barre de statut & urgence en bas */}
+      <footer className="status-footer">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <span className={`badge ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
+            ● {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} ESP32
+          </span>
+          {lowBatteryWorkers.length > 0 && (
+            <button
+              className="badge badge-warning"
+              style={{ border: 'none', cursor: 'pointer' }}
+              onClick={() => setProfileWorker(lowBatteryWorkers[0])}
+              title={`Batterie faible : ${lowBatteryWorkers.map((w) => `${w.nom_complet} (${w.niveau_batterie}%)`).join(', ')}`}
+            >
+              <BatteryWarning size={13} /> {lowBatteryWorkers.length} Batterie &lt;20%
+            </button>
+          )}
+        </div>
+
+        <button
+          className="badge badge-danger"
+          style={{ border: '1px solid #ef4444', cursor: 'pointer', padding: '0.35rem 0.7rem' }}
+          onClick={() => setMusteringOpen(true)}
+          title="Mode Évacuation / Appel d'urgence (Mustering)"
+        >
+          <ShieldAlert size={14} /> <span>Urgence</span>
+        </button>
+      </footer>
 
       {/* Toasts temps réel */}
       <div className="toast-stack">
