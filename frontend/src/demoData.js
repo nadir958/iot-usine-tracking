@@ -207,6 +207,12 @@ export async function handleDemoRequest(path, options = {}) {
     }
     return { interval_seconds: state.schedulerInterval ?? 300 };
   }
+  if (cleanPath === '/settings/floorplan') {
+    if (method === 'PATCH') {
+      state.floorplanImage = typeof body.image === 'string' ? body.image : '';
+    }
+    return { image: state.floorplanImage ?? '' };
+  }
   if (cleanPath.startsWith('/ouvriers/') && method === 'DELETE') {
     const id = Number(cleanPath.split('/')[2]);
     state.ouvriers = state.ouvriers.filter((o) => o.id !== id);

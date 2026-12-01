@@ -19,7 +19,7 @@ const LIVE_TOPIC = 'usine/live/positions';
 const app = express();
 app.use(helmet());
 app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '10mb' }));
 
 // Protection contre le brute-force sur /api/auth/login
 const loginLimiter = rateLimit({

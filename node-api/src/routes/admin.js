@@ -238,6 +238,35 @@ router.patch('/settings/scheduler', requireRole('admin'), async (req, res) => {
   }
 });
 
+// --- IMAGE DE FOND DU PLAN USINE ---
+router.get('/settings/floorplan', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      "SELECT value FROM app_settings WHERE key = 'floorplan_image'"
+    );
+    return res.json({ image: rows[0] ? rows[0].value : '' });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/settings/floorplan', requireRole('admin'), async (req, res) => {
+  const image = typeof req.body?.image === 'string' ? req.body.image : '';
+  if (image && !image.startsWith('data:image/')) {
+    return res.status(400).json({ error: 'Format image invalide' });
+  }
+  try {
+    await pool.query(
+      `INSERT INTO app_settings (key, value) VALUES ('floorplan_image', $1)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [image]
+    );
+    return res.json({ image });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 router.delete('/ouvriers/:id', requireRole('admin'), async (req, res) => {
   try {
     await pool.query('DELETE FROM ouvriers WHERE id = $1', [Number(req.params.id)]);

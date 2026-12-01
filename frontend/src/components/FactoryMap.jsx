@@ -7,7 +7,30 @@ import WorkerAvatar from './WorkerAvatar';
 
 const MAP_W = 900;
 const MAP_H = 420;
-const BG_STORAGE_KEY = 'iot_usine_floorplan_bg';
+
+function compressFloorplanImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Lecture du fichier impossible'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Image invalide'));
+      img.onload = () => {
+        const maxW = 1600;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const outMime = file.type === 'image/png' && file.size < 450000 ? 'image/png' : 'image/jpeg';
+        resolve(canvas.toDataURL(outMime, 0.85));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 function getInitialRects(zones) {
   return zones.map((z, idx) => ({
@@ -26,6 +49,7 @@ export default function FactoryMap({
   nowMs,
   formatTimeAgo,
   isAdmin,
+  floorplanImage = '',
   focusedWorkerId,
   onRefresh,
   onSelectWorker,
@@ -33,12 +57,16 @@ export default function FactoryMap({
   const [editMode, setEditMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [zoneRects, setZoneRects] = useState(() => getInitialRects(zones));
-  const [bgImage, setBgImage] = useState(() => localStorage.getItem(BG_STORAGE_KEY) || '');
+  const [bgImage, setBgImage] = useState(floorplanImage);
   const [dragState, setDragState] = useState(null); // { id, mode: 'move'|'resize', startX, startY, orig }
   const scaleRef = useRef(1);
   const transformRef = useRef(null);
   const viewportRef = useRef(null);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    setBgImage(floorplanImage || '');
+  }, [floorplanImage]);
 
   useEffect(() => {
     if (!editMode) {
@@ -106,16 +134,36 @@ export default function FactoryMap({
     }
   }
 
-  function handleBgUpload(e) {
+  async function handleBgUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result || '');
+    setSaving(true);
+    try {
+      const dataUrl = await compressFloorplanImage(file);
       setBgImage(dataUrl);
-      localStorage.setItem(BG_STORAGE_KEY, dataUrl);
-    };
-    reader.readAsDataURL(file);
+      await apiFetch('/settings/floorplan', {
+        method: 'PATCH',
+        body: JSON.stringify({ image: dataUrl }),
+      });
+      if (onRefresh) onRefresh();
+    } finally {
+      setSaving(false);
+      e.target.value = '';
+    }
+  }
+
+  async function handleBgRemove() {
+    setSaving(true);
+    try {
+      setBgImage('');
+      await apiFetch('/settings/floorplan', {
+        method: 'PATCH',
+        body: JSON.stringify({ image: '' }),
+      });
+      if (onRefresh) onRefresh();
+    } finally {
+      setSaving(false);
+    }
   }
 
   const presentWorkers = liveWorkers.filter((w) => w.statut === 'present' && w.zone_id);
@@ -213,7 +261,8 @@ export default function FactoryMap({
                 {bgImage && (
                   <button
                     className="btn btn-outline"
-                    onClick={() => { setBgImage(''); localStorage.removeItem(BG_STORAGE_KEY); }}
+                    disabled={saving}
+                    onClick={handleBgRemove}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.65rem', fontSize: '0.78rem', color: 'var(--danger)' }}
                   >
                     <Trash2 size={13} /> Retirer fond

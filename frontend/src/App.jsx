@@ -24,6 +24,7 @@ export default function App() {
   const [liveWorkers, setLiveWorkers] = useState([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [schedulerInterval, setSchedulerInterval] = useState(300);
+  const [floorplanImage, setFloorplanImage] = useState('');
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -73,11 +74,12 @@ export default function App() {
       apiFetch('/live'),
       apiFetch('/settings/notifications'),
       apiFetch('/settings/scheduler'),
+      apiFetch('/settings/floorplan'),
     ];
     if (user?.role === 'admin') {
       requests.push(apiFetch('/users'));
     }
-    const [s, z, o, b, n, l, notifCfg, schedCfg, u] = await Promise.all(requests);
+    const [s, z, o, b, n, l, notifCfg, schedCfg, floorCfg, u] = await Promise.all(requests);
     setStats(s);
     setZones(z);
     setOuvriers(o);
@@ -86,6 +88,7 @@ export default function App() {
     setLiveWorkers(l);
     setNotificationsEnabled(notifCfg?.enabled ?? true);
     setSchedulerInterval(schedCfg?.interval_seconds ?? 300);
+    setFloorplanImage(floorCfg?.image ?? '');
     if (u) setUsers(u);
   }, [user?.role]);
 
@@ -248,6 +251,7 @@ export default function App() {
                 liveWorkers={liveWorkers}
                 wsConnected={wsConnected}
                 isAdmin={user.role === 'admin'}
+                floorplanImage={floorplanImage}
                 onRefresh={loadAll}
                 onOpenProfile={(w) => setProfileWorker(w)}
                 onSimulateMove={() => {
