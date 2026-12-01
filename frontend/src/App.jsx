@@ -146,7 +146,6 @@ export default function App() {
       <header className="navbar">
         <div className="brand">
           <div className="brand-icon">IoT</div>
-          <span>Usine 4.0</span>
         </div>
 
         <nav className="nav-tabs">
