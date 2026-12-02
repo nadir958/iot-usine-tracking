@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Bell, Building2, Clock, Trash2 } from 'lucide-react';
+import { Bell, Building2, Clock, ShieldCheck, Trash2 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { ROLE_LABELS } from '../roleConfig';
 
-export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, roleCfg = { canManageUsers: true }, notificationsEnabled = true, schedulerInterval = 300, branding = { companyName: '', brandBadge: 'IoT' }, onRefresh }) {
+export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, roleCfg = { canManageUsers: true }, notificationsEnabled = true, schedulerInterval = 300, branding = { companyName: '', brandBadge: 'IoT' }, habilitations = [], onRefresh }) {
   const [zoneName, setZoneName] = useState('');
   const [zoneType, setZoneType] = useState('normale');
   const [matricule, setMatricule] = useState('');
@@ -233,6 +233,76 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Habilitations par zone (Zones Restreintes & Danger) */}
+      <div className="card">
+        <div style={{ marginBottom: '0.85rem' }}>
+          <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <ShieldCheck size={16} color="#059669" /> Habilitations par Zone (Sécurité HSE)
+          </h4>
+          <p style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: '0.15rem' }}>
+            Définissez les ouvriers autorisés à entrer dans les zones <strong>Restreintes</strong> ou <strong>Danger</strong> (alerte immédiate si non habilité)
+          </p>
+        </div>
+        {zones.filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger').length === 0 ? (
+          <p style={{ color: 'var(--muted)', fontSize: '0.82rem' }}>
+            Aucune zone Restreinte ou Danger configurée pour le moment. Créez-en une ci-dessus pour activer le contrôle d'habilitation.
+          </p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ouvrier</th>
+                  {zones
+                    .filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger')
+                    .map((z) => (
+                      <th key={z.id}>
+                        {z.nom}{' '}
+                        <span className={`badge ${z.zone_type === 'danger' ? 'badge-danger' : 'badge-warning'}`} style={{ fontSize: '0.68rem' }}>
+                          {z.zone_type}
+                        </span>
+                      </th>
+                    ))}
+                </tr>
+              </thead>
+              <tbody>
+                {ouvriers.map((o) => {
+                  const workerZoneIds = habilitations.filter((h) => h.ouvrier_id === o.id).map((h) => h.zone_id);
+                  const restrictedZones = zones.filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger');
+                  return (
+                    <tr key={o.id}>
+                      <td><strong>{o.nom_complet}</strong> <span style={{ color: 'var(--muted)', fontSize: '0.75rem' }}>({o.matricule})</span></td>
+                      {restrictedZones.map((z) => {
+                        const checked = workerZoneIds.includes(z.id);
+                        return (
+                          <td key={z.id}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => {
+                                const nextIds = checked
+                                  ? workerZoneIds.filter((id) => id !== z.id)
+                                  : [...workerZoneIds, z.id];
+                                handleAction(() =>
+                                  apiFetch(`/ouvriers/${o.id}/habilitations`, {
+                                    method: 'PUT',
+                                    body: JSON.stringify({ zone_ids: nextIds }),
+                                  })
+                                );
+                              }}
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Planificateur d'enregistrement */}

@@ -470,10 +470,13 @@ export default function FactoryMap({
                             onClick={() => onSelectWorker(worker)}
                           >
                             <WorkerAvatar photoUrl={worker.photo_url} name={worker.nom_complet} isPresent={true} size={42} />
-                            <div className="map-marker-label">
-                              <div>{worker.nom_complet}</div>
-                              <div style={{ fontSize: '0.64rem', color: 'var(--success)', fontWeight: 500 }}>
-                                {formatTimeAgo(lastSeen, nowMs)}
+                            <div
+                              className="map-marker-label"
+                              style={worker.non_habilite ? { borderColor: '#ef4444', background: '#fef2f2', color: '#991b1b' } : undefined}
+                            >
+                              <div>{worker.non_habilite ? `⚠ ${worker.nom_complet}` : worker.nom_complet}</div>
+                              <div style={{ fontSize: '0.64rem', color: worker.non_habilite ? '#dc2626' : 'var(--success)', fontWeight: worker.non_habilite ? 700 : 500 }}>
+                                {worker.non_habilite ? 'Non habilité' : formatTimeAgo(lastSeen, nowMs)}
                               </div>
                             </div>
                           </motion.div>

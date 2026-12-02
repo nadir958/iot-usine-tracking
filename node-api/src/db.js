@@ -33,6 +33,13 @@ async function ensureDefaultAdmin() {
     ADD CONSTRAINT users_role_check
     CHECK (role IN ('admin', 'dg', 'directeur_technique', 'ingenieur', 'chef_equipe', 'superviseur', 'securite'))
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS zone_habilitations (
+      ouvrier_id INTEGER NOT NULL REFERENCES ouvriers(id) ON DELETE CASCADE,
+      zone_id INTEGER NOT NULL REFERENCES zones(id) ON DELETE CASCADE,
+      PRIMARY KEY (ouvrier_id, zone_id)
+    )
+  `);
   const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
   if (rows[0].count === 0) {
     const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || 'Admin123!';

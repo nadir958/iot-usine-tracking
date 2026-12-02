@@ -23,6 +23,12 @@ router.get('/live', async (req, res) => {
         b.derniere_detection,
         hp.zone_id,
         z.nom AS zone_nom,
+        z.zone_type,
+        CASE
+          WHEN hp.statut = 'present' AND z.zone_type IN ('restreinte', 'danger') AND zh.ouvrier_id IS NULL
+          THEN TRUE
+          ELSE FALSE
+        END AS non_habilite,
         hp.rssi,
         COALESCE(hp.statut, 'absent') AS statut,
         hp.recorded_at
@@ -30,6 +36,7 @@ router.get('/live', async (req, res) => {
       LEFT JOIN badges b ON b.ouvrier_id = o.id
       LEFT JOIN historique_positions hp ON hp.ouvrier_id = o.id
       LEFT JOIN zones z ON z.id = hp.zone_id
+      LEFT JOIN zone_habilitations zh ON zh.ouvrier_id = o.id AND zh.zone_id = hp.zone_id
       WHERE o.actif = TRUE
       ORDER BY o.id, hp.recorded_at DESC NULLS LAST
     `);

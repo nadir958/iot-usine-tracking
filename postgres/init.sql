@@ -89,6 +89,13 @@ ON CONFLICT (key) DO NOTHING;
 INSERT INTO app_settings (key, value) VALUES ('save_interval_seconds', '300')
 ON CONFLICT (key) DO NOTHING;
 
+-- 8. Habilitations par zone (pour zones restreintes et danger)
+CREATE TABLE IF NOT EXISTS zone_habilitations (
+    ouvrier_id INTEGER NOT NULL REFERENCES ouvriers(id) ON DELETE CASCADE,
+    zone_id INTEGER NOT NULL REFERENCES zones(id) ON DELETE CASCADE,
+    PRIMARY KEY (ouvrier_id, zone_id)
+);
+
 -- ============================================================================
 -- Données initiales de test (2 zones, 2 ESP32, 2 ouvriers, 2 badges)
 -- ============================================================================

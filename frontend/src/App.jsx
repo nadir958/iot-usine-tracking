@@ -28,6 +28,7 @@ export default function App() {
   const [schedulerInterval, setSchedulerInterval] = useState(300);
   const [floorplanImage, setFloorplanImage] = useState('');
   const [branding, setBranding] = useState({ companyName: '', brandBadge: 'IoT' });
+  const [habilitations, setHabilitations] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -46,14 +47,16 @@ export default function App() {
     notifEnabledRef.current = notificationsEnabled;
   }, [notificationsEnabled]);
 
-  const pushRoomNotification = useCallback((worker, newZoneName, zoneType = 'normale') => {
-    const isCritical = zoneType === 'danger';
+  const pushRoomNotification = useCallback((worker, newZoneName, zoneType = 'normale', nonHabilite = false) => {
+    const isCritical = zoneType === 'danger' || nonHabilite;
     if (!isCritical && (!notifEnabledRef.current || worker.notify_on_move === false)) return;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const entry = {
       id,
       critical: isCritical,
-      title: isCritical
+      title: nonHabilite
+        ? `⚠ ACCÈS NON HABILITÉ : ${worker.nom_complet}`
+        : isCritical
         ? `⚠ ALERTE ZONE DANGER : ${worker.nom_complet}`
         : `${worker.nom_complet} a changé de salle`,
       detail: `${worker.zone_nom || 'Hors zone'} → ${newZoneName}`,
@@ -79,11 +82,12 @@ export default function App() {
       apiFetch('/settings/scheduler'),
       apiFetch('/settings/floorplan'),
       apiFetch('/settings/branding'),
+      apiFetch('/habilitations'),
     ];
     if (user?.role === 'admin') {
       requests.push(apiFetch('/users'));
     }
-    const [s, z, o, b, n, l, notifCfg, schedCfg, floorCfg, brandCfg, u] = await Promise.all(requests);
+    const [s, z, o, b, n, l, notifCfg, schedCfg, floorCfg, brandCfg, habs, u] = await Promise.all(requests);
     setStats(s);
     setZones(z);
     setOuvriers(o);
@@ -94,6 +98,7 @@ export default function App() {
     setSchedulerInterval(schedCfg?.interval_seconds ?? 300);
     setFloorplanImage(floorCfg?.image ?? '');
     setBranding({ companyName: brandCfg?.companyName || '', brandBadge: brandCfg?.brandBadge || 'IoT' });
+    setHabilitations(Array.isArray(habs) ? habs : []);
     if (u) setUsers(u);
   }, [user?.role]);
 
@@ -124,12 +129,14 @@ export default function App() {
         prev.map((w) => {
           if (w.ouvrier_id !== evt.ouvrier_id) return w;
           if (w.zone_id !== evt.zone_id) {
-            pushRoomNotification(w, evt.zone_nom);
+            pushRoomNotification(w, evt.zone_nom, evt.zone_type || 'normale', Boolean(evt.non_habilite));
           }
           return {
             ...w,
             zone_id: evt.zone_id,
             zone_nom: evt.zone_nom,
+            zone_type: evt.zone_type || w.zone_type,
+            non_habilite: Boolean(evt.non_habilite),
             rssi: evt.rssi,
             niveau_batterie: evt.battery ?? w.niveau_batterie,
             derniere_detection: evt.timestamp ? new Date(evt.timestamp * 1000).toISOString() : new Date().toISOString(),
@@ -319,6 +326,7 @@ export default function App() {
                 notificationsEnabled={notificationsEnabled}
                 schedulerInterval={schedulerInterval}
                 branding={branding}
+                habilitations={habilitations}
                 onRefresh={loadAll}
               />
             )}

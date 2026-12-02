@@ -126,6 +126,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
   });
 
   const absentWorkers = liveWorkers.filter((w) => w.statut !== 'present' || !w.zone_id);
+  const unauthorizedWorkers = liveWorkers.filter((w) => w.statut === 'present' && w.non_habilite);
   const barColors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6'];
   const displayedWorkers = replayMode && replayFrames[replayIndex] ? replayFrames[replayIndex].workers : liveWorkers;
 
@@ -133,6 +134,30 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
     <div className="command-layout">
       {/* Colonne gauche (~70%) : Carte 2D Interactive de l'Usine */}
       <div className="card">
+        {unauthorizedWorkers.length > 0 && (
+          <div
+            style={{
+              marginBottom: '0.85rem',
+              padding: '0.65rem 0.9rem',
+              borderRadius: '0.7rem',
+              background: 'var(--danger-soft)',
+              border: '1px solid #ef4444',
+              color: '#b91c1c',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.5rem',
+            }}
+          >
+            <span>
+              ⚠ Alerte Habilitation HSE :{' '}
+              {unauthorizedWorkers.map((u) => `${u.nom_complet} (${u.zone_nom})`).join(', ')}
+            </span>
+          </div>
+        )}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
           <div>
             <h3 style={{ fontSize: '0.98rem', fontWeight: 600 }}>Carte de l'Usine en Temps Réel (Map)</h3>
@@ -287,8 +312,8 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', shrink: 0 }}>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '0.7rem', fontWeight: 600, color: isPresent ? 'var(--success)' : 'var(--danger)' }}>
-                        {isPresent ? '● En ligne' : '○ Absent'}
+                      <div style={{ fontSize: '0.7rem', fontWeight: 600, color: w.non_habilite ? 'var(--danger)' : isPresent ? 'var(--success)' : 'var(--danger)' }}>
+                        {w.non_habilite ? '⚠ Non habilité' : isPresent ? '● En ligne' : '○ Absent'}
                       </div>
                       <div style={{ color: w.niveau_batterie != null && w.niveau_batterie < 20 ? 'var(--danger)' : 'var(--muted)', fontSize: '0.68rem', fontWeight: w.niveau_batterie != null && w.niveau_batterie < 20 ? 700 : 400 }}>
                         {w.niveau_batterie != null ? (w.niveau_batterie < 20 ? `⚠ ${w.niveau_batterie}%` : `${w.niveau_batterie}%`) : '—'}

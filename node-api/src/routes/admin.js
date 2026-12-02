@@ -330,6 +330,43 @@ router.delete('/nodes/:id', requireRole('admin', 'ingenieur'), async (req, res) 
   }
 });
 
+// --- HABILITATIONS PAR ZONE ---
+router.get('/habilitations', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      'SELECT ouvrier_id, zone_id FROM zone_habilitations ORDER BY ouvrier_id, zone_id'
+    );
+    return res.json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/ouvriers/:id/habilitations', requireRole('admin', 'ingenieur'), async (req, res) => {
+  const ouvrierId = Number(req.params.id);
+  const zoneIds = Array.isArray(req.body?.zone_ids)
+    ? [...new Set(req.body.zone_ids.map(Number).filter((id) => Number.isInteger(id) && id > 0))]
+    : [];
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('DELETE FROM zone_habilitations WHERE ouvrier_id = $1', [ouvrierId]);
+    for (const zId of zoneIds) {
+      await client.query(
+        'INSERT INTO zone_habilitations (ouvrier_id, zone_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [ouvrierId, zId]
+      );
+    }
+    await client.query('COMMIT');
+    return res.json({ ouvrier_id: ouvrierId, zone_ids: zoneIds });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    return res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 // --- UTILISATEURS & ROLES ---
 router.get('/users', requireRole('admin'), async (req, res) => {
   const { rows } = await pool.query(`

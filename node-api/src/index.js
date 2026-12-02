@@ -79,16 +79,36 @@ function startMqttBridge() {
     client.subscribe(LIVE_TOPIC);
   });
 
-  client.on('message', (topic, message) => {
+  client.on('message', async (topic, message) => {
     if (topic !== LIVE_TOPIC) return;
     try {
       const data = JSON.parse(message.toString('utf-8'));
+      let zoneType = 'normale';
+      let nonHabilite = false;
+      if (data.zone_id && data.ouvrier_id) {
+        try {
+          const { rows } = await pool.query(
+            `SELECT z.zone_type, zh.ouvrier_id AS habilite
+             FROM zones z
+             LEFT JOIN zone_habilitations zh ON zh.zone_id = z.id AND zh.ouvrier_id = $2
+             WHERE z.id = $1`,
+            [Number(data.zone_id), Number(data.ouvrier_id)]
+          );
+          if (rows[0]) {
+            zoneType = rows[0].zone_type || 'normale';
+            nonHabilite = (zoneType === 'restreinte' || zoneType === 'danger') && !rows[0].habilite;
+          }
+        } catch (dbErr) {
+          console.error('[MQTT] Erreur check habilitation:', dbErr.message);
+        }
+      }
+      const enriched = { ...data, zone_type: zoneType, non_habilite: nonHabilite };
       for (const [, socket] of io.sockets.sockets) {
         const u = socket.user;
         if (u?.role === 'chef_equipe' && u.assigned_zone_id && Number(data.zone_id) !== Number(u.assigned_zone_id)) {
           continue;
         }
-        socket.emit('position_update', data);
+        socket.emit('position_update', enriched);
       }
     } catch (err) {
       console.error('[MQTT] Payload JSON invalide:', err.message);

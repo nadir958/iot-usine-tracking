@@ -238,6 +238,22 @@ export async function handleDemoRequest(path, options = {}) {
     state.nodes = state.nodes.filter((n) => n.id !== id);
     return { deleted: true };
   }
+  if (cleanPath === '/habilitations') {
+    return state.habilitations || [];
+  }
+  if (cleanPath.startsWith('/ouvriers/') && cleanPath.endsWith('/habilitations') && method === 'PUT') {
+    const ouvrierId = Number(cleanPath.split('/')[2]);
+    const zoneIds = Array.isArray(body.zone_ids) ? body.zone_ids.map(Number) : [];
+    state.habilitations = (state.habilitations || []).filter((h) => h.ouvrier_id !== ouvrierId);
+    zoneIds.forEach((zId) => state.habilitations.push({ ouvrier_id: ouvrierId, zone_id: zId }));
+    state.liveWorkers = state.liveWorkers.map((w) => {
+      if (w.ouvrier_id !== ouvrierId) return w;
+      const z = state.zones.find((zn) => zn.id === w.zone_id);
+      const restricted = z && (z.zone_type === 'restreinte' || z.zone_type === 'danger');
+      return { ...w, non_habilite: Boolean(restricted && !zoneIds.includes(w.zone_id)) };
+    });
+    return { ouvrier_id: ouvrierId, zone_ids: zoneIds };
+  }
   if (cleanPath === '/users') {
     if (method === 'POST') {
       const zoneObj = body.assigned_zone_id ? state.zones.find((z) => z.id === Number(body.assigned_zone_id)) : null;
