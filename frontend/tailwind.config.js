@@ -5,10 +5,29 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: 'var(--primary)',
+        app: 'var(--bg)',
         surface: 'var(--surface)',
         'surface-alt': 'var(--surface-alt)',
-        border: 'var(--border)',
+        theme: 'var(--border)',
+        main: 'var(--text)',
+        muted: 'var(--muted)',
+        primary: {
+          DEFAULT: 'var(--primary)',
+          hover: 'var(--primary-hover)',
+          soft: 'var(--primary-soft)',
+        },
+        success: {
+          DEFAULT: 'var(--success)',
+          soft: 'var(--success-soft)',
+        },
+        danger: {
+          DEFAULT: 'var(--danger)',
+          soft: 'var(--danger-soft)',
+        },
+        warning: {
+          DEFAULT: 'var(--warning)',
+          soft: 'var(--warning-soft)',
+        },
       },
     },
   },

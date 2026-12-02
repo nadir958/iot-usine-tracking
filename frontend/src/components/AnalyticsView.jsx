@@ -133,53 +133,53 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <div className="bento-grid">
-        <div className="card col-3" style={{ padding: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--muted)' }}>
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="card p-4">
+          <div className="flex justify-between items-center text-xs text-muted">
             <span>Taux de Présence</span>
             <Users size={15} color="#059669" />
           </div>
-          <div style={{ fontSize: '1.65rem', fontWeight: 700, margin: '0.35rem 0' }}>{presencePct}%</div>
-          <div className="progress-track" style={{ marginTop: 0 }}>
-            <div className="progress-fill" style={{ width: `${presencePct}%`, background: '#059669' }} />
+          <div className="text-2xl font-bold my-1.5">{presencePct}%</div>
+          <div className="progress-track mt-0">
+            <div className="progress-fill bg-success" style={{ width: `${presencePct}%` }} />
           </div>
         </div>
 
-        <div className="card col-3" style={{ padding: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--muted)' }}>
+        <div className="card p-4">
+          <div className="flex justify-between items-center text-xs text-muted">
             <span>Ouvriers Présents</span>
             <Activity size={15} color="#2563eb" />
           </div>
-          <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--primary)', margin: '0.35rem 0' }}>
-            {presentsCount} <span style={{ fontSize: '0.9rem', color: 'var(--muted)', fontWeight: 500 }}>/ {totalWorkers}</span>
+          <div className="text-2xl font-bold text-primary my-1.5">
+            {presentsCount} <span className="text-sm text-muted font-medium">/ {totalWorkers}</span>
           </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{Math.max(0, totalWorkers - presentsCount)} absent(s)</div>
+          <div className="text-xs text-muted">{Math.max(0, totalWorkers - presentsCount)} absent(s)</div>
         </div>
 
-        <div className="card col-3" style={{ padding: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--muted)' }}>
+        <div className="card p-4">
+          <div className="flex justify-between items-center text-xs text-muted">
             <span>Zone la plus active</span>
             <MapPin size={15} color="#d97706" />
           </div>
-          <div style={{ fontSize: '1.05rem', fontWeight: 700, margin: '0.45rem 0 0.2rem' }}>{topZone.name}</div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--warning)', fontWeight: 600 }}>{topZone.count} ouvrier(s) en direct</div>
+          <div className="text-[1.05rem] font-bold mt-2 mb-1">{topZone.name}</div>
+          <div className="text-xs text-warning font-semibold">{topZone.count} ouvrier(s) en direct</div>
         </div>
 
-        <div className="card col-3" style={{ padding: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--muted)' }}>
+        <div className="card p-4">
+          <div className="flex justify-between items-center text-xs text-muted">
             <span>Boîtiers ESP32</span>
             <Radio size={15} color="#059669" />
           </div>
-          <div style={{ fontSize: '1.65rem', fontWeight: 700, margin: '0.35rem 0' }}>
-            {stats.online_nodes ?? 0} <span style={{ fontSize: '0.9rem', color: 'var(--success)', fontWeight: 600 }}>/ {stats.total_nodes ?? 0} En ligne</span>
+          <div className="text-2xl font-bold my-1.5">
+            {stats.online_nodes ?? 0} <span className="text-sm text-success font-semibold">/ {stats.total_nodes ?? 0} En ligne</span>
           </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{zones.length} zone(s) configurée(s)</div>
+          <div className="text-xs text-muted">{zones.length} zone(s) configurée(s)</div>
         </div>
       </div>
 
-      <div className="bento-grid">
-        <div className="card col-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="card lg:col-span-5">
           <h3 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             <BarChart3 size={16} color="#2563eb" /> Répartition en direct par zone
           </h3>
@@ -219,7 +219,7 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
           </div>
         </div>
 
-        <div className="card col-7">
+        <div className="card lg:col-span-7">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
             <h3 style={{ fontSize: '0.95rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <Clock size={16} color="#2563eb" /> Activité horaire (Ouvriers détectés)
@@ -248,8 +248,8 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
       </div>
 
       {!executiveOnly && (
-      <div className="bento-grid">
-        <div className="card col-7">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="card lg:col-span-7">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
             <h3 style={{ fontSize: '0.95rem', fontWeight: 600 }}>Pointage du jour (Check-in / Check-out)</h3>
             <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
@@ -311,7 +311,7 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
           )}
         </div>
 
-        <div className="card col-5">
+        <div className="card lg:col-span-5">
           <h3 style={{ fontSize: '0.95rem', fontWeight: 600, marginBottom: '0.85rem' }}>Journal d'activité (Audit Trail)</h3>
           {todayRows.length === 0 ? (
             <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucune activité enregistrée pour cette date.</p>
