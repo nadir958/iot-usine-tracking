@@ -43,7 +43,7 @@ export default function AndonTvView({ stats, zones = [], liveWorkers = [], brand
   const totalAlerts = unauthorized.length + ruleAlerts.length;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950 text-slate-100 flex flex-col p-5 md:p-7 overflow-y-auto">
+    <div className="fixed inset-0 z-[9999] bg-slate-950 text-slate-100 flex flex-col p-5 md:p-7 overflow-y-auto">
       {/* Top Bar Andon */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div className="flex items-center gap-3">

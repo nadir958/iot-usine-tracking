@@ -118,6 +118,29 @@ export async function handleDemoRequest(path, options = {}) {
     };
   }
   if (cleanPath === '/live') return [...state.liveWorkers];
+  if (cleanPath === '/demo/simulate-move' && method === 'POST') {
+    const { ouvrier_id, zone_id, zone_nom, nowIso } = body;
+    const targetZone = state.zones.find((z) => z.id === Number(zone_id));
+    const restricted = targetZone && (targetZone.zone_type === 'restreinte' || targetZone.zone_type === 'danger');
+    const isHabilite = (state.habilitations || []).some(
+      (h) => h.ouvrier_id === Number(ouvrier_id) && h.zone_id === Number(zone_id)
+    );
+    state.liveWorkers = state.liveWorkers.map((w) =>
+      w.ouvrier_id === Number(ouvrier_id)
+        ? {
+            ...w,
+            zone_id: Number(zone_id),
+            zone_nom,
+            zone_type: targetZone?.zone_type || 'normale',
+            non_habilite: Boolean(restricted && !isHabilite),
+            statut: 'present',
+            derniere_detection: nowIso || new Date().toISOString(),
+            rssi: -54,
+          }
+        : w
+    );
+    return [...state.liveWorkers];
+  }
   if (cleanPath === '/historique') {
     const oId = params.get('ouvrier_id');
     const zId = params.get('zone_id');

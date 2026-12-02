@@ -171,6 +171,15 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {andonMode && (
+        <AndonTvView
+          stats={stats}
+          zones={zones}
+          liveWorkers={liveWorkers}
+          branding={branding}
+          onExit={() => setAndonMode(false)}
+        />
+      )}
       <header className="navbar">
         <div className="brand">
           <div className="brand-icon">{branding.brandBadge || 'IoT'}</div>
@@ -288,15 +297,6 @@ export default function App() {
       </header>
 
       <main>
-        {andonMode && (
-          <AndonTvView
-            stats={stats}
-            zones={zones}
-            liveWorkers={liveWorkers}
-            branding={branding}
-            onExit={() => setAndonMode(false)}
-          />
-        )}
         {profileWorker ? (
           <WorkerProfileView worker={profileWorker} onBack={() => setProfileWorker(null)} />
         ) : (
@@ -313,12 +313,27 @@ export default function App() {
                 floorplanImage={floorplanImage}
                 onRefresh={loadAll}
                 onOpenProfile={(w) => setProfileWorker(w)}
-                onSimulateMove={() => {
+                onSimulateMove={async () => {
                   if (zones.length < 2 || liveWorkers.length === 0) return;
                   const first = liveWorkers[0];
                   const nextZone = zones.find((z) => z.id !== first.zone_id) || zones[0];
                   const nowIso = new Date().toISOString();
                   pushRoomNotification(first, nextZone.nom, nextZone.zone_type);
+                  if (IS_DEMO) {
+                    const updated = await apiFetch('/demo/simulate-move', {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        ouvrier_id: first.ouvrier_id,
+                        zone_id: nextZone.id,
+                        zone_nom: nextZone.nom,
+                        nowIso,
+                      }),
+                    });
+                    if (Array.isArray(updated)) {
+                      setLiveWorkers(updated);
+                      return;
+                    }
+                  }
                   setLiveWorkers((prev) =>
                     prev.map((w) =>
                       w.ouvrier_id === first.ouvrier_id

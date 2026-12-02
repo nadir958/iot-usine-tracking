@@ -75,6 +75,15 @@ export default function FactoryMap({
     }
   }, [zones, editMode]);
 
+  useEffect(() => {
+    if (zones.length > 0 && transformRef.current) {
+      const timer = setTimeout(() => {
+        transformRef.current?.centerView?.(initialScale, 0);
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [zones.length]);
+
   function handlePointerDown(e, zr, mode) {
     if (!editMode) return;
     e.stopPropagation();
