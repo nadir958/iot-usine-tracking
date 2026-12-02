@@ -8,6 +8,8 @@ router.use(authenticateToken);
 // Dernière position connue de chaque ouvrier actif
 router.get('/live', async (req, res) => {
   try {
+    const isChef = req.user.role === 'chef_equipe' && req.user.assigned_zone_id;
+    const isDg = req.user.role === 'dg';
     const { rows } = await pool.query(`
       SELECT DISTINCT ON (o.id)
         o.id AS ouvrier_id,
@@ -31,7 +33,13 @@ router.get('/live', async (req, res) => {
       WHERE o.actif = TRUE
       ORDER BY o.id, hp.recorded_at DESC NULLS LAST
     `);
-    return res.json(rows);
+    const scoped = isChef
+      ? rows.filter((r) => Number(r.zone_id) === Number(req.user.assigned_zone_id))
+      : rows;
+    const result = isDg
+      ? scoped.map(({ mac_address, rssi, ...rest }) => rest)
+      : scoped;
+    return res.json(result);
   } catch (err) {
     console.error('[DASHBOARD] /live error:', err);
     return res.status(500).json({ error: 'Erreur serveur' });
@@ -43,13 +51,17 @@ router.get('/historique', async (req, res) => {
   const { ouvrier_id, zone_id, from, to, limit = 100 } = req.query;
   const params = [];
   const conditions = [];
+  const effectiveZoneId =
+    req.user.role === 'chef_equipe' && req.user.assigned_zone_id
+      ? req.user.assigned_zone_id
+      : zone_id;
 
   if (ouvrier_id) {
     params.push(Number(ouvrier_id));
     conditions.push(`hp.ouvrier_id = $${params.length}`);
   }
-  if (zone_id) {
-    params.push(Number(zone_id));
+  if (effectiveZoneId) {
+    params.push(Number(effectiveZoneId));
     conditions.push(`hp.zone_id = $${params.length}`);
   }
   if (from) {
@@ -88,7 +100,10 @@ router.get('/historique', async (req, res) => {
       `,
       params
     );
-    return res.json(rows);
+    const result = req.user.role === 'dg'
+      ? rows.map(({ rssi, ...rest }) => rest)
+      : rows;
+    return res.json(result);
   } catch (err) {
     console.error('[DASHBOARD] /historique error:', err);
     return res.status(500).json({ error: 'Erreur serveur' });

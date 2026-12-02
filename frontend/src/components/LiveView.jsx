@@ -19,7 +19,7 @@ function formatExactTime(isoDate) {
   return new Date(isoDate).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
-export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConnected, isAdmin, floorplanImage = '', onRefresh, onOpenProfile, onSimulateMove }) {
+export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConnected, isAdmin, showTechDiag = false, floorplanImage = '', onRefresh, onOpenProfile, onSimulateMove }) {
   const [query, setQuery] = useState('');
   const [nowMs, setNowMs] = useState(Date.now());
   const [focusedWorkerId, setFocusedWorkerId] = useState(null);
@@ -235,6 +235,23 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
               );
             })}
           </div>
+
+          {showTechDiag && (
+            <div style={{ marginTop: '0.9rem', paddingTop: '0.85rem', borderTop: '1px solid var(--border)' }}>
+              <div style={{ fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between' }}>
+                <span>Diagnostic Matériel (ESP32)</span>
+                <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{nodes.filter((n) => n.statut === 'online').length}/{nodes.length}</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {nodes.map((n) => (
+                  <div key={n.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', padding: '0.35rem 0.55rem', borderRadius: '0.5rem', background: 'var(--surface-alt)' }}>
+                    <span><strong>{n.esp_code}</strong> • {n.zone_nom}</span>
+                    <span className={`badge ${n.statut === 'online' ? 'badge-success' : 'badge-danger'}`}>{n.statut}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="card" style={{ padding: '1rem 1.1rem' }}>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Bell, Building2, Clock, Trash2 } from 'lucide-react';
 import { apiFetch } from '../api';
+import { ROLE_LABELS } from '../roleConfig';
 
-export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, notificationsEnabled = true, schedulerInterval = 300, branding = { companyName: '', brandBadge: 'IoT' }, onRefresh }) {
+export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, roleCfg = { canManageUsers: true }, notificationsEnabled = true, schedulerInterval = 300, branding = { companyName: '', brandBadge: 'IoT' }, onRefresh }) {
   const [zoneName, setZoneName] = useState('');
   const [zoneType, setZoneType] = useState('normale');
   const [matricule, setMatricule] = useState('');
@@ -15,7 +16,8 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
   const [espZoneId, setEspZoneId] = useState('');
   const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [newRole, setNewRole] = useState('superviseur');
+  const [newRole, setNewRole] = useState('chef_equipe');
+  const [assignedZoneId, setAssignedZoneId] = useState('');
   const [intervalSeconds, setIntervalSeconds] = useState(schedulerInterval);
   const [companyName, setCompanyName] = useState(branding.companyName || '');
   const [brandBadge, setBrandBadge] = useState(branding.brandBadge || 'IoT');
@@ -300,6 +302,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
       </div>
 
       {/* Marque Blanche (Logo & Nom de l'entreprise) */}
+      {roleCfg.canManageUsers && (
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
@@ -342,8 +345,10 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
           </form>
         </div>
       </div>
+      )}
 
       {/* Gestion des Utilisateurs & Rôles */}
+      {roleCfg.canManageUsers && (
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <h4>Utilisateurs & Rôles de l'application ({users.length})</h4>
@@ -355,20 +360,36 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               handleAction(async () => {
                 await apiFetch('/users', {
                   method: 'POST',
-                  body: JSON.stringify({ username: newUsername, password: newPassword, role: newRole }),
+                  body: JSON.stringify({
+                    username: newUsername,
+                    password: newPassword,
+                    role: newRole,
+                    assigned_zone_id: newRole === 'chef_equipe' && assignedZoneId ? Number(assignedZoneId) : null,
+                  }),
                 });
                 setNewUsername('');
                 setNewPassword('');
+                setAssignedZoneId('');
               });
             }}
           >
             <input className="input" placeholder="Identifiant" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required />
             <input className="input" type="password" placeholder="Mot de passe (min 6)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} />
             <select className="select" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
-              <option value="superviseur">Superviseur</option>
-              <option value="securite">Sécurité</option>
+              <option value="chef_equipe">Chef d'équipe</option>
+              <option value="ingenieur">Ingénieur</option>
+              <option value="directeur_technique">Directeur Technique</option>
+              <option value="dg">Directeur Général</option>
               <option value="admin">Admin</option>
             </select>
+            {newRole === 'chef_equipe' && (
+              <select className="select" value={assignedZoneId} onChange={(e) => setAssignedZoneId(e.target.value)}>
+                <option value="">Toutes les zones</option>
+                {zones.map((z) => (
+                  <option key={z.id} value={z.id}>{z.nom}</option>
+                ))}
+              </select>
+            )}
             <button className="btn" type="submit">Créer compte</button>
           </form>
         </div>
@@ -376,13 +397,14 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
         <div className="table-wrap" style={{ marginTop: '0.85rem' }}>
           <table>
             <thead>
-              <tr><th>Utilisateur</th><th>Rôle</th><th>Créé le</th><th>Action</th></tr>
+              <tr><th>Utilisateur</th><th>Rôle</th><th>Atelier assigné</th><th>Créé le</th><th>Action</th></tr>
             </thead>
             <tbody>
               {users.map((u) => (
                 <tr key={u.id}>
                   <td><strong>{u.username}</strong></td>
-                  <td><span className="badge badge-primary">{u.role}</span></td>
+                  <td><span className="badge badge-primary">{ROLE_LABELS[u.role] || u.role}</span></td>
+                  <td>{u.assigned_zone_nom || 'Tous'}</td>
                   <td>{u.created_at ? new Date(u.created_at).toLocaleDateString('fr-FR') : '—'}</td>
                   <td>
                     {currentUser?.id !== u.id && (
@@ -402,6 +424,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
           </table>
         </div>
       </div>
+      )}
 
       {/* Listes ESP32 & Badges */}
       <div className="grid-zones">

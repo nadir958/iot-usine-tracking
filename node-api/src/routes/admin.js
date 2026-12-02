@@ -8,11 +8,15 @@ router.use(authenticateToken);
 
 // --- ZONES ---
 router.get('/zones', async (req, res) => {
+  if (req.user.role === 'chef_equipe' && req.user.assigned_zone_id) {
+    const { rows } = await pool.query('SELECT * FROM zones WHERE id = $1 ORDER BY id ASC', [Number(req.user.assigned_zone_id)]);
+    return res.json(rows);
+  }
   const { rows } = await pool.query('SELECT * FROM zones ORDER BY id ASC');
-  res.json(rows);
+  return res.json(rows);
 });
 
-router.post('/zones', requireRole('admin'), async (req, res) => {
+router.post('/zones', requireRole('admin', 'ingenieur'), async (req, res) => {
   const { nom, description = '', zone_type = 'normale', plan_x = 40, plan_y = 40, plan_w = 340, plan_h = 260 } = req.body || {};
   if (!nom) return res.status(400).json({ error: 'nom requis' });
   const allowedTypes = ['normale', 'restreinte', 'danger'];
@@ -28,7 +32,7 @@ router.post('/zones', requireRole('admin'), async (req, res) => {
   }
 });
 
-router.patch('/zones/:id', requireRole('admin'), async (req, res) => {
+router.patch('/zones/:id', requireRole('admin', 'ingenieur', 'directeur_technique'), async (req, res) => {
   const { plan_x, plan_y, plan_w, plan_h, zone_type } = req.body || {};
   try {
     const { rows } = await pool.query(
@@ -133,7 +137,7 @@ router.get('/nodes', async (req, res) => {
   res.json(rows);
 });
 
-router.post('/nodes', requireRole('admin'), async (req, res) => {
+router.post('/nodes', requireRole('admin', 'ingenieur'), async (req, res) => {
   const { esp_code, zone_id } = req.body || {};
   if (!esp_code || !zone_id) return res.status(400).json({ error: 'esp_code et zone_id requis' });
   try {
@@ -147,7 +151,7 @@ router.post('/nodes', requireRole('admin'), async (req, res) => {
   }
 });
 
-router.delete('/zones/:id', requireRole('admin'), async (req, res) => {
+router.delete('/zones/:id', requireRole('admin', 'ingenieur'), async (req, res) => {
   try {
     await pool.query('DELETE FROM zones WHERE id = $1', [Number(req.params.id)]);
     return res.json({ deleted: true });
@@ -221,7 +225,7 @@ router.get('/settings/scheduler', async (req, res) => {
   }
 });
 
-router.patch('/settings/scheduler', requireRole('admin'), async (req, res) => {
+router.patch('/settings/scheduler', requireRole('admin', 'ingenieur'), async (req, res) => {
   const raw = Number(req.body?.interval_seconds);
   if (!Number.isInteger(raw) || raw < 10 || raw > 3600) {
     return res.status(400).json({ error: 'interval_seconds doit être un entier entre 10 et 3600 secondes' });
@@ -250,7 +254,7 @@ router.get('/settings/floorplan', async (req, res) => {
   }
 });
 
-router.patch('/settings/floorplan', requireRole('admin'), async (req, res) => {
+router.patch('/settings/floorplan', requireRole('admin', 'ingenieur', 'directeur_technique'), async (req, res) => {
   const image = typeof req.body?.image === 'string' ? req.body.image : '';
   if (image && !image.startsWith('data:image/')) {
     return res.status(400).json({ error: 'Format image invalide' });
@@ -317,7 +321,7 @@ router.delete('/badges/:id', requireRole('admin'), async (req, res) => {
   }
 });
 
-router.delete('/nodes/:id', requireRole('admin'), async (req, res) => {
+router.delete('/nodes/:id', requireRole('admin', 'ingenieur'), async (req, res) => {
   try {
     await pool.query('DELETE FROM esp_nodes WHERE id = $1', [Number(req.params.id)]);
     return res.json({ deleted: true });
@@ -328,26 +332,30 @@ router.delete('/nodes/:id', requireRole('admin'), async (req, res) => {
 
 // --- UTILISATEURS & ROLES ---
 router.get('/users', requireRole('admin'), async (req, res) => {
-  const { rows } = await pool.query(
-    'SELECT id, username, role, created_at FROM users ORDER BY id ASC'
-  );
+  const { rows } = await pool.query(`
+    SELECT u.id, u.username, u.role, u.assigned_zone_id, z.nom AS assigned_zone_nom, u.created_at
+    FROM users u
+    LEFT JOIN zones z ON z.id = u.assigned_zone_id
+    ORDER BY u.id ASC
+  `);
   res.json(rows);
 });
 
 router.post('/users', requireRole('admin'), async (req, res) => {
-  const { username, password, role = 'superviseur' } = req.body || {};
+  const { username, password, role = 'chef_equipe', assigned_zone_id = null } = req.body || {};
   if (!username || !password || String(password).length < 6) {
     return res.status(400).json({ error: 'username et password (min 6 caractères) requis' });
   }
-  const allowedRoles = ['admin', 'superviseur', 'securite'];
+  const allowedRoles = ['admin', 'dg', 'directeur_technique', 'ingenieur', 'chef_equipe', 'superviseur', 'securite'];
   if (!allowedRoles.includes(role)) {
     return res.status(400).json({ error: 'Rôle invalide' });
   }
+  const zoneIdVal = role === 'chef_equipe' && assigned_zone_id ? Number(assigned_zone_id) : null;
   try {
     const hash = await bcrypt.hash(String(password), 10);
     const { rows } = await pool.query(
-      'INSERT INTO users (username, password_hash, role) VALUES ($1, $2, $3) RETURNING id, username, role, created_at',
-      [String(username).trim(), hash, role]
+      'INSERT INTO users (username, password_hash, role, assigned_zone_id) VALUES ($1, $2, $3, $4) RETURNING id, username, role, assigned_zone_id, created_at',
+      [String(username).trim(), hash, role, zoneIdVal]
     );
     return res.status(201).json(rows[0]);
   } catch (err) {

@@ -83,7 +83,13 @@ function startMqttBridge() {
     if (topic !== LIVE_TOPIC) return;
     try {
       const data = JSON.parse(message.toString('utf-8'));
-      io.emit('position_update', data);
+      for (const [, socket] of io.sockets.sockets) {
+        const u = socket.user;
+        if (u?.role === 'chef_equipe' && u.assigned_zone_id && Number(data.zone_id) !== Number(u.assigned_zone_id)) {
+          continue;
+        }
+        socket.emit('position_update', data);
+      }
     } catch (err) {
       console.error('[MQTT] Payload JSON invalide:', err.message);
     }

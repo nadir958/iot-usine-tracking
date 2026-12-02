@@ -72,7 +72,8 @@ CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     username VARCHAR(80) NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    role VARCHAR(30) NOT NULL DEFAULT 'superviseur' CHECK (role IN ('admin', 'superviseur', 'securite')),
+    role VARCHAR(30) NOT NULL DEFAULT 'chef_equipe' CHECK (role IN ('admin', 'dg', 'directeur_technique', 'ingenieur', 'chef_equipe', 'superviseur', 'securite')),
+    assigned_zone_id INTEGER REFERENCES zones(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

@@ -18,7 +18,7 @@ function formatDuration(firstIso, lastIso) {
   return `${h}h ${String(m).padStart(2, '0')}m`;
 }
 
-export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers }) {
+export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, executiveOnly = false }) {
   const [todayRows, setTodayRows] = useState([]);
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [loading, setLoading] = useState(false);
@@ -247,6 +247,7 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers }) {
         </div>
       </div>
 
+      {!executiveOnly && (
       <div className="bento-grid">
         <div className="card col-7">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
@@ -339,6 +340,7 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers }) {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

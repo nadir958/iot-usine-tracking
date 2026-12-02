@@ -14,7 +14,7 @@ router.post('/login', async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      'SELECT id, username, password_hash, role FROM users WHERE username = $1',
+      'SELECT id, username, password_hash, role, assigned_zone_id FROM users WHERE username = $1',
       [String(username).trim()]
     );
     const user = rows[0];
@@ -22,14 +22,20 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Identifiants invalides' });
     }
 
+    const tokenPayload = {
+      id: user.id,
+      username: user.username,
+      role: user.role,
+      assigned_zone_id: user.assigned_zone_id ?? null,
+    };
     const token = jwt.sign(
-      { id: user.id, username: user.username, role: user.role },
+      tokenPayload,
       getJwtSecret(),
       { expiresIn: '12h' }
     );
     return res.json({
       token,
-      user: { id: user.id, username: user.username, role: user.role },
+      user: tokenPayload,
     });
   } catch (err) {
     console.error('[AUTH] Erreur login:', err);

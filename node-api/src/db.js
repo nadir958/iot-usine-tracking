@@ -23,6 +23,16 @@ async function ensureDefaultAdmin() {
     "INSERT INTO app_settings (key, value) VALUES ('save_interval_seconds', $1) ON CONFLICT (key) DO NOTHING",
     [String(Number(process.env.SAVE_INTERVAL_SECONDS || 300))]
   );
+  await pool.query(`
+    ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS assigned_zone_id INTEGER REFERENCES zones(id) ON DELETE SET NULL
+  `);
+  await pool.query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check`);
+  await pool.query(`
+    ALTER TABLE users
+    ADD CONSTRAINT users_role_check
+    CHECK (role IN ('admin', 'dg', 'directeur_technique', 'ingenieur', 'chef_equipe', 'superviseur', 'securite'))
+  `);
   const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
   if (rows[0].count === 0) {
     const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || 'Admin123!';

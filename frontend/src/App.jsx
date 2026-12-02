@@ -9,6 +9,7 @@ import HistoryView from './components/HistoryView';
 import AdminView from './components/AdminView';
 import WorkerProfileView from './components/WorkerProfileView';
 import WorkerAvatar from './components/WorkerAvatar';
+import { getRoleConfig } from './roleConfig';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -99,7 +100,10 @@ export default function App() {
   useEffect(() => {
     if (!getToken()) return;
     apiFetch('/auth/me')
-      .then((res) => setUser(res.user))
+      .then((res) => {
+        setUser(res.user);
+        setTab(getRoleConfig(res.user?.role).defaultTab);
+      })
       .catch(() => setToken(null));
   }, []);
 
@@ -143,9 +147,17 @@ export default function App() {
   }, [user, loadAll]);
 
   if (!user) {
-    return <Login onLogin={setUser} />;
+    return (
+      <Login
+        onLogin={(u) => {
+          setUser(u);
+          setTab(getRoleConfig(u?.role).defaultTab);
+        }}
+      />
+    );
   }
 
+  const roleCfg = getRoleConfig(user.role);
   const lowBatteryWorkers = liveWorkers.filter((w) => w.niveau_batterie != null && w.niveau_batterie < 20);
 
   return (
@@ -157,28 +169,34 @@ export default function App() {
         </div>
 
         <nav className="nav-tabs">
-          <button
-            className={`tab-btn ${tab === 'live' && !profileWorker ? 'active' : ''}`}
-            onClick={() => { setProfileWorker(null); setTab('live'); }}
-            title="Temps Réel"
-          >
-            <Radio size={17} /> <span className="tab-text">Temps Réel</span>
-          </button>
-          <button
-            className={`tab-btn ${tab === 'analytics' && !profileWorker ? 'active' : ''}`}
-            onClick={() => { setProfileWorker(null); setTab('analytics'); }}
-            title="Analytics & Pointage"
-          >
-            <BarChart3 size={17} /> <span className="tab-text">Analytics</span>
-          </button>
-          <button
-            className={`tab-btn ${tab === 'history' && !profileWorker ? 'active' : ''}`}
-            onClick={() => { setProfileWorker(null); setTab('history'); }}
-            title="Historique"
-          >
-            <History size={17} /> <span className="tab-text">Historique</span>
-          </button>
-          {user.role === 'admin' && (
+          {roleCfg.allowedTabs.includes('live') && (
+            <button
+              className={`tab-btn ${tab === 'live' && !profileWorker ? 'active' : ''}`}
+              onClick={() => { setProfileWorker(null); setTab('live'); }}
+              title="Temps Réel"
+            >
+              <Radio size={17} /> <span className="tab-text">Temps Réel</span>
+            </button>
+          )}
+          {roleCfg.allowedTabs.includes('analytics') && (
+            <button
+              className={`tab-btn ${tab === 'analytics' && !profileWorker ? 'active' : ''}`}
+              onClick={() => { setProfileWorker(null); setTab('analytics'); }}
+              title="Analytics & Pointage"
+            >
+              <BarChart3 size={17} /> <span className="tab-text">Analytics</span>
+            </button>
+          )}
+          {roleCfg.allowedTabs.includes('history') && (
+            <button
+              className={`tab-btn ${tab === 'history' && !profileWorker ? 'active' : ''}`}
+              onClick={() => { setProfileWorker(null); setTab('history'); }}
+              title="Historique"
+            >
+              <History size={17} /> <span className="tab-text">Historique</span>
+            </button>
+          )}
+          {roleCfg.allowedTabs.includes('admin') && (
             <button
               className={`tab-btn ${tab === 'admin' && !profileWorker ? 'active' : ''}`}
               onClick={() => { setProfileWorker(null); setTab('admin'); }}
@@ -262,7 +280,8 @@ export default function App() {
                 nodes={nodes}
                 liveWorkers={liveWorkers}
                 wsConnected={wsConnected}
-                isAdmin={user.role === 'admin'}
+                isAdmin={roleCfg.canEditMap}
+                showTechDiag={roleCfg.showTechDiag}
                 floorplanImage={floorplanImage}
                 onRefresh={loadAll}
                 onOpenProfile={(w) => setProfileWorker(w)}
@@ -282,11 +301,13 @@ export default function App() {
                 }}
               />
             )}
-            {tab === 'analytics' && (
-              <AnalyticsView stats={stats} zones={zones} ouvriers={ouvriers} liveWorkers={liveWorkers} />
+            {tab === 'analytics' && roleCfg.allowedTabs.includes('analytics') && (
+              <AnalyticsView stats={stats} zones={zones} ouvriers={ouvriers} liveWorkers={liveWorkers} executiveOnly={roleCfg.executiveOnly} />
             )}
-            {tab === 'history' && <HistoryView ouvriers={ouvriers} zones={zones} />}
-            {tab === 'admin' && user.role === 'admin' && (
+            {tab === 'history' && roleCfg.allowedTabs.includes('history') && (
+              <HistoryView ouvriers={ouvriers} zones={zones} />
+            )}
+            {tab === 'admin' && roleCfg.allowedTabs.includes('admin') && (
               <AdminView
                 zones={zones}
                 ouvriers={ouvriers}
@@ -294,6 +315,7 @@ export default function App() {
                 nodes={nodes}
                 users={users}
                 currentUser={user}
+                roleCfg={roleCfg}
                 notificationsEnabled={notificationsEnabled}
                 schedulerInterval={schedulerInterval}
                 branding={branding}

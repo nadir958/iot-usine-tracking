@@ -240,7 +240,15 @@ export async function handleDemoRequest(path, options = {}) {
   }
   if (cleanPath === '/users') {
     if (method === 'POST') {
-      const u = { id: state.users.length + 1, username: body.username, role: body.role || 'superviseur', created_at: new Date().toISOString() };
+      const zoneObj = body.assigned_zone_id ? state.zones.find((z) => z.id === Number(body.assigned_zone_id)) : null;
+      const u = {
+        id: state.users.length + 1,
+        username: body.username,
+        role: body.role || 'chef_equipe',
+        assigned_zone_id: zoneObj ? zoneObj.id : null,
+        assigned_zone_nom: zoneObj ? zoneObj.nom : null,
+        created_at: new Date().toISOString(),
+      };
       state.users.push(u);
       return u;
     }
