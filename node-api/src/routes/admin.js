@@ -130,13 +130,45 @@ router.patch('/badges/:id', requireRole('admin'), async (req, res) => {
 
 // --- NOEUDS ESP32 ---
 router.get('/nodes', async (req, res) => {
-  const { rows } = await pool.query(`
-    SELECT e.*, z.nom AS zone_nom
-    FROM esp_nodes e
-    JOIN zones z ON z.id = e.zone_id
-    ORDER BY e.id ASC
-  `);
-  res.json(rows);
+  try {
+    const { rows } = await pool.query(`
+      WITH stats_24h AS (
+        SELECT
+          esp_node_id,
+          COUNT(*)::int AS samples,
+          COUNT(*) FILTER (WHERE statut = 'online')::int AS online_samples
+        FROM esp_uptime_logs
+        WHERE recorded_at >= NOW() - INTERVAL '24 hours'
+        GROUP BY esp_node_id
+      )
+      SELECT
+        e.*,
+        z.nom AS zone_nom,
+        CASE
+          WHEN s.samples > 0 THEN ROUND((s.online_samples::numeric / s.samples) * 100, 1)::float
+          WHEN e.statut = 'online' THEN 100.0
+          ELSE 0.0
+        END AS uptime_pct,
+        CASE
+          WHEN e.statut = 'offline' AND e.dernier_heartbeat IS NOT NULL
+            THEN GREATEST(0, ROUND(EXTRACT(EPOCH FROM (NOW() - e.dernier_heartbeat)) / 60))::int
+          WHEN e.statut = 'offline' THEN NULL
+          ELSE 0
+        END AS offline_minutes,
+        CASE
+          WHEN e.statut = 'offline' AND (e.dernier_heartbeat IS NULL OR e.dernier_heartbeat < NOW() - INTERVAL '5 minutes')
+            THEN TRUE
+          ELSE FALSE
+        END AS outage_alert
+      FROM esp_nodes e
+      JOIN zones z ON z.id = e.zone_id
+      LEFT JOIN stats_24h s ON s.esp_node_id = e.id
+      ORDER BY e.id ASC
+    `);
+    return res.json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
 });
 
 router.post('/nodes', requireRole('admin', 'ingenieur'), async (req, res) => {

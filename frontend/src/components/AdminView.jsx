@@ -813,10 +813,13 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th>Code</th><th>Zone</th><th>Statut</th><th></th></tr>
+                <tr><th>Code</th><th>Zone</th><th>Statut</th><th>Uptime (24h)</th><th>Diagnostic</th><th></th></tr>
               </thead>
               <tbody>
-                {nodesPage.pagedItems.map((n) => (
+                {nodesPage.pagedItems.map((n) => {
+                  const uptime = n.uptime_pct != null ? Number(n.uptime_pct) : (n.statut === 'online' ? 100 : 0);
+                  const uptimeClass = uptime >= 98 ? 'text-success' : uptime >= 90 ? 'text-warning' : 'text-danger';
+                  return (
                   <tr key={n.id}>
                     <td>{n.esp_code}</td>
                     <td>{n.zone_nom}</td>
@@ -824,6 +827,18 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
                       <span className={`badge ${n.statut === 'online' ? 'badge-success' : 'badge-danger'}`}>
                         {n.statut}
                       </span>
+                    </td>
+                    <td>
+                      <strong className={uptimeClass}>{uptime.toFixed(1)}%</strong>
+                    </td>
+                    <td>
+                      {n.outage_alert ? (
+                        <span className="badge badge-danger">
+                          ⚠ Coupure {n.offline_minutes != null ? `${n.offline_minutes}m` : '> 5m'}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted">OK</span>
+                      )}
                     </td>
                     <td>
                       <button
@@ -835,7 +850,8 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
             <Pagination page={nodesPage.page} totalPages={nodesPage.totalPages} totalItems={nodesPage.totalItems} onPageChange={nodesPage.setPage} />

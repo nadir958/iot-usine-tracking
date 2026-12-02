@@ -104,7 +104,7 @@ class DatabaseClient:
             )
 
     def mark_stale_nodes_offline(self, timeout_minutes: int = 3) -> None:
-        """Passe en 'offline' les nœuds ESP32 sans heartbeat récent."""
+        """Passe en 'offline' les nœuds ESP32 sans heartbeat récent et journalise l'uptime."""
         conn = self._get_conn()
         with conn.cursor() as cur:
             cur.execute(
@@ -116,6 +116,15 @@ class DatabaseClient:
                 """,
                 (timeout_minutes,),
             )
+            try:
+                cur.execute(
+                    """
+                    INSERT INTO esp_uptime_logs (esp_node_id, statut)
+                    SELECT id, statut FROM esp_nodes
+                    """
+                )
+            except Exception:
+                conn.rollback()
 
     def update_badge_telemetry(self, badge_id: int, battery: int | None) -> None:
         """Met à jour la dernière détection et le niveau de batterie d'un badge."""

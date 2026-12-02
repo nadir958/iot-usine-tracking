@@ -9,8 +9,8 @@ const state = {
     { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', zone_type: 'restreinte', plan_x: 470, plan_y: 40, plan_w: 390, plan_h: 320 },
   ],
   nodes: [
-    { id: 1, esp_code: 'esp32_01', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online' },
-    { id: 2, esp_code: 'esp32_02', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online' },
+    { id: 1, esp_code: 'esp32_01', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', uptime_pct: 99.6, offline_minutes: 0, outage_alert: false },
+    { id: 2, esp_code: 'esp32_02', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', uptime_pct: 97.8, offline_minutes: 0, outage_alert: false },
   ],
   ouvriers: [
     { id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Opérateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
@@ -203,6 +203,9 @@ export async function handleDemoRequest(path, options = {}) {
         zone_id: Number(body.zone_id),
         zone_nom: zone ? zone.nom : 'Inconnue',
         statut: 'online',
+        uptime_pct: 100,
+        offline_minutes: 0,
+        outage_alert: false,
       };
       state.nodes.push(n);
       return n;

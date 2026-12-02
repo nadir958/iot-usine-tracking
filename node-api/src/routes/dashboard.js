@@ -301,7 +301,7 @@ router.get('/analytics/trends', async (req, res) => {
 router.get('/alerts/active', async (req, res) => {
   try {
     const isChef = req.user.role === 'chef_equipe' && req.user.assigned_zone_id;
-    const [rules, liveRes, zonesRes, historyRes] = await Promise.all([
+    const [rules, liveRes, zonesRes, nodesRes, historyRes] = await Promise.all([
       getAlertRulesConfig(),
       pool.query(`
         SELECT DISTINCT ON (o.id)
@@ -314,6 +314,13 @@ router.get('/alerts/active', async (req, res) => {
         ORDER BY o.id, hp.recorded_at DESC NULLS LAST
       `),
       pool.query('SELECT id, nom, zone_type FROM zones'),
+      pool.query(`
+        SELECT e.id, e.esp_code, e.zone_id, z.nom AS zone_nom, e.statut, e.dernier_heartbeat
+        FROM esp_nodes e
+        JOIN zones z ON z.id = e.zone_id
+        WHERE e.statut = 'offline'
+          AND (e.dernier_heartbeat IS NULL OR e.dernier_heartbeat < NOW() - INTERVAL '5 minutes')
+      `),
       pool.query(
         'SELECT * FROM alert_events WHERE acknowledged = FALSE ORDER BY created_at DESC LIMIT 20'
       ),
@@ -323,7 +330,19 @@ router.get('/alerts/active', async (req, res) => {
       ? liveRes.rows.filter((r) => Number(r.zone_id) === Number(req.user.assigned_zone_id))
       : liveRes.rows;
 
-    const active = evaluateRulesSnapshot(liveScoped, zonesRes.rows, rules);
+    const nodeOutages = (isChef
+      ? nodesRes.rows.filter((n) => Number(n.zone_id) === Number(req.user.assigned_zone_id))
+      : nodesRes.rows
+    ).map((n) => ({
+      key: `esp_offline_${n.id}`,
+      rule_type: 'esp_offline',
+      severity: 'danger',
+      zone_id: n.zone_id,
+      ouvrier_id: null,
+      message: `Coupure ESP32 (> 5 min) : ${n.esp_code} (${n.zone_nom}) hors ligne`,
+    }));
+
+    const active = [...evaluateRulesSnapshot(liveScoped, zonesRes.rows, rules), ...nodeOutages];
     if (active.length > 0) {
       await recordAndDispatchAlerts(active, rules);
     }

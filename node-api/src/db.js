@@ -53,6 +53,18 @@ async function ensureDefaultAdmin() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS esp_uptime_logs (
+      id BIGSERIAL PRIMARY KEY,
+      esp_node_id INTEGER NOT NULL REFERENCES esp_nodes(id) ON DELETE CASCADE,
+      statut VARCHAR(16) NOT NULL CHECK (statut IN ('online', 'offline')),
+      recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_esp_uptime_node_date
+    ON esp_uptime_logs (esp_node_id, recorded_at DESC)
+  `);
   const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
   if (rows[0].count === 0) {
     const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || 'Admin123!';
