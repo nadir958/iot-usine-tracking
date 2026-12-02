@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AlertTriangle, Bell, Building2, Clock, FileText, Mail, MessageSquare, ShieldCheck, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Bell, Building2, Clock, FileText, Mail, MessageSquare, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
 import { apiFetch } from '../api';
 import { ROLE_LABELS } from '../roleConfig';
 import Pagination, { usePagination } from './Pagination';
@@ -10,7 +10,11 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
   const [matricule, setMatricule] = useState('');
   const [nomComplet, setNomComplet] = useState('');
   const [poste, setPoste] = useState('');
+  const [postes, setPostes] = useState([]);
+  const [newPosteNom, setNewPosteNom] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoInputRef = useRef(null);
   const [mac, setMac] = useState('');
   const [badgeOuvrierId, setBadgeOuvrierId] = useState('');
   const [espCode, setEspCode] = useState('');
@@ -63,6 +67,11 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
   }, [branding.companyName, branding.brandBadge]);
 
   useEffect(() => {
+    apiFetch('/postes')
+      .then((list) => {
+        if (Array.isArray(list)) setPostes(list);
+      })
+      .catch(() => {});
     apiFetch('/settings/alert-rules')
       .then((cfg) => {
         if (cfg && typeof cfg === 'object') setAlertRules((prev) => ({ ...prev, ...cfg }));
@@ -83,6 +92,45 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
       onRefresh();
     } catch (err) {
       setMessage(`Erreur : ${err.message}`);
+    }
+  }
+
+  async function handlePhotoUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPhoto(true);
+    setMessage('');
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Lecture du fichier impossible'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Image invalide'));
+          img.onload = () => {
+            const maxDim = 400;
+            const scale = Math.max(img.width, img.height) > maxDim ? maxDim / Math.max(img.width, img.height) : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+      const res = await apiFetch('/upload/photo', {
+        method: 'POST',
+        body: JSON.stringify({ image: dataUrl }),
+      });
+      setPhotoUrl(res.url || '');
+      setMessage('Photo uploadée sur le serveur.');
+    } catch (err) {
+      setMessage(`Erreur upload photo : ${err.message}`);
+    } finally {
+      setUploadingPhoto(false);
+      e.target.value = '';
     }
   }
 
@@ -139,10 +187,87 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
           >
             <input className="input" placeholder="Matricule (ex: OUV-003)" value={matricule} onChange={(e) => setMatricule(e.target.value)} required />
             <input className="input" placeholder="Nom complet" value={nomComplet} onChange={(e) => setNomComplet(e.target.value)} required />
-            <input className="input" placeholder="Poste (optionnel)" value={poste} onChange={(e) => setPoste(e.target.value)} />
-            <input className="input" placeholder="URL Photo (optionnel)" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} />
+            <select className="select" value={poste} onChange={(e) => setPoste(e.target.value)}>
+              <option value="">Poste (optionnel)</option>
+              {postes.map((p) => (
+                <option key={p.id} value={p.nom}>{p.nom}</option>
+              ))}
+            </select>
+            <input ref={photoInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePhotoUpload} />
+            <div className="inline-flex items-center gap-2">
+              <button
+                type="button"
+                className="btn btn-outline inline-flex items-center gap-1.5 text-xs"
+                disabled={uploadingPhoto}
+                onClick={() => photoInputRef.current?.click()}
+              >
+                <Upload size={14} /> {uploadingPhoto ? 'Upload...' : photoUrl ? 'Changer photo' : 'Uploader photo'}
+              </button>
+              {photoUrl && (
+                <div className="inline-flex items-center gap-1">
+                  <img src={photoUrl} alt="Aperçu" className="w-8 h-8 rounded-full object-cover border border-border" />
+                  <button
+                    type="button"
+                    className="btn btn-outline p-1 text-danger"
+                    onClick={() => setPhotoUrl('')}
+                    title="Retirer la photo"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              )}
+            </div>
             <button className="btn" type="submit">Ajouter</button>
           </form>
+        </div>
+
+        <div className="card">
+          <h4>Ajouter un Poste</h4>
+          <form
+            className="form-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAction(async () => {
+                const created = await apiFetch('/postes', {
+                  method: 'POST',
+                  body: JSON.stringify({ nom: newPosteNom }),
+                });
+                setPostes((prev) => [...prev, created].sort((a, b) => a.nom.localeCompare(b.nom)));
+                setNewPosteNom('');
+              });
+            }}
+          >
+            <input
+              className="input"
+              placeholder="Nom du poste (ex: Cariste)"
+              value={newPosteNom}
+              onChange={(e) => setNewPosteNom(e.target.value)}
+              required
+            />
+            <button className="btn" type="submit">Ajouter</button>
+          </form>
+          {postes.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {postes.map((p) => (
+                <span key={p.id} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-alt border border-border text-xs">
+                  <span>{p.nom}</span>
+                  <button
+                    type="button"
+                    className="text-danger hover:opacity-75 cursor-pointer"
+                    onClick={() =>
+                      handleAction(async () => {
+                        await apiFetch(`/postes/${p.id}`, { method: 'DELETE' });
+                        setPostes((prev) => prev.filter((item) => item.id !== p.id));
+                      })
+                    }
+                    title="Supprimer ce poste"
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="card">

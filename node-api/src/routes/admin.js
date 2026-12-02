@@ -1,4 +1,6 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcryptjs');
 const { pool } = require('../db');
 const { authenticateToken, requireRole } = require('../middleware/auth');
@@ -59,6 +61,62 @@ router.patch('/zones/:id', requireRole('admin', 'ingenieur', 'directeur_techniqu
     return res.json(rows[0]);
   } catch (err) {
     return res.status(400).json({ error: err.message });
+  }
+});
+
+// --- POSTES ---
+router.get('/postes', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT * FROM postes ORDER BY nom ASC');
+    return res.json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/postes', requireRole('admin', 'ingenieur'), async (req, res) => {
+  const nom = String(req.body?.nom || '').trim();
+  if (!nom) return res.status(400).json({ error: 'nom du poste requis' });
+  try {
+    const { rows } = await pool.query(
+      'INSERT INTO postes (nom) VALUES ($1) RETURNING *',
+      [nom]
+    );
+    return res.status(201).json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/postes/:id', requireRole('admin'), async (req, res) => {
+  try {
+    await pool.query('DELETE FROM postes WHERE id = $1', [Number(req.params.id)]);
+    return res.json({ deleted: true });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+// --- UPLOAD PHOTO OUVRIER ---
+router.post('/upload/photo', requireRole('admin'), async (req, res) => {
+  const image = typeof req.body?.image === 'string' ? req.body.image : '';
+  const match = image.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) {
+    return res.status(400).json({ error: 'Format image invalide (PNG, JPG ou WebP requis)' });
+  }
+  const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+  const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.length > 5 * 1024 * 1024) {
+    return res.status(400).json({ error: 'Image trop volumineuse (max 5 Mo)' });
+  }
+  try {
+    const uploadsDir = path.join(__dirname, '..', '..', 'uploads');
+    fs.mkdirSync(uploadsDir, { recursive: true });
+    const filename = `worker_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    fs.writeFileSync(path.join(uploadsDir, filename), buffer);
+    return res.status(201).json({ url: `/api/uploads/${filename}` });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
   }
 });
 

@@ -65,6 +65,25 @@ async function ensureDefaultAdmin() {
     CREATE INDEX IF NOT EXISTS idx_esp_uptime_node_date
     ON esp_uptime_logs (esp_node_id, recorded_at DESC)
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS postes (
+      id SERIAL PRIMARY KEY,
+      nom VARCHAR(100) NOT NULL UNIQUE
+    )
+  `);
+  const postesCount = await pool.query('SELECT COUNT(*)::int AS count FROM postes');
+  if (postesCount.rows[0].count === 0) {
+    await pool.query(`
+      INSERT INTO postes (nom) VALUES
+        ('Opérateur Assemblage'),
+        ('Magasinier'),
+        ('Technicien Maintenance'),
+        ('Contrôleur Qualité'),
+        ('Soudeur'),
+        ('Chef d''équipe')
+      ON CONFLICT (nom) DO NOTHING
+    `);
+  }
   const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
   if (rows[0].count === 0) {
     const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || 'Admin123!';

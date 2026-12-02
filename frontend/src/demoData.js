@@ -202,6 +202,32 @@ export async function handleDemoRequest(path, options = {}) {
     }
     return [...state.ouvriers];
   }
+  if (cleanPath === '/postes') {
+    if (!state.postes) {
+      state.postes = [
+        { id: 1, nom: 'Opérateur Assemblage' },
+        { id: 2, nom: 'Magasinier' },
+        { id: 3, nom: 'Technicien Maintenance' },
+        { id: 4, nom: 'Contrôleur Qualité' },
+        { id: 5, nom: 'Soudeur' },
+        { id: 6, nom: "Chef d'équipe" },
+      ];
+    }
+    if (method === 'POST') {
+      const p = { id: Date.now(), nom: String(body.nom || '').trim() };
+      state.postes.push(p);
+      return p;
+    }
+    return [...state.postes];
+  }
+  if (cleanPath.startsWith('/postes/') && method === 'DELETE') {
+    const id = Number(cleanPath.split('/')[2]);
+    state.postes = (state.postes || []).filter((p) => p.id !== id);
+    return { deleted: true };
+  }
+  if (cleanPath === '/upload/photo' && method === 'POST') {
+    return { url: body.image || '' };
+  }
   if (cleanPath === '/badges') {
     if (method === 'POST') {
       const worker = state.ouvriers.find((o) => String(o.id) === String(body.ouvrier_id));
