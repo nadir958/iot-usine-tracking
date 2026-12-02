@@ -312,7 +312,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', shrink: 0 }}>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '0.7rem', fontWeight: 600, color: w.non_habilite ? 'var(--danger)' : isPresent ? 'var(--success)' : 'var(--danger)' }}>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 600, whiteSpace: 'nowrap', color: w.non_habilite ? 'var(--danger)' : isPresent ? 'var(--success)' : 'var(--danger)' }}>
                         {w.non_habilite ? '⚠ Non habilité' : isPresent ? '● En ligne' : '○ Absent'}
                       </div>
                       <div style={{ color: w.niveau_batterie != null && w.niveau_batterie < 20 ? 'var(--danger)' : 'var(--muted)', fontSize: '0.68rem', fontWeight: w.niveau_batterie != null && w.niveau_batterie < 20 ? 700 : 400 }}>

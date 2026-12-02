@@ -408,6 +408,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               className="input"
               placeholder="Nom entreprise / usine (optionnel)"
               maxLength={40}
+              style={{ minWidth: '225px' }}
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
             />
