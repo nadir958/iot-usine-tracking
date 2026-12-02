@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
-import { Check, Edit3, Flame, Image as ImageIcon, Maximize2, Minus, Plus, Trash2, Users } from 'lucide-react';
+import { Check, Edit3, Expand, Flame, Image as ImageIcon, Maximize2, Minus, Plus, Radio, Shrink, Trash2, Users } from 'lucide-react';
 import { apiFetch } from '../api';
 import WorkerAvatar from './WorkerAvatar';
 
@@ -56,6 +56,8 @@ export default function FactoryMap({
 }) {
   const [editMode, setEditMode] = useState(false);
   const [heatmapMode, setHeatmapMode] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [showBleHalo, setShowBleHalo] = useState(true);
   const [saving, setSaving] = useState(false);
   const [zoneRects, setZoneRects] = useState(() => getInitialRects(zones));
   const [bgImage, setBgImage] = useState(floorplanImage);
@@ -75,14 +77,29 @@ export default function FactoryMap({
     }
   }, [zones, editMode]);
 
+  const fitToViewport = useCallback(() => {
+    if (!transformRef.current || !viewportRef.current) return;
+    const vw = viewportRef.current.clientWidth || 760;
+    const vh = viewportRef.current.clientHeight || 460;
+    const scale = Math.min(1.15, Math.max(0.35, Math.min((vw - 24) / MAP_W, (vh - 24) / MAP_H)));
+    transformRef.current.centerView?.(scale, 150);
+  }, []);
+
   useEffect(() => {
-    if (zones.length > 0 && transformRef.current) {
-      const timer = setTimeout(() => {
-        transformRef.current?.centerView?.(initialScale, 0);
-      }, 60);
+    if (zones.length > 0) {
+      const timer = setTimeout(fitToViewport, 80);
       return () => clearTimeout(timer);
     }
-  }, [zones.length]);
+  }, [zones.length, expanded, fitToViewport]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setExpanded(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [expanded]);
 
   function handlePointerDown(e, zr, mode) {
     if (!editMode) return;
@@ -231,36 +248,47 @@ export default function FactoryMap({
   const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
 
   return (
-    <div>
+    <div className={expanded ? 'fixed inset-0 z-[9990] bg-surface p-4 md:p-6 flex flex-col gap-2 overflow-y-auto' : ''}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           {!editMode && (
-            <div style={{ display: 'inline-flex', background: 'var(--surface-alt)', border: '1px solid var(--border)', borderRadius: '0.6rem', padding: '0.15rem', gap: '0.2rem' }}>
+            <>
+              <div style={{ display: 'inline-flex', background: 'var(--surface-alt)', border: '1px solid var(--border)', borderRadius: '0.6rem', padding: '0.15rem', gap: '0.2rem' }}>
+                <button
+                  type="button"
+                  className={`btn ${!heatmapMode ? '' : 'btn-outline'}`}
+                  onClick={() => setHeatmapMode(false)}
+                  style={{ border: 'none', padding: '0.28rem 0.6rem', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                >
+                  <Users size={13} /> Ouvriers
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${heatmapMode ? '' : 'btn-outline'}`}
+                  onClick={() => setHeatmapMode(true)}
+                  style={{
+                    border: 'none',
+                    padding: '0.28rem 0.6rem',
+                    fontSize: '0.75rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    background: heatmapMode ? '#d97706' : 'transparent',
+                  }}
+                >
+                  <Flame size={13} /> Heatmap
+                </button>
+              </div>
               <button
                 type="button"
-                className={`btn ${!heatmapMode ? '' : 'btn-outline'}`}
-                onClick={() => setHeatmapMode(false)}
-                style={{ border: 'none', padding: '0.28rem 0.6rem', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                className={`btn ${showBleHalo ? '' : 'btn-outline'}`}
+                onClick={() => setShowBleHalo((v) => !v)}
+                style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                title="Afficher / masquer le rayon de couverture BLE des boîtiers ESP32"
               >
-                <Users size={13} /> Ouvriers
+                <Radio size={13} /> Couverture BLE
               </button>
-              <button
-                type="button"
-                className={`btn ${heatmapMode ? '' : 'btn-outline'}`}
-                onClick={() => setHeatmapMode(true)}
-                style={{
-                  border: 'none',
-                  padding: '0.28rem 0.6rem',
-                  fontSize: '0.75rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.3rem',
-                  background: heatmapMode ? '#d97706' : 'transparent',
-                }}
-              >
-                <Flame size={13} /> Heatmap
-              </button>
-            </div>
+            </>
           )}
           {isAdmin && (
             !editMode ? (
@@ -315,11 +343,21 @@ export default function FactoryMap({
               Glisse une salle pour la déplacer • Tire le coin ↘ pour redimensionner
             </span>
           )}
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => setExpanded((v) => !v)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
+            title={expanded ? 'Réduire la carte (Échap)' : 'Agrandir la carte à toute la page'}
+          >
+            {expanded ? <Shrink size={14} /> : <Expand size={14} />}
+            <span>{expanded ? 'Réduire' : 'Agrandir'}</span>
+          </button>
         </div>
 
       <div
         ref={viewportRef}
-        className="map-viewport"
+        className={`map-viewport ${expanded ? 'flex-1 min-h-[72vh]' : ''}`}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
@@ -334,12 +372,15 @@ export default function FactoryMap({
           wheel={{ step: 0.12 }}
           onTransformed={(_, state) => { scaleRef.current = state.scale; }}
         >
-          {({ zoomIn, zoomOut, resetTransform }) => (
+          {({ zoomIn, zoomOut }) => (
             <>
               <div className="map-controls">
                 <button className="map-ctrl-btn" onClick={() => zoomIn()} title="Zoom +"><Plus size={15} /></button>
                 <button className="map-ctrl-btn" onClick={() => zoomOut()} title="Zoom -"><Minus size={15} /></button>
-                <button className="map-ctrl-btn" onClick={() => resetTransform()} title="Réinitialiser la vue"><Maximize2 size={14} /></button>
+                <button className="map-ctrl-btn" onClick={fitToViewport} title="Ajuster à l'écran"><Maximize2 size={14} /></button>
+                <button className="map-ctrl-btn" onClick={() => setExpanded((v) => !v)} title={expanded ? 'Réduire' : 'Agrandir à la page'}>
+                  {expanded ? <Shrink size={14} /> : <Expand size={14} />}
+                </button>
               </div>
 
               <TransformComponent wrapperStyle={{ width: '100%', height: '100%' }}>
@@ -349,10 +390,23 @@ export default function FactoryMap({
                       <pattern id="bp-grid" width="24" height="24" patternUnits="userSpaceOnUse">
                         <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--map-grid)" strokeWidth="0.8" />
                       </pattern>
+                      <pattern id="hazard-stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <line x1="0" y1="0" x2="0" y2="12" stroke="rgba(245, 158, 11, 0.14)" strokeWidth="4" />
+                      </pattern>
                     </defs>
 
                     <rect width={MAP_W} height={MAP_H} fill="var(--map-bg)" />
                     <rect width={MAP_W} height={MAP_H} fill="url(#bp-grid)" />
+
+                    {/* Repères architecturaux discrets (allée centrale & quais) si aucune image importée */}
+                    {!bgImage && (
+                      <g opacity="0.45" style={{ pointerEvents: 'none' }}>
+                        <line x1="28" y1={MAP_H - 32} x2={MAP_W - 28} y2={MAP_H - 32} stroke="var(--map-wall)" strokeWidth="1.5" strokeDasharray="8 6" />
+                        <text x={MAP_W / 2} y={MAP_H - 20} fontSize="10" fontWeight="600" textAnchor="middle" fill="var(--muted)">
+                          ALLÉE PRINCIPALE DE CIRCULATION &amp; ÉVACUATION
+                        </text>
+                      </g>
+                    )}
 
                     {/* Image plan d'architecte en arrière-plan (si importée) */}
                     {bgImage && (
@@ -415,6 +469,17 @@ export default function FactoryMap({
                             style={{ cursor: editMode ? 'move' : 'default' }}
                             onPointerDown={(e) => handlePointerDown(e, zr, 'move')}
                           />
+                          {!heatmapMode && zType !== 'normale' && (
+                            <rect
+                              x={zr.rx}
+                              y={zr.ry}
+                              width={zr.rw}
+                              height={zr.rh}
+                              rx="12"
+                              fill="url(#hazard-stripes)"
+                              style={{ pointerEvents: 'none' }}
+                            />
+                          )}
                           <rect
                             x={zr.rx}
                             y={zr.ry}
@@ -427,10 +492,29 @@ export default function FactoryMap({
                           <text x={zr.rx + 14} y={zr.ry + 23} fontSize="13" fontWeight="700" fill="var(--text)" style={{ pointerEvents: 'none' }}>
                             {zr.nom} ({count}){zType === 'danger' ? ' ⚠ DANGER' : zType === 'restreinte' ? ' 🔒' : ''}
                           </text>
+                          {showBleHalo && !editMode && zoneNodes.length > 0 && (
+                            <circle
+                              cx={zr.rx + zr.rw - 18}
+                              cy={zr.ry + 18}
+                              r="46"
+                              fill={hasOnline ? 'rgba(5, 150, 105, 0.07)' : 'rgba(220, 38, 38, 0.08)'}
+                              stroke={hasOnline ? 'rgba(5, 150, 105, 0.35)' : 'rgba(220, 38, 38, 0.4)'}
+                              strokeWidth="1"
+                              strokeDasharray="4 4"
+                              style={{ pointerEvents: 'none' }}
+                            />
+                          )}
                           <circle cx={zr.rx + zr.rw - 18} cy={zr.ry + 18} r="5" fill={hasOnline ? '#059669' : '#dc2626'} />
                           <text x={zr.rx + zr.rw - 28} y={zr.ry + 22} fontSize="11" fontWeight="600" textAnchor="end" fill={hasOnline ? '#059669' : '#dc2626'} style={{ pointerEvents: 'none' }}>
                             {zoneNodes.map((n) => n.esp_code).join(', ') || 'Aucun ESP32'}
                           </text>
+
+                          {/* Repère visuel si zone vide */}
+                          {!heatmapMode && !editMode && count === 0 && (
+                            <text x={zr.rx + zr.rw / 2} y={zr.ry + zr.rh / 2 + 10} fontSize="12" fontWeight="500" textAnchor="middle" fill="var(--muted)" opacity="0.7" style={{ pointerEvents: 'none' }}>
+                              Zone libre — Aucun ouvrier détecté
+                            </text>
+                          )}
 
                           {/* Mode Heatmap : densité centrée */}
                           {heatmapMode && !editMode && (
@@ -479,6 +563,25 @@ export default function FactoryMap({
                             onClick={() => onSelectWorker(worker)}
                           >
                             <WorkerAvatar photoUrl={worker.photo_url} name={worker.nom_complet} isPresent={true} size={42} />
+                            {worker.niveau_batterie != null && worker.niveau_batterie < 20 && (
+                              <span
+                                style={{
+                                  position: 'absolute',
+                                  top: -4,
+                                  right: -4,
+                                  background: '#d97706',
+                                  color: '#fff',
+                                  fontSize: '0.6rem',
+                                  fontWeight: 700,
+                                  padding: '1px 4px',
+                                  borderRadius: '999px',
+                                  boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                                }}
+                                title={`Batterie faible : ${worker.niveau_batterie}%`}
+                              >
+                                {worker.niveau_batterie}%
+                              </span>
+                            )}
                             <div
                               className="map-marker-label"
                               style={worker.non_habilite ? { borderColor: '#ef4444', background: '#fef2f2', color: '#991b1b' } : undefined}
@@ -525,6 +628,15 @@ export default function FactoryMap({
             </>
           )}
         </TransformWrapper>
+      </div>
+
+      {/* Légende compacte */}
+      <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted mt-2 px-1">
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm border border-slate-400 bg-white inline-block" /> Zone normale</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm border border-amber-500 bg-amber-100 inline-block" /> Zone restreinte</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm border border-red-500 bg-red-100 inline-block" /> Zone danger</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" /> ESP32 en ligne</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-red-600 inline-block" /> Coupure / Non habilité</span>
       </div>
 
       {absentWorkers.length > 0 && (
