@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, BarChart3, Clock, Download, FileSpreadsheet, FileText, MapPin, Radio, Users } from 'lucide-react';
 import { apiFetch } from '../api';
 import { exportToCsv, exportToExcel, exportToPdf } from '../utils/exportData';
+import Pagination, { usePagination } from './Pagination';
 
 const DONUT_COLORS = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
 
@@ -131,6 +132,9 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
     const dataRows = attendanceRows.map((a) => [a.matricule, a.nom, a.poste, a.firstLabel, a.lastLabel, a.duration, a.statut]);
     return { headers, dataRows };
   }
+
+  const attendancePage = usePagination(attendanceRows, 10);
+  const auditPage = usePagination(todayRows, 10);
 
   return (
     <div className="flex flex-col gap-5">
@@ -294,7 +298,7 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
                   <tr><th>Ouvrier</th><th>1ère détection</th><th>Dernière</th><th>Durée</th><th>Statut</th></tr>
                 </thead>
                 <tbody>
-                  {attendanceRows.map((a) => (
+                  {attendancePage.pagedItems.map((a) => (
                     <tr key={a.id}>
                       <td><strong>{a.nom}</strong> <span style={{ color: 'var(--muted)', fontSize: '0.75rem' }}>({a.matricule})</span></td>
                       <td>{a.firstLabel}</td>
@@ -307,6 +311,12 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={attendancePage.page}
+                totalPages={attendancePage.totalPages}
+                totalItems={attendancePage.totalItems}
+                onPageChange={attendancePage.setPage}
+              />
             </div>
           )}
         </div>
@@ -316,27 +326,35 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
           {todayRows.length === 0 ? (
             <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucune activité enregistrée pour cette date.</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', maxHeight: '300px', overflowY: 'auto' }}>
-              {todayRows.slice(0, 15).map((r) => (
-                <div
-                  key={r.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '0.5rem 0.7rem',
-                    borderRadius: '0.6rem',
-                    background: 'var(--surface-alt)',
-                    fontSize: '0.8rem',
-                  }}
-                >
-                  <span>
-                    <strong>{r.nom_complet}</strong> → {r.zone_nom || 'Hors zone'}
-                  </span>
-                  <span style={{ color: 'var(--muted)', fontSize: '0.74rem' }}>{formatHm(r.recorded_at)}</span>
-                </div>
-              ))}
-            </div>
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', maxHeight: '320px', overflowY: 'auto' }}>
+                {auditPage.pagedItems.map((r) => (
+                  <div
+                    key={r.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '0.5rem 0.7rem',
+                      borderRadius: '0.6rem',
+                      background: 'var(--surface-alt)',
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    <span>
+                      <strong>{r.nom_complet}</strong> → {r.zone_nom || 'Hors zone'}
+                    </span>
+                    <span style={{ color: 'var(--muted)', fontSize: '0.74rem' }}>{formatHm(r.recorded_at)}</span>
+                  </div>
+                ))}
+              </div>
+              <Pagination
+                page={auditPage.page}
+                totalPages={auditPage.totalPages}
+                totalItems={auditPage.totalItems}
+                onPageChange={auditPage.setPage}
+              />
+            </>
           )}
         </div>
       </div>

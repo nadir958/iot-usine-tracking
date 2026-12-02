@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { apiFetch } from '../api';
 import { exportToCsv, exportToExcel, exportToPdf } from '../utils/exportData';
+import Pagination, { usePagination } from './Pagination';
 
 export default function HistoryView({ ouvriers, zones }) {
   const [rows, setRows] = useState([]);
@@ -10,11 +11,12 @@ export default function HistoryView({ ouvriers, zones }) {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [loading, setLoading] = useState(false);
+  const histPage = usePagination(rows, 15);
 
   async function loadHistory() {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ limit: '200' });
+      const params = new URLSearchParams({ limit: '500' });
       if (ouvrierId) params.set('ouvrier_id', ouvrierId);
       if (zoneId) params.set('zone_id', zoneId);
       if (dateFrom) params.set('from', `${dateFrom}T00:00:00Z`);
@@ -120,7 +122,7 @@ export default function HistoryView({ ouvriers, zones }) {
                   </td>
                 </tr>
               ) : (
-                rows.map((r) => (
+                histPage.pagedItems.map((r) => (
                   <tr key={r.id}>
                     <td>{new Date(r.recorded_at).toLocaleString('fr-FR')}</td>
                     <td>{r.nom_complet} ({r.matricule})</td>
@@ -136,6 +138,12 @@ export default function HistoryView({ ouvriers, zones }) {
               )}
             </tbody>
           </table>
+          <Pagination
+            page={histPage.page}
+            totalPages={histPage.totalPages}
+            totalItems={histPage.totalItems}
+            onPageChange={histPage.setPage}
+          />
         </div>
       )}
     </div>

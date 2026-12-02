@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bell, Building2, Clock, ShieldCheck, Trash2 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { ROLE_LABELS } from '../roleConfig';
+import Pagination, { usePagination } from './Pagination';
 
 export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, roleCfg = { canManageUsers: true }, notificationsEnabled = true, schedulerInterval = 300, branding = { companyName: '', brandBadge: 'IoT' }, habilitations = [], onRefresh }) {
   const [zoneName, setZoneName] = useState('');
@@ -22,6 +23,11 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
   const [companyName, setCompanyName] = useState(branding.companyName || '');
   const [brandBadge, setBrandBadge] = useState(branding.brandBadge || 'IoT');
   const [message, setMessage] = useState('');
+  const notifPage = usePagination(ouvriers, 8);
+  const habPage = usePagination(ouvriers, 8);
+  const usersPage = usePagination(users, 8);
+  const nodesPage = usePagination(nodes, 8);
+  const badgesPage = usePagination(badges, 8);
 
   useEffect(() => {
     setIntervalSeconds(schedulerInterval);
@@ -197,7 +203,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               <tr><th>Matricule</th><th>Ouvrier</th><th>Poste</th><th>Notifier changement de salle</th></tr>
             </thead>
             <tbody>
-              {ouvriers.map((o) => {
+              {notifPage.pagedItems.map((o) => {
                 const isOn = o.notify_on_move !== false;
                 return (
                   <tr key={o.id}>
@@ -232,6 +238,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               })}
             </tbody>
           </table>
+          <Pagination page={notifPage.page} totalPages={notifPage.totalPages} totalItems={notifPage.totalItems} onPageChange={notifPage.setPage} />
         </div>
       </div>
 
@@ -268,7 +275,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
                 </tr>
               </thead>
               <tbody>
-                {ouvriers.map((o) => {
+                {habPage.pagedItems.map((o) => {
                   const workerZoneIds = habilitations.filter((h) => h.ouvrier_id === o.id).map((h) => h.zone_id);
                   const restrictedZones = zones.filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger');
                   return (
@@ -301,6 +308,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
                 })}
               </tbody>
             </table>
+            <Pagination page={habPage.page} totalPages={habPage.totalPages} totalItems={habPage.totalItems} onPageChange={habPage.setPage} />
           </div>
         )}
       </div>
@@ -471,7 +479,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               <tr><th>Utilisateur</th><th>Rôle</th><th>Atelier assigné</th><th>Créé le</th><th>Action</th></tr>
             </thead>
             <tbody>
-              {users.map((u) => (
+              {usersPage.pagedItems.map((u) => (
                 <tr key={u.id}>
                   <td><strong>{u.username}</strong></td>
                   <td><span className="badge badge-primary">{ROLE_LABELS[u.role] || u.role}</span></td>
@@ -493,6 +501,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               ))}
             </tbody>
           </table>
+          <Pagination page={usersPage.page} totalPages={usersPage.totalPages} totalItems={usersPage.totalItems} onPageChange={usersPage.setPage} />
         </div>
       </div>
       )}
@@ -507,7 +516,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
                 <tr><th>Code</th><th>Zone</th><th>Statut</th><th></th></tr>
               </thead>
               <tbody>
-                {nodes.map((n) => (
+                {nodesPage.pagedItems.map((n) => (
                   <tr key={n.id}>
                     <td>{n.esp_code}</td>
                     <td>{n.zone_nom}</td>
@@ -529,6 +538,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
                 ))}
               </tbody>
             </table>
+            <Pagination page={nodesPage.page} totalPages={nodesPage.totalPages} totalItems={nodesPage.totalItems} onPageChange={nodesPage.setPage} />
           </div>
         </div>
 
@@ -540,7 +550,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               <tr><th>MAC</th><th>Ouvrier</th><th>Batterie</th><th></th></tr>
             </thead>
             <tbody>
-              {badges.map((b) => (
+              {badgesPage.pagedItems.map((b) => (
                 <tr key={b.id}>
                   <td><code>{b.mac_address}</code></td>
                   <td>{b.nom_complet || 'Non assigné'}</td>
@@ -558,6 +568,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               ))}
             </tbody>
             </table>
+            <Pagination page={badgesPage.page} totalPages={badgesPage.totalPages} totalItems={badgesPage.totalItems} onPageChange={badgesPage.setPage} />
           </div>
         </div>
       </div>

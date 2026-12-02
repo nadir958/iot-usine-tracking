@@ -3,6 +3,7 @@ import { ArrowRight, Clock, Crosshair, History, Pause, Play, Radio, Search, X } 
 import { apiFetch, IS_DEMO } from '../api';
 import WorkerAvatar from './WorkerAvatar';
 import FactoryMap from './FactoryMap';
+import Pagination, { usePagination } from './Pagination';
 
 function formatTimeAgo(isoDate, nowMs) {
   if (!isoDate) return 'Jamais détecté';
@@ -129,6 +130,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
   const unauthorizedWorkers = liveWorkers.filter((w) => w.statut === 'present' && w.non_habilite);
   const barColors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6'];
   const displayedWorkers = replayMode && replayFrames[replayIndex] ? replayFrames[replayIndex].workers : liveWorkers;
+  const livePage = usePagination(filteredWorkers, 8);
 
   return (
     <div className="command-layout">
@@ -293,7 +295,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
           </div>
 
           <div className="live-worker-scroll">
-            {filteredWorkers.map((w) => {
+            {livePage.pagedItems.map((w) => {
               const isPresent = w.statut === 'present';
               const lastSeen = w.derniere_detection || w.recorded_at;
               return (
@@ -333,6 +335,12 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
               );
             })}
           </div>
+          <Pagination
+            page={livePage.page}
+            totalPages={livePage.totalPages}
+            totalItems={livePage.totalItems}
+            onPageChange={livePage.setPage}
+          />
         </div>
       </div>
 

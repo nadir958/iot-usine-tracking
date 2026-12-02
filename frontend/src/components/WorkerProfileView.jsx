@@ -3,12 +3,14 @@ import { ArrowLeft, Battery, Clock, Download, FileSpreadsheet, FileText, MapPin,
 import { apiFetch } from '../api';
 import { exportToCsv, exportToExcel, exportToPdf } from '../utils/exportData';
 import WorkerAvatar from './WorkerAvatar';
+import Pagination, { usePagination } from './Pagination';
 
 export default function WorkerProfileView({ worker, onBack }) {
   const [rows, setRows] = useState([]);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [loading, setLoading] = useState(false);
+  const profilePage = usePagination(rows, 12);
 
   async function loadWorkerHistory() {
     setLoading(true);
@@ -211,7 +213,7 @@ export default function WorkerProfileView({ worker, onBack }) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {profilePage.pagedItems.map((r) => (
                   <tr key={r.id}>
                     <td>{new Date(r.recorded_at).toLocaleString('fr-FR')}</td>
                     <td><strong>{r.zone_nom || 'Hors zone'}</strong></td>
@@ -225,6 +227,12 @@ export default function WorkerProfileView({ worker, onBack }) {
                 ))}
               </tbody>
             </table>
+            <Pagination
+              page={profilePage.page}
+              totalPages={profilePage.totalPages}
+              totalItems={profilePage.totalItems}
+              onPageChange={profilePage.setPage}
+            />
           </div>
         )}
       </div>
