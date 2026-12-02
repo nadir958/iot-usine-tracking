@@ -155,4 +155,145 @@ router.get('/stats', async (req, res) => {
   }
 });
 
+// Tendances multi-périodes (vs hier / J-7 / moy. 7j) et comparaison par Shifts (Matin / Après-midi / Nuit)
+router.get('/analytics/trends', async (req, res) => {
+  try {
+    const rawDate = typeof req.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
+      ? req.query.date
+      : new Date().toISOString().slice(0, 10);
+
+    const isChef = req.user.role === 'chef_equipe' && req.user.assigned_zone_id;
+    const params = [rawDate];
+    let zoneFilter = '';
+    if (isChef) {
+      params.push(Number(req.user.assigned_zone_id));
+      zoneFilter = `AND hp.zone_id = $${params.length}`;
+    }
+
+    const [totalRes, periodRes, shiftRes] = await Promise.all([
+      pool.query('SELECT COUNT(*)::int AS total_ouvriers FROM ouvriers WHERE actif = TRUE'),
+      pool.query(
+        `
+        WITH ref AS (SELECT $1::date AS d),
+        scoped AS (
+          SELECT hp.ouvrier_id, hp.recorded_at::date AS day
+          FROM historique_positions hp, ref
+          WHERE hp.statut = 'present'
+            ${zoneFilter}
+            AND hp.recorded_at::date BETWEEN (ref.d - INTERVAL '7 days')::date AND ref.d
+        ),
+        daily AS (
+          SELECT day, COUNT(DISTINCT ouvrier_id)::int AS workers, COUNT(*)::int AS events
+          FROM scoped
+          GROUP BY day
+        )
+        SELECT
+          COALESCE((SELECT workers FROM daily, ref WHERE day = ref.d), 0)::int AS today_workers,
+          COALESCE((SELECT events FROM daily, ref WHERE day = ref.d), 0)::int AS today_events,
+          COALESCE((SELECT workers FROM daily, ref WHERE day = (ref.d - INTERVAL '1 day')::date), 0)::int AS yesterday_workers,
+          COALESCE((SELECT events FROM daily, ref WHERE day = (ref.d - INTERVAL '1 day')::date), 0)::int AS yesterday_events,
+          COALESCE((SELECT workers FROM daily, ref WHERE day = (ref.d - INTERVAL '7 days')::date), 0)::int AS week_workers,
+          COALESCE((SELECT events FROM daily, ref WHERE day = (ref.d - INTERVAL '7 days')::date), 0)::int AS week_events,
+          COALESCE((SELECT ROUND(AVG(workers), 1) FROM daily, ref WHERE day BETWEEN (ref.d - INTERVAL '7 days')::date AND (ref.d - INTERVAL '1 day')::date), 0)::float AS avg_7d_workers
+        `,
+        params
+      ),
+      pool.query(
+        `
+        WITH ref AS (SELECT $1::date AS d),
+        events_2d AS (
+          SELECT
+            hp.ouvrier_id,
+            hp.zone_id,
+            z.nom AS zone_nom,
+            hp.recorded_at,
+            CASE
+              WHEN EXTRACT(HOUR FROM hp.recorded_at) >= 6 AND EXTRACT(HOUR FROM hp.recorded_at) < 14 THEN 'matin'
+              WHEN EXTRACT(HOUR FROM hp.recorded_at) >= 14 AND EXTRACT(HOUR FROM hp.recorded_at) < 22 THEN 'apres_midi'
+              ELSE 'nuit'
+            END AS shift_key,
+            CASE
+              WHEN hp.recorded_at::date = ref.d THEN 'today'
+              ELSE 'yesterday'
+            END AS period_key
+          FROM historique_positions hp
+          LEFT JOIN zones z ON z.id = hp.zone_id,
+          ref
+          WHERE hp.statut = 'present'
+            ${zoneFilter}
+            AND hp.recorded_at::date IN (ref.d, (ref.d - INTERVAL '1 day')::date)
+        ),
+        top_zones AS (
+          SELECT DISTINCT ON (shift_key)
+            shift_key,
+            zone_nom,
+            COUNT(*)::int AS hits
+          FROM events_2d
+          WHERE period_key = 'today' AND zone_nom IS NOT NULL
+          GROUP BY shift_key, zone_nom
+          ORDER BY shift_key, hits DESC
+        )
+        SELECT
+          s.shift_key,
+          COUNT(DISTINCT e.ouvrier_id) FILTER (WHERE e.period_key = 'today')::int AS workers,
+          COUNT(DISTINCT e.ouvrier_id) FILTER (WHERE e.period_key = 'yesterday')::int AS yesterday_workers,
+          COUNT(*) FILTER (WHERE e.period_key = 'today')::int AS events,
+          COALESCE(MAX(tz.zone_nom), '—') AS top_zone
+        FROM (VALUES ('matin'), ('apres_midi'), ('nuit')) AS s(shift_key)
+        LEFT JOIN events_2d e ON e.shift_key = s.shift_key
+        LEFT JOIN top_zones tz ON tz.shift_key = s.shift_key
+        GROUP BY s.shift_key
+        `,
+        params
+      ),
+    ]);
+
+    const totalWorkers = Math.max(0, totalRes.rows[0]?.total_ouvriers || 0);
+    const p = periodRes.rows[0] || {};
+    const toRate = (w) => (totalWorkers > 0 ? Math.round((w / totalWorkers) * 100) : 0);
+
+    const today = { workers: p.today_workers || 0, events: p.today_events || 0, rate: toRate(p.today_workers || 0) };
+    const yesterday = { workers: p.yesterday_workers || 0, events: p.yesterday_events || 0, rate: toRate(p.yesterday_workers || 0) };
+    const lastWeek = { workers: p.week_workers || 0, events: p.week_events || 0, rate: toRate(p.week_workers || 0) };
+    const avg7d = { workers: Math.round((p.avg_7d_workers || 0) * 10) / 10, rate: toRate(p.avg_7d_workers || 0) };
+
+    const shiftMeta = {
+      matin: { label: 'Équipe Matin', hours: '06h – 14h' },
+      apres_midi: { label: 'Équipe Après-midi', hours: '14h – 22h' },
+      nuit: { label: 'Équipe Nuit', hours: '22h – 06h' },
+    };
+
+    const byKey = Object.fromEntries(shiftRes.rows.map((r) => [r.shift_key, r]));
+    const shifts = ['matin', 'apres_midi', 'nuit'].map((key) => {
+      const row = byKey[key] || { workers: 0, yesterday_workers: 0, events: 0, top_zone: '—' };
+      return {
+        key,
+        ...shiftMeta[key],
+        workers: row.workers,
+        yesterdayWorkers: row.yesterday_workers,
+        deltaWorkers: row.workers - row.yesterday_workers,
+        rate: toRate(row.workers),
+        events: row.events,
+        topZone: row.top_zone,
+      };
+    });
+
+    return res.json({
+      date: rawDate,
+      totalWorkers,
+      today,
+      yesterday,
+      lastWeek,
+      avg7d,
+      deltaVsYesterday: today.rate - yesterday.rate,
+      deltaVsLastWeek: today.rate - lastWeek.rate,
+      deltaWorkersYesterday: today.workers - yesterday.workers,
+      shifts,
+    });
+  } catch (err) {
+    console.error('[DASHBOARD] /analytics/trends error:', err);
+    return res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 module.exports = router;

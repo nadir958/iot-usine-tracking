@@ -92,6 +92,31 @@ export async function handleDemoRequest(path, options = {}) {
       total_zones: state.zones.length,
     };
   }
+  if (cleanPath === '/analytics/trends') {
+    const total = Math.max(1, state.ouvriers.length);
+    const presents = state.liveWorkers.filter((w) => w.statut === 'present').length;
+    const todayRate = Math.round((presents / total) * 100);
+    const yesterdayWorkers = Math.max(0, presents - 1);
+    const weekWorkers = Math.max(0, presents - 1);
+    const yesterdayRate = Math.round((yesterdayWorkers / total) * 100);
+    const weekRate = Math.round((weekWorkers / total) * 100);
+    return {
+      date: params.get('date') || new Date().toISOString().slice(0, 10),
+      totalWorkers: total,
+      today: { workers: presents, events: state.historique.length, rate: todayRate },
+      yesterday: { workers: yesterdayWorkers, events: 5, rate: yesterdayRate },
+      lastWeek: { workers: weekWorkers, events: 4, rate: weekRate },
+      avg7d: { workers: Math.max(1, presents - 0.5), rate: Math.round(((presents - 0.5) / total) * 100) },
+      deltaVsYesterday: todayRate - yesterdayRate,
+      deltaVsLastWeek: todayRate - weekRate,
+      deltaWorkersYesterday: presents - yesterdayWorkers,
+      shifts: [
+        { key: 'matin', label: 'Équipe Matin', hours: '06h – 14h', workers: presents, yesterdayWorkers, deltaWorkers: presents - yesterdayWorkers, rate: todayRate, events: 4, topZone: state.zones[0]?.nom || '—' },
+        { key: 'apres_midi', label: 'Équipe Après-midi', hours: '14h – 22h', workers: Math.max(0, presents - 1), yesterdayWorkers: Math.max(0, presents - 1), deltaWorkers: 0, rate: Math.round((Math.max(0, presents - 1) / total) * 100), events: 2, topZone: state.zones[1]?.nom || '—' },
+        { key: 'nuit', label: 'Équipe Nuit', hours: '22h – 06h', workers: 0, yesterdayWorkers: 1, deltaWorkers: -1, rate: 0, events: 0, topZone: '—' },
+      ],
+    };
+  }
   if (cleanPath === '/live') return [...state.liveWorkers];
   if (cleanPath === '/historique') {
     const oId = params.get('ouvrier_id');

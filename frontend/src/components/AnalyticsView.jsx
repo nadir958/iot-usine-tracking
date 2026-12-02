@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, BarChart3, Clock, Download, FileSpreadsheet, FileText, MapPin, Radio, Users } from 'lucide-react';
+import { Activity, BarChart3, Clock, Download, FileSpreadsheet, FileText, MapPin, Moon, Radio, Sun, Sunrise, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import { apiFetch } from '../api';
 import { exportToCsv, exportToExcel, exportToPdf } from '../utils/exportData';
 import Pagination, { usePagination } from './Pagination';
@@ -19,8 +19,31 @@ function formatDuration(firstIso, lastIso) {
   return `${h}h ${String(m).padStart(2, '0')}m`;
 }
 
+function TrendBadge({ value, unit = '%', label }) {
+  const num = Number(value || 0);
+  const isUp = num > 0;
+  const isDown = num < 0;
+  const colorClass = isUp ? 'text-success' : isDown ? 'text-danger' : 'text-muted';
+  const Icon = isUp ? TrendingUp : isDown ? TrendingDown : null;
+  const formatted = `${num > 0 ? '+' : ''}${num}${unit}`;
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${colorClass}`}>
+      {Icon && <Icon size={12} />}
+      <span>{formatted}</span>
+      {label && <span className="text-muted font-normal">{label}</span>}
+    </span>
+  );
+}
+
+const SHIFT_ICONS = {
+  matin: { Icon: Sunrise, color: '#f59e0b' },
+  apres_midi: { Icon: Sun, color: '#2563eb' },
+  nuit: { Icon: Moon, color: '#8b5cf6' },
+};
+
 export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, executiveOnly = false }) {
   const [todayRows, setTodayRows] = useState([]);
+  const [trends, setTrends] = useState(null);
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [loading, setLoading] = useState(false);
 
@@ -34,10 +57,19 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
           to: `${selectedDate}T23:59:59Z`,
           limit: '500',
         });
-        const data = await apiFetch(`/historique?${params.toString()}`);
-        if (!cancelled) setTodayRows(Array.isArray(data) ? data : []);
+        const [data, trendsData] = await Promise.all([
+          apiFetch(`/historique?${params.toString()}`),
+          apiFetch(`/analytics/trends?date=${selectedDate}`).catch(() => null),
+        ]);
+        if (!cancelled) {
+          setTodayRows(Array.isArray(data) ? data : []);
+          setTrends(trendsData);
+        }
       } catch {
-        if (!cancelled) setTodayRows([]);
+        if (!cancelled) {
+          setTodayRows([]);
+          setTrends(null);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -148,6 +180,12 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
           <div className="progress-track mt-0">
             <div className="progress-fill bg-success" style={{ width: `${presencePct}%` }} />
           </div>
+          {trends && (
+            <div className="flex items-center justify-between gap-2 mt-2">
+              <TrendBadge value={trends.deltaVsYesterday} unit="%" label="vs hier" />
+              <TrendBadge value={trends.deltaVsLastWeek} unit="%" label="vs J-7" />
+            </div>
+          )}
         </div>
 
         <div className="card p-4">
@@ -158,7 +196,10 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
           <div className="text-2xl font-bold text-primary my-1.5">
             {presentsCount} <span className="text-sm text-muted font-medium">/ {totalWorkers}</span>
           </div>
-          <div className="text-xs text-muted">{Math.max(0, totalWorkers - presentsCount)} absent(s)</div>
+          <div className="flex items-center justify-between gap-2 text-xs text-muted">
+            <span>{Math.max(0, totalWorkers - presentsCount)} absent(s)</span>
+            {trends && <TrendBadge value={trends.deltaWorkersYesterday} unit="" label="vs hier" />}
+          </div>
         </div>
 
         <div className="card p-4">
@@ -181,6 +222,70 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
           <div className="text-xs text-muted">{zones.length} zone(s) configurée(s)</div>
         </div>
       </div>
+
+      {trends && (
+        <div className="card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 className="text-[0.95rem] font-semibold flex items-center gap-1.5">
+                <TrendingUp size={16} color="#2563eb" /> Comparaison par Équipes (Shifts) & Tendances
+              </h3>
+              <p className="text-xs text-muted m-0 mt-0.5">
+                Occupation par poste sur le {selectedDate} et évolution par rapport à la veille et à la semaine précédente
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <div className="px-2.5 py-1 rounded-md bg-surface-alt">
+                <span className="text-muted">Aujourd&apos;hui : </span>
+                <strong>{trends.today.workers} ouv. ({trends.today.rate}%)</strong>
+              </div>
+              <div className="px-2.5 py-1 rounded-md bg-surface-alt">
+                <span className="text-muted">Hier : </span>
+                <strong>{trends.yesterday.workers} ouv. ({trends.yesterday.rate}%)</strong>
+              </div>
+              <div className="px-2.5 py-1 rounded-md bg-surface-alt">
+                <span className="text-muted">J-7 : </span>
+                <strong>{trends.lastWeek.workers} ouv. ({trends.lastWeek.rate}%)</strong>
+              </div>
+              <div className="px-2.5 py-1 rounded-md bg-surface-alt">
+                <span className="text-muted">Moy. 7j : </span>
+                <strong>{trends.avg7d.workers} ouv. ({trends.avg7d.rate}%)</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {(trends.shifts || []).map((sh) => {
+              const meta = SHIFT_ICONS[sh.key] || { Icon: Clock, color: '#2563eb' };
+              const ShiftIcon = meta.Icon;
+              return (
+                <div key={sh.key} className="p-3.5 rounded-lg border border-border bg-surface-alt flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                      <ShiftIcon size={15} color={meta.color} />
+                      {sh.label}
+                    </span>
+                    <span className="text-[11px] font-medium text-muted">{sh.hours}</span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div className="text-xl font-bold">
+                      {sh.workers} <span className="text-xs font-medium text-muted">ouvrier(s) ({sh.rate}%)</span>
+                    </div>
+                    <TrendBadge value={sh.deltaWorkers} unit="" label="vs hier" />
+                  </div>
+                  <div className="progress-track mt-0">
+                    <div className="progress-fill bg-primary" style={{ width: `${sh.rate}%` }} />
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-muted pt-0.5">
+                    <span>Zone phare : <strong className="text-text">{sh.topZone}</strong></span>
+                    <span>{sh.events} détection(s)</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="card lg:col-span-5">
