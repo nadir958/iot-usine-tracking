@@ -277,6 +277,32 @@ export async function handleDemoRequest(path, options = {}) {
     if (state.alertRules?.whatsappEnabled) channels.push('whatsapp');
     return { ok: true, channels };
   }
+  if (cleanPath === '/settings/scheduled-report') {
+    if (!state.scheduledReport) {
+      state.scheduledReport = {
+        enabled: false,
+        frequency: 'daily',
+        sendHour: 18,
+        recipients: 'dg@usine.ma',
+        includeShifts: true,
+        includeAlerts: true,
+        lastSentDate: '',
+      };
+    }
+    if (method === 'PATCH') {
+      state.scheduledReport = { ...state.scheduledReport, ...body };
+    }
+    return { ...state.scheduledReport };
+  }
+  if (cleanPath === '/settings/scheduled-report/send-now' && method === 'POST') {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (state.scheduledReport) state.scheduledReport.lastSentDate = todayStr;
+    return {
+      sent: Boolean(state.scheduledReport?.recipients),
+      recipients: state.scheduledReport?.recipients || '',
+      summary: { date: todayStr, totalWorkers: state.ouvriers.length, presents: state.liveWorkers.filter((w) => w.statut === 'present').length },
+    };
+  }
   if (cleanPath === '/alerts/active') {
     const rules = state.alertRules || { loneWorkerEnabled: true, maxCapacityEnabled: true, defaultMaxCapacity: 15 };
     const active = [];

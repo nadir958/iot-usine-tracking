@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const { pool } = require('../db');
 const { authenticateToken, requireRole } = require('../middleware/auth');
 const { getAlertRulesConfig, saveAlertRulesConfig, dispatchNotifications } = require('../services/alertEngine');
+const { getScheduledReportConfig, saveScheduledReportConfig, generateAndSendReport } = require('../services/reportScheduler');
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -331,6 +332,34 @@ router.post('/settings/alert-rules/test', requireRole('admin', 'ingenieur', 'sec
       rules
     );
     return res.json({ ok: true, channels });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// --- RAPPORT PDF AUTOMATIQUE PAR EMAIL ---
+router.get('/settings/scheduled-report', async (req, res) => {
+  try {
+    const config = await getScheduledReportConfig();
+    return res.json(config);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/settings/scheduled-report', requireRole('admin', 'dg', 'directeur_technique'), async (req, res) => {
+  try {
+    const saved = await saveScheduledReportConfig(req.body || {});
+    return res.json(saved);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.post('/settings/scheduled-report/send-now', requireRole('admin', 'dg', 'directeur_technique'), async (req, res) => {
+  try {
+    const result = await generateAndSendReport(true);
+    return res.json(result);
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }

@@ -10,6 +10,7 @@ const jwt = require('jsonwebtoken');
 const { pool, ensureDefaultAdmin } = require('./db');
 const { getJwtSecret } = require('./middleware/auth');
 const { getAlertRulesConfig, evaluateRulesSnapshot, recordAndDispatchAlerts } = require('./services/alertEngine');
+const { startReportScheduler } = require('./services/reportScheduler');
 const authRoutes = require('./routes/auth');
 const dashboardRoutes = require('./routes/dashboard');
 const adminRoutes = require('./routes/admin');
@@ -158,6 +159,7 @@ async function start() {
   }
 
   startMqttBridge();
+  startReportScheduler();
   server.listen(PORT, () => {
     console.log(`[API] Serveur Node.js démarré sur le port ${PORT}`);
   });

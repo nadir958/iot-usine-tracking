@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { BarChart3, BatteryWarning, Bell, CheckCircle2, History, LogOut, Moon, Radio, Settings, ShieldAlert, Sun, X } from 'lucide-react';
+import { BarChart3, BatteryWarning, Bell, CheckCircle2, History, LogOut, Moon, Radio, Settings, ShieldAlert, Sun, Tv, X } from 'lucide-react';
 import { apiFetch, getToken, IS_DEMO, setToken } from './api';
 import Login from './components/Login';
 import LiveView from './components/LiveView';
@@ -8,12 +8,14 @@ import AnalyticsView from './components/AnalyticsView';
 import HistoryView from './components/HistoryView';
 import AdminView from './components/AdminView';
 import WorkerProfileView from './components/WorkerProfileView';
+import AndonTvView from './components/AndonTvView';
 import WorkerAvatar from './components/WorkerAvatar';
 import { getRoleConfig } from './roleConfig';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [tab, setTab] = useState('live');
+  const [andonMode, setAndonMode] = useState(false);
   const [profileWorker, setProfileWorker] = useState(null);
   const [wsConnected, setWsConnected] = useState(false);
 
@@ -215,6 +217,16 @@ export default function App() {
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+          {/* Bouton Mode Écran TV Atelier (Andon) */}
+          <button
+            className="btn btn-outline"
+            style={{ padding: '0.42rem 0.6rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            onClick={() => setAndonMode(true)}
+            title="Mode Écran TV Atelier (Andon)"
+          >
+            <Tv size={15} color="#2563eb" /> <span className="tab-text">TV Andon</span>
+          </button>
+
           {/* Bouton Thème Clair / Sombre */}
           <button
             className="btn btn-outline"
@@ -276,6 +288,15 @@ export default function App() {
       </header>
 
       <main>
+        {andonMode && (
+          <AndonTvView
+            stats={stats}
+            zones={zones}
+            liveWorkers={liveWorkers}
+            branding={branding}
+            onExit={() => setAndonMode(false)}
+          />
+        )}
         {profileWorker ? (
           <WorkerProfileView worker={profileWorker} onBack={() => setProfileWorker(null)} />
         ) : (

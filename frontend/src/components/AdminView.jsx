@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Bell, Building2, Clock, Mail, MessageSquare, ShieldCheck, Trash2 } from 'lucide-react';
+import { AlertTriangle, Bell, Building2, Clock, FileText, Mail, MessageSquare, ShieldCheck, Trash2 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { ROLE_LABELS } from '../roleConfig';
 import Pagination, { usePagination } from './Pagination';
@@ -37,6 +37,15 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
     whatsappRecipients: '',
     whatsappWebhookUrl: '',
   });
+  const [scheduledReport, setScheduledReport] = useState({
+    enabled: false,
+    frequency: 'daily',
+    sendHour: 18,
+    recipients: '',
+    includeShifts: true,
+    includeAlerts: true,
+    lastSentDate: '',
+  });
   const [message, setMessage] = useState('');
   const notifPage = usePagination(ouvriers, 8);
   const habPage = usePagination(ouvriers, 8);
@@ -57,6 +66,11 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
     apiFetch('/settings/alert-rules')
       .then((cfg) => {
         if (cfg && typeof cfg === 'object') setAlertRules((prev) => ({ ...prev, ...cfg }));
+      })
+      .catch(() => {});
+    apiFetch('/settings/scheduled-report')
+      .then((cfg) => {
+        if (cfg && typeof cfg === 'object') setScheduledReport((prev) => ({ ...prev, ...cfg }));
       })
       .catch(() => {});
   }, []);
@@ -510,6 +524,92 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
               onChange={(e) => setAlertRules((r) => ({ ...r, whatsappWebhookUrl: e.target.value }))}
             />
           </div>
+        </div>
+      </div>
+
+      {/* Rapport PDF Automatique par Email */}
+      <div className="card">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h4 className="flex items-center gap-1.5">
+              <FileText size={16} color="#2563eb" /> Rapport PDF Automatique par Email
+            </h4>
+            <p className="text-muted text-xs mt-1">
+              Envoi programmé de la synthèse quotidienne ou hebdomadaire (présence, shifts, alertes HSE) vers la direction
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-outline text-xs"
+              onClick={() =>
+                handleAction(async () => {
+                  const res = await apiFetch('/settings/scheduled-report/send-now', { method: 'POST' });
+                  setMessage(
+                    res?.sent
+                      ? `Rapport envoyé à : ${res.recipients}`
+                      : (res?.reason || 'Veuillez renseigner au moins un destinataire.')
+                  );
+                })
+              }
+            >
+              Envoyer maintenant
+            </button>
+            <button
+              type="button"
+              className="btn text-xs"
+              onClick={() =>
+                handleAction(() =>
+                  apiFetch('/settings/scheduled-report', {
+                    method: 'PATCH',
+                    body: JSON.stringify(scheduledReport),
+                  })
+                )
+              }
+            >
+              Enregistrer
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={Boolean(scheduledReport.enabled)}
+              onChange={(e) => setScheduledReport((s) => ({ ...s, enabled: e.target.checked }))}
+            />
+            Envoi automatique actif
+          </label>
+
+          <select
+            className="select text-xs"
+            value={scheduledReport.frequency}
+            onChange={(e) => setScheduledReport((s) => ({ ...s, frequency: e.target.value }))}
+          >
+            <option value="daily">Quotidien (chaque soir)</option>
+            <option value="weekly">Hebdomadaire (chaque lundi)</option>
+          </select>
+
+          <div className="flex items-center gap-2 text-xs">
+            <span>Heure d&apos;envoi :</span>
+            <input
+              className="input w-20"
+              type="number"
+              min={0}
+              max={23}
+              value={scheduledReport.sendHour}
+              onChange={(e) => setScheduledReport((s) => ({ ...s, sendHour: Number(e.target.value) }))}
+            />
+            <span>h00</span>
+          </div>
+
+          <input
+            className="input text-xs"
+            placeholder="Emails (ex: dg@usine.ma, dt@usine.ma)"
+            value={scheduledReport.recipients}
+            onChange={(e) => setScheduledReport((s) => ({ ...s, recipients: e.target.value }))}
+          />
         </div>
       </div>
 
