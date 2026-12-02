@@ -213,6 +213,15 @@ export async function handleDemoRequest(path, options = {}) {
     }
     return { image: state.floorplanImage ?? '' };
   }
+  if (cleanPath === '/settings/branding') {
+    if (method === 'PATCH') {
+      state.branding = {
+        companyName: String(body.companyName || '').trim(),
+        brandBadge: String(body.brandBadge || 'IoT').trim() || 'IoT',
+      };
+    }
+    return state.branding || { companyName: '', brandBadge: 'IoT' };
+  }
   if (cleanPath.startsWith('/ouvriers/') && method === 'DELETE') {
     const id = Number(cleanPath.split('/')[2]);
     state.ouvriers = state.ouvriers.filter((o) => o.id !== id);

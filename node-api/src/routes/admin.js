@@ -267,6 +267,38 @@ router.patch('/settings/floorplan', requireRole('admin'), async (req, res) => {
   }
 });
 
+// --- MARQUE BLANCHE (NOM & SIGLE ENTREPRISE) ---
+router.get('/settings/branding', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      "SELECT value FROM app_settings WHERE key = 'branding_config'"
+    );
+    const parsed = rows[0]?.value ? JSON.parse(rows[0].value) : {};
+    return res.json({
+      companyName: parsed.companyName || '',
+      brandBadge: parsed.brandBadge || 'IoT',
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/settings/branding', requireRole('admin'), async (req, res) => {
+  const companyName = String(req.body?.companyName || '').trim().slice(0, 40);
+  const brandBadge = String(req.body?.brandBadge || 'IoT').trim().slice(0, 6) || 'IoT';
+  try {
+    const payload = JSON.stringify({ companyName, brandBadge });
+    await pool.query(
+      `INSERT INTO app_settings (key, value) VALUES ('branding_config', $1)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [payload]
+    );
+    return res.json({ companyName, brandBadge });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 router.delete('/ouvriers/:id', requireRole('admin'), async (req, res) => {
   try {
     await pool.query('DELETE FROM ouvriers WHERE id = $1', [Number(req.params.id)]);

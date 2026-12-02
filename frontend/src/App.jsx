@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { BatteryWarning, Bell, CheckCircle2, History, LogOut, Moon, Radio, Settings, ShieldAlert, Sun, X } from 'lucide-react';
+import { BarChart3, BatteryWarning, Bell, CheckCircle2, History, LogOut, Moon, Radio, Settings, ShieldAlert, Sun, X } from 'lucide-react';
 import { apiFetch, getToken, IS_DEMO, setToken } from './api';
 import Login from './components/Login';
 import LiveView from './components/LiveView';
+import AnalyticsView from './components/AnalyticsView';
 import HistoryView from './components/HistoryView';
 import AdminView from './components/AdminView';
 import WorkerProfileView from './components/WorkerProfileView';
@@ -25,6 +26,7 @@ export default function App() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [schedulerInterval, setSchedulerInterval] = useState(300);
   const [floorplanImage, setFloorplanImage] = useState('');
+  const [branding, setBranding] = useState({ companyName: '', brandBadge: 'IoT' });
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -75,11 +77,12 @@ export default function App() {
       apiFetch('/settings/notifications'),
       apiFetch('/settings/scheduler'),
       apiFetch('/settings/floorplan'),
+      apiFetch('/settings/branding'),
     ];
     if (user?.role === 'admin') {
       requests.push(apiFetch('/users'));
     }
-    const [s, z, o, b, n, l, notifCfg, schedCfg, floorCfg, u] = await Promise.all(requests);
+    const [s, z, o, b, n, l, notifCfg, schedCfg, floorCfg, brandCfg, u] = await Promise.all(requests);
     setStats(s);
     setZones(z);
     setOuvriers(o);
@@ -89,6 +92,7 @@ export default function App() {
     setNotificationsEnabled(notifCfg?.enabled ?? true);
     setSchedulerInterval(schedCfg?.interval_seconds ?? 300);
     setFloorplanImage(floorCfg?.image ?? '');
+    setBranding({ companyName: brandCfg?.companyName || '', brandBadge: brandCfg?.brandBadge || 'IoT' });
     if (u) setUsers(u);
   }, [user?.role]);
 
@@ -148,7 +152,8 @@ export default function App() {
     <div className="app-shell">
       <header className="navbar">
         <div className="brand">
-          <div className="brand-icon">IoT</div>
+          <div className="brand-icon">{branding.brandBadge || 'IoT'}</div>
+          {branding.companyName && <span>{branding.companyName}</span>}
         </div>
 
         <nav className="nav-tabs">
@@ -158,6 +163,13 @@ export default function App() {
             title="Temps Réel"
           >
             <Radio size={17} /> <span className="tab-text">Temps Réel</span>
+          </button>
+          <button
+            className={`tab-btn ${tab === 'analytics' && !profileWorker ? 'active' : ''}`}
+            onClick={() => { setProfileWorker(null); setTab('analytics'); }}
+            title="Analytics & Pointage"
+          >
+            <BarChart3 size={17} /> <span className="tab-text">Analytics</span>
           </button>
           <button
             className={`tab-btn ${tab === 'history' && !profileWorker ? 'active' : ''}`}
@@ -270,6 +282,9 @@ export default function App() {
                 }}
               />
             )}
+            {tab === 'analytics' && (
+              <AnalyticsView stats={stats} zones={zones} ouvriers={ouvriers} liveWorkers={liveWorkers} />
+            )}
             {tab === 'history' && <HistoryView ouvriers={ouvriers} zones={zones} />}
             {tab === 'admin' && user.role === 'admin' && (
               <AdminView
@@ -281,6 +296,7 @@ export default function App() {
                 currentUser={user}
                 notificationsEnabled={notificationsEnabled}
                 schedulerInterval={schedulerInterval}
+                branding={branding}
                 onRefresh={loadAll}
               />
             )}

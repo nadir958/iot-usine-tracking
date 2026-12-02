@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
-import { Check, Edit3, Image as ImageIcon, Maximize2, Minus, Plus, Trash2 } from 'lucide-react';
+import { Check, Edit3, Flame, Image as ImageIcon, Maximize2, Minus, Plus, Trash2, Users } from 'lucide-react';
 import { apiFetch } from '../api';
 import WorkerAvatar from './WorkerAvatar';
 
@@ -55,6 +55,7 @@ export default function FactoryMap({
   onSelectWorker,
 }) {
   const [editMode, setEditMode] = useState(false);
+  const [heatmapMode, setHeatmapMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [zoneRects, setZoneRects] = useState(() => getInitialRects(zones));
   const [bgImage, setBgImage] = useState(floorplanImage);
@@ -222,13 +223,41 @@ export default function FactoryMap({
 
   return (
     <div>
-      {isAdmin && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            {!editMode ? (
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {!editMode && (
+            <div style={{ display: 'inline-flex', background: 'var(--surface-alt)', border: '1px solid var(--border)', borderRadius: '0.6rem', padding: '0.15rem', gap: '0.2rem' }}>
+              <button
+                type="button"
+                className={`btn ${!heatmapMode ? '' : 'btn-outline'}`}
+                onClick={() => setHeatmapMode(false)}
+                style={{ border: 'none', padding: '0.28rem 0.6rem', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+              >
+                <Users size={13} /> Ouvriers
+              </button>
+              <button
+                type="button"
+                className={`btn ${heatmapMode ? '' : 'btn-outline'}`}
+                onClick={() => setHeatmapMode(true)}
+                style={{
+                  border: 'none',
+                  padding: '0.28rem 0.6rem',
+                  fontSize: '0.75rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  background: heatmapMode ? '#d97706' : 'transparent',
+                }}
+              >
+                <Flame size={13} /> Heatmap
+              </button>
+            </div>
+          )}
+          {isAdmin && (
+            !editMode ? (
               <button
                 className="btn btn-outline"
-                onClick={() => setEditMode(true)}
+                onClick={() => { setHeatmapMode(false); setEditMode(true); }}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
               >
                 <Edit3 size={13} /> Éditer le plan des zones
@@ -269,7 +298,8 @@ export default function FactoryMap({
                   </button>
                 )}
               </>
-            )}
+            )
+          )}
           </div>
           {editMode && (
             <span className="badge badge-primary">
@@ -277,7 +307,6 @@ export default function FactoryMap({
             </span>
           )}
         </div>
-      )}
 
       <div
         ref={viewportRef}
@@ -345,6 +374,22 @@ export default function FactoryMap({
                           : 'var(--map-room-header)';
 
                       const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
+                      const maxZoneCount = Math.max(
+                        1,
+                        ...zoneRects.map((z) => presentWorkers.filter((w) => w.zone_id === z.id).length)
+                      );
+                      const heatRatio = count / maxZoneCount;
+                      const heatFill =
+                        count === 0
+                          ? 'rgba(148, 163, 184, 0.14)'
+                          : heatRatio >= 0.7
+                          ? 'rgba(239, 68, 68, 0.28)'
+                          : heatRatio >= 0.35
+                          ? 'rgba(245, 158, 11, 0.24)'
+                          : 'rgba(37, 99, 235, 0.18)';
+                      const heatLabel =
+                        count === 0 ? 'Inoccupée' : heatRatio >= 0.7 ? 'Forte densité' : heatRatio >= 0.35 ? 'Densité modérée' : 'Faible densité';
+                      const sharePct = presentWorkers.length > 0 ? Math.round((count / presentWorkers.length) * 100) : 0;
 
   return (
                         <g key={zr.id}>
@@ -354,7 +399,7 @@ export default function FactoryMap({
                             width={zr.rw}
                             height={zr.rh}
                             rx="12"
-                            fill={bgImage ? 'rgba(255,255,255,0.72)' : 'var(--map-room)'}
+                            fill={heatmapMode ? heatFill : bgImage ? 'rgba(255,255,255,0.72)' : 'var(--map-room)'}
                             stroke={strokeColor}
                             strokeWidth={editMode || zType !== 'normale' ? '2.5' : '2'}
                             strokeDasharray={editMode ? '6 4' : undefined}
@@ -378,6 +423,18 @@ export default function FactoryMap({
                             {zoneNodes.map((n) => n.esp_code).join(', ') || 'Aucun ESP32'}
                           </text>
 
+                          {/* Mode Heatmap : densité centrée */}
+                          {heatmapMode && !editMode && (
+                            <g style={{ pointerEvents: 'none' }}>
+                              <text x={zr.rx + zr.rw / 2} y={zr.ry + zr.rh / 2 + 4} fontSize="22" fontWeight="800" textAnchor="middle" fill="var(--text)">
+                                {count} ({sharePct}%)
+                              </text>
+                              <text x={zr.rx + zr.rw / 2} y={zr.ry + zr.rh / 2 + 26} fontSize="12" fontWeight="600" textAnchor="middle" fill="var(--muted)">
+                                {heatLabel}
+                              </text>
+                            </g>
+                          )}
+
                           {/* Poignée de redimensionnement en mode édition */}
                           {editMode && (
                             <rect
@@ -397,7 +454,7 @@ export default function FactoryMap({
                   </svg>
 
                   {/* Marqueurs animés des ouvriers */}
-                  {!editMode && (
+                  {!editMode && !heatmapMode && (
                     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
                       {positionedWorkers.map(({ worker, x, y }) => {
                         const lastSeen = worker.derniere_detection || worker.recorded_at;

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Bell, Clock, Trash2 } from 'lucide-react';
+import { Bell, Building2, Clock, Trash2 } from 'lucide-react';
 import { apiFetch } from '../api';
 
-export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, notificationsEnabled = true, schedulerInterval = 300, onRefresh }) {
+export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, notificationsEnabled = true, schedulerInterval = 300, branding = { companyName: '', brandBadge: 'IoT' }, onRefresh }) {
   const [zoneName, setZoneName] = useState('');
   const [zoneType, setZoneType] = useState('normale');
   const [matricule, setMatricule] = useState('');
@@ -17,11 +17,18 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState('superviseur');
   const [intervalSeconds, setIntervalSeconds] = useState(schedulerInterval);
+  const [companyName, setCompanyName] = useState(branding.companyName || '');
+  const [brandBadge, setBrandBadge] = useState(branding.brandBadge || 'IoT');
   const [message, setMessage] = useState('');
 
   useEffect(() => {
     setIntervalSeconds(schedulerInterval);
   }, [schedulerInterval]);
+
+  useEffect(() => {
+    setCompanyName(branding.companyName || '');
+    setBrandBadge(branding.brandBadge || 'IoT');
+  }, [branding.companyName, branding.brandBadge]);
 
   async function handleAction(fn) {
     setMessage('');
@@ -288,6 +295,50 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
             />
             <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>sec</span>
             <button className="btn" type="submit">Appliquer</button>
+          </form>
+        </div>
+      </div>
+
+      {/* Marque Blanche (Logo & Nom de l'entreprise) */}
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Building2 size={16} color="#2563eb" /> Personnalisation (Marque Blanche)
+            </h4>
+            <p style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: '0.15rem' }}>
+              Affiche le sigle et le nom de votre entreprise ou usine dans l'en-tête
+            </p>
+          </div>
+          <form
+            className="form-row"
+            style={{ marginTop: 0 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAction(() =>
+                apiFetch('/settings/branding', {
+                  method: 'PATCH',
+                  body: JSON.stringify({ companyName, brandBadge }),
+                })
+              );
+            }}
+          >
+            <input
+              className="input"
+              placeholder="Sigle (ex: PRO)"
+              maxLength={6}
+              style={{ width: '110px' }}
+              value={brandBadge}
+              onChange={(e) => setBrandBadge(e.target.value)}
+            />
+            <input
+              className="input"
+              placeholder="Nom entreprise / usine (optionnel)"
+              maxLength={40}
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+            />
+            <button className="btn" type="submit">Enregistrer</button>
           </form>
         </div>
       </div>
