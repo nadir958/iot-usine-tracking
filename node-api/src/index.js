@@ -9,6 +9,7 @@ const jwt = require('jsonwebtoken');
 
 const { pool, ensureDefaultAdmin } = require('./db');
 const { getJwtSecret } = require('./middleware/auth');
+const { getAlertRulesConfig, evaluateRulesSnapshot, recordAndDispatchAlerts } = require('./services/alertEngine');
 const authRoutes = require('./routes/auth');
 const dashboardRoutes = require('./routes/dashboard');
 const adminRoutes = require('./routes/admin');
@@ -109,6 +110,31 @@ function startMqttBridge() {
           continue;
         }
         socket.emit('position_update', enriched);
+      }
+      if (data.zone_id && data.ouvrier_id) {
+        try {
+          const [rules, liveRes, zonesRes] = await Promise.all([
+            getAlertRulesConfig(),
+            pool.query(`
+              SELECT DISTINCT ON (o.id)
+                o.id AS ouvrier_id, o.nom_complet, hp.zone_id, z.nom AS zone_nom,
+                COALESCE(hp.statut, 'absent') AS statut, hp.recorded_at
+              FROM ouvriers o
+              LEFT JOIN historique_positions hp ON hp.ouvrier_id = o.id
+              LEFT JOIN zones z ON z.id = hp.zone_id
+              WHERE o.actif = TRUE
+              ORDER BY o.id, hp.recorded_at DESC NULLS LAST
+            `),
+            pool.query('SELECT id, nom, zone_type FROM zones'),
+          ]);
+          const alerts = evaluateRulesSnapshot(liveRes.rows, zonesRes.rows, rules);
+          const triggered = await recordAndDispatchAlerts(alerts, rules);
+          if (triggered.length > 0) {
+            io.emit('alert_triggered', triggered);
+          }
+        } catch (ruleErr) {
+          console.error('[MQTT] Erreur évaluation règles alertes:', ruleErr.message);
+        }
       }
     } catch (err) {
       console.error('[MQTT] Payload JSON invalide:', err.message);

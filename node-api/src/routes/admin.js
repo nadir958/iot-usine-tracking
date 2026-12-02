@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { pool } = require('../db');
 const { authenticateToken, requireRole } = require('../middleware/auth');
+const { getAlertRulesConfig, saveAlertRulesConfig, dispatchNotifications } = require('../services/alertEngine');
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -300,6 +301,38 @@ router.patch('/settings/branding', requireRole('admin'), async (req, res) => {
     return res.json({ companyName, brandBadge });
   } catch (err) {
     return res.status(400).json({ error: err.message });
+  }
+});
+
+// --- RÈGLES D'ALERTES INTELLIGENTES & CANAUX (EMAIL / WHATSAPP) ---
+router.get('/settings/alert-rules', async (req, res) => {
+  try {
+    const config = await getAlertRulesConfig();
+    return res.json(config);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/settings/alert-rules', requireRole('admin', 'ingenieur', 'securite'), async (req, res) => {
+  try {
+    const saved = await saveAlertRulesConfig(req.body || {});
+    return res.json(saved);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.post('/settings/alert-rules/test', requireRole('admin', 'ingenieur', 'securite'), async (req, res) => {
+  try {
+    const rules = await getAlertRulesConfig();
+    const channels = await dispatchNotifications(
+      { rule_type: 'test_channel', message: 'Test de notification multicanal depuis la plateforme IoT Usine.' },
+      rules
+    );
+    return res.json({ ok: true, channels });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
   }
 });
 

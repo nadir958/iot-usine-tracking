@@ -25,6 +25,21 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
   const [nowMs, setNowMs] = useState(Date.now());
   const [focusedWorkerId, setFocusedWorkerId] = useState(null);
   const [popupWorker, setPopupWorker] = useState(null);
+  const [ruleAlerts, setRuleAlerts] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch('/alerts/active')
+      .then((res) => {
+        if (!cancelled) setRuleAlerts(Array.isArray(res?.active) ? res.active : []);
+      })
+      .catch(() => {
+        if (!cancelled) setRuleAlerts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [liveWorkers, zones]);
 
   function locateOnMap(e, worker) {
     e.stopPropagation();
@@ -158,6 +173,27 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
               ⚠ Alerte Habilitation HSE :{' '}
               {unauthorizedWorkers.map((u) => `${u.nom_complet} (${u.zone_nom})`).join(', ')}
             </span>
+          </div>
+        )}
+        {ruleAlerts.length > 0 && (
+          <div
+            style={{
+              marginBottom: '0.85rem',
+              padding: '0.65rem 0.9rem',
+              borderRadius: '0.7rem',
+              background: 'rgba(245, 158, 11, 0.12)',
+              border: '1px solid #f59e0b',
+              color: '#92400e',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.25rem',
+            }}
+          >
+            {ruleAlerts.map((al) => (
+              <span key={al.key || al.message}>🚨 {al.message}</span>
+            ))}
           </div>
         )}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>

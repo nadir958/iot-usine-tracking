@@ -247,6 +247,72 @@ export async function handleDemoRequest(path, options = {}) {
     }
     return state.branding || { companyName: '', brandBadge: 'IoT' };
   }
+  if (cleanPath === '/settings/alert-rules') {
+    if (!state.alertRules) {
+      state.alertRules = {
+        loneWorkerEnabled: true,
+        loneWorkerMinutes: 15,
+        afterHoursEnabled: true,
+        workStartHour: 6,
+        workEndHour: 22,
+        alertWeekends: true,
+        maxCapacityEnabled: true,
+        defaultMaxCapacity: 15,
+        zoneMaxCapacities: {},
+        emailEnabled: false,
+        emailRecipients: 'hse@usine.ma',
+        whatsappEnabled: false,
+        whatsappRecipients: '+212600000000',
+        whatsappWebhookUrl: '',
+      };
+    }
+    if (method === 'PATCH') {
+      state.alertRules = { ...state.alertRules, ...body };
+    }
+    return { ...state.alertRules };
+  }
+  if (cleanPath === '/settings/alert-rules/test' && method === 'POST') {
+    const channels = [];
+    if (state.alertRules?.emailEnabled) channels.push('email');
+    if (state.alertRules?.whatsappEnabled) channels.push('whatsapp');
+    return { ok: true, channels };
+  }
+  if (cleanPath === '/alerts/active') {
+    const rules = state.alertRules || { loneWorkerEnabled: true, maxCapacityEnabled: true, defaultMaxCapacity: 15 };
+    const active = [];
+    const present = state.liveWorkers.filter((w) => w.statut === 'present' && w.zone_id);
+    if (rules.loneWorkerEnabled) {
+      state.zones.filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger').forEach((z) => {
+        const inZone = present.filter((w) => w.zone_id === z.id);
+        if (inZone.length === 1) {
+          active.push({
+            key: `lone_${z.id}_${inZone[0].ouvrier_id}`,
+            rule_type: 'lone_worker',
+            severity: 'danger',
+            zone_id: z.id,
+            ouvrier_id: inZone[0].ouvrier_id,
+            message: `Travailleur isolé : ${inZone[0].nom_complet} seul en ${z.nom}`,
+          });
+        }
+      });
+    }
+    if (rules.maxCapacityEnabled) {
+      state.zones.forEach((z) => {
+        const inZone = present.filter((w) => w.zone_id === z.id);
+        const cap = Number(rules.zoneMaxCapacities?.[z.id] ?? rules.defaultMaxCapacity ?? 15);
+        if (inZone.length > cap) {
+          active.push({
+            key: `max_${z.id}`,
+            rule_type: 'max_capacity',
+            severity: 'warning',
+            zone_id: z.id,
+            message: `Seuil Max dépassé en ${z.nom} : ${inZone.length}/${cap} ouvriers`,
+          });
+        }
+      });
+    }
+    return { active, recent: [] };
+  }
   if (cleanPath.startsWith('/ouvriers/') && method === 'DELETE') {
     const id = Number(cleanPath.split('/')[2]);
     state.ouvriers = state.ouvriers.filter((o) => o.id !== id);

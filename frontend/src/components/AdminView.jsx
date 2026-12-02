@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, Building2, Clock, ShieldCheck, Trash2 } from 'lucide-react';
+import { AlertTriangle, Bell, Building2, Clock, Mail, MessageSquare, ShieldCheck, Trash2 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { ROLE_LABELS } from '../roleConfig';
 import Pagination, { usePagination } from './Pagination';
@@ -22,6 +22,21 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
   const [intervalSeconds, setIntervalSeconds] = useState(schedulerInterval);
   const [companyName, setCompanyName] = useState(branding.companyName || '');
   const [brandBadge, setBrandBadge] = useState(branding.brandBadge || 'IoT');
+  const [alertRules, setAlertRules] = useState({
+    loneWorkerEnabled: true,
+    loneWorkerMinutes: 15,
+    afterHoursEnabled: true,
+    workStartHour: 6,
+    workEndHour: 22,
+    alertWeekends: true,
+    maxCapacityEnabled: true,
+    defaultMaxCapacity: 15,
+    emailEnabled: false,
+    emailRecipients: '',
+    whatsappEnabled: false,
+    whatsappRecipients: '',
+    whatsappWebhookUrl: '',
+  });
   const [message, setMessage] = useState('');
   const notifPage = usePagination(ouvriers, 8);
   const habPage = usePagination(ouvriers, 8);
@@ -37,6 +52,14 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
     setCompanyName(branding.companyName || '');
     setBrandBadge(branding.brandBadge || 'IoT');
   }, [branding.companyName, branding.brandBadge]);
+
+  useEffect(() => {
+    apiFetch('/settings/alert-rules')
+      .then((cfg) => {
+        if (cfg && typeof cfg === 'object') setAlertRules((prev) => ({ ...prev, ...cfg }));
+      })
+      .catch(() => {});
+  }, []);
 
   async function handleAction(fn) {
     setMessage('');
@@ -311,6 +334,183 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
             <Pagination page={habPage.page} totalPages={habPage.totalPages} totalItems={habPage.totalItems} onPageChange={habPage.setPage} />
           </div>
         )}
+      </div>
+
+      {/* Règles d'alertes intelligentes (Travailleur isolé, Hors horaires, Seuil Max) + Email / WhatsApp */}
+      <div className="card">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h4 className="flex items-center gap-1.5">
+              <AlertTriangle size={16} color="#d97706" /> Règles d&apos;Alertes Intelligentes &amp; Canaux (Email / WhatsApp)
+            </h4>
+            <p className="text-muted text-xs mt-1">
+              Prévention active : Travailleur isolé en zone à risque, accès hors horaires, seuil d&apos;occupation max et routage multicanal
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-outline text-xs"
+              onClick={() =>
+                handleAction(async () => {
+                  const res = await apiFetch('/settings/alert-rules/test', { method: 'POST' });
+                  setMessage(
+                    res.channels?.length
+                      ? `Test envoyé via : ${res.channels.join(', ')}`
+                      : 'Aucun canal Email/WhatsApp activé pour le test.'
+                  );
+                })
+              }
+            >
+              Tester l&apos;envoi
+            </button>
+            <button
+              type="button"
+              className="btn text-xs"
+              onClick={() =>
+                handleAction(() =>
+                  apiFetch('/settings/alert-rules', {
+                    method: 'PATCH',
+                    body: JSON.stringify(alertRules),
+                  })
+                )
+              }
+            >
+              Enregistrer les règles
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+          <div className="p-3 rounded-lg border border-border bg-surface-alt flex flex-col gap-2">
+            <label className="flex items-center justify-between text-sm font-semibold">
+              <span>Travailleur isolé</span>
+              <input
+                type="checkbox"
+                checked={Boolean(alertRules.loneWorkerEnabled)}
+                onChange={(e) => setAlertRules((r) => ({ ...r, loneWorkerEnabled: e.target.checked }))}
+              />
+            </label>
+            <span className="text-xs text-muted">Alerte si 1 seul ouvrier reste en zone Restreinte/Danger</span>
+            <div className="flex items-center gap-2 text-xs">
+              <span>Délai (min) :</span>
+              <input
+                className="input w-20"
+                type="number"
+                min={1}
+                max={240}
+                value={alertRules.loneWorkerMinutes}
+                onChange={(e) => setAlertRules((r) => ({ ...r, loneWorkerMinutes: Number(e.target.value) }))}
+              />
+            </div>
+          </div>
+
+          <div className="p-3 rounded-lg border border-border bg-surface-alt flex flex-col gap-2">
+            <label className="flex items-center justify-between text-sm font-semibold">
+              <span>Accès hors horaires</span>
+              <input
+                type="checkbox"
+                checked={Boolean(alertRules.afterHoursEnabled)}
+                onChange={(e) => setAlertRules((r) => ({ ...r, afterHoursEnabled: e.target.checked }))}
+              />
+            </label>
+            <div className="flex items-center gap-2 text-xs">
+              <span>Plage :</span>
+              <input
+                className="input w-16"
+                type="number"
+                min={0}
+                max={23}
+                value={alertRules.workStartHour}
+                onChange={(e) => setAlertRules((r) => ({ ...r, workStartHour: Number(e.target.value) }))}
+              />
+              <span>h –</span>
+              <input
+                className="input w-16"
+                type="number"
+                min={1}
+                max={24}
+                value={alertRules.workEndHour}
+                onChange={(e) => setAlertRules((r) => ({ ...r, workEndHour: Number(e.target.value) }))}
+              />
+              <span>h</span>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={Boolean(alertRules.alertWeekends)}
+                onChange={(e) => setAlertRules((r) => ({ ...r, alertWeekends: e.target.checked }))}
+              />
+              Alerter aussi le week-end
+            </label>
+          </div>
+
+          <div className="p-3 rounded-lg border border-border bg-surface-alt flex flex-col gap-2">
+            <label className="flex items-center justify-between text-sm font-semibold">
+              <span>Seuil Max par zone</span>
+              <input
+                type="checkbox"
+                checked={Boolean(alertRules.maxCapacityEnabled)}
+                onChange={(e) => setAlertRules((r) => ({ ...r, maxCapacityEnabled: e.target.checked }))}
+              />
+            </label>
+            <span className="text-xs text-muted">Alerte en cas de sur-occupation d&apos;atelier</span>
+            <div className="flex items-center gap-2 text-xs">
+              <span>Max défaut :</span>
+              <input
+                className="input w-20"
+                type="number"
+                min={1}
+                max={500}
+                value={alertRules.defaultMaxCapacity}
+                onChange={(e) => setAlertRules((r) => ({ ...r, defaultMaxCapacity: Number(e.target.value) }))}
+              />
+              <span>ouv.</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="p-3 rounded-lg border border-border flex flex-col gap-2">
+            <label className="flex items-center justify-between text-sm font-semibold">
+              <span className="inline-flex items-center gap-1.5"><Mail size={14} color="#2563eb" /> Notifications Email</span>
+              <input
+                type="checkbox"
+                checked={Boolean(alertRules.emailEnabled)}
+                onChange={(e) => setAlertRules((r) => ({ ...r, emailEnabled: e.target.checked }))}
+              />
+            </label>
+            <input
+              className="input text-xs"
+              placeholder="Destinataires (ex: hse@usine.ma, chef@usine.ma)"
+              value={alertRules.emailRecipients}
+              onChange={(e) => setAlertRules((r) => ({ ...r, emailRecipients: e.target.value }))}
+            />
+          </div>
+
+          <div className="p-3 rounded-lg border border-border flex flex-col gap-2">
+            <label className="flex items-center justify-between text-sm font-semibold">
+              <span className="inline-flex items-center gap-1.5"><MessageSquare size={14} color="#059669" /> Notifications WhatsApp</span>
+              <input
+                type="checkbox"
+                checked={Boolean(alertRules.whatsappEnabled)}
+                onChange={(e) => setAlertRules((r) => ({ ...r, whatsappEnabled: e.target.checked }))}
+              />
+            </label>
+            <input
+              className="input text-xs"
+              placeholder="Numéros (ex: +212600000000)"
+              value={alertRules.whatsappRecipients}
+              onChange={(e) => setAlertRules((r) => ({ ...r, whatsappRecipients: e.target.value }))}
+            />
+            <input
+              className="input text-xs"
+              placeholder="Webhook WhatsApp optionnel (Twilio / CallMeBot / Meta)"
+              value={alertRules.whatsappWebhookUrl}
+              onChange={(e) => setAlertRules((r) => ({ ...r, whatsappWebhookUrl: e.target.value }))}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Planificateur d'enregistrement */}

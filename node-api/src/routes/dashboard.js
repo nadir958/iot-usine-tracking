@@ -1,6 +1,7 @@
 const express = require('express');
 const { pool } = require('../db');
 const { authenticateToken } = require('../middleware/auth');
+const { getAlertRulesConfig, evaluateRulesSnapshot, recordAndDispatchAlerts } = require('../services/alertEngine');
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -293,6 +294,58 @@ router.get('/analytics/trends', async (req, res) => {
   } catch (err) {
     console.error('[DASHBOARD] /analytics/trends error:', err);
     return res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// Évaluation des règles d'alertes actives (Travailleur isolé, Hors horaires, Seuil Max) + historique récent
+router.get('/alerts/active', async (req, res) => {
+  try {
+    const isChef = req.user.role === 'chef_equipe' && req.user.assigned_zone_id;
+    const [rules, liveRes, zonesRes, historyRes] = await Promise.all([
+      getAlertRulesConfig(),
+      pool.query(`
+        SELECT DISTINCT ON (o.id)
+          o.id AS ouvrier_id, o.nom_complet, hp.zone_id, z.nom AS zone_nom,
+          COALESCE(hp.statut, 'absent') AS statut, hp.recorded_at
+        FROM ouvriers o
+        LEFT JOIN historique_positions hp ON hp.ouvrier_id = o.id
+        LEFT JOIN zones z ON z.id = hp.zone_id
+        WHERE o.actif = TRUE
+        ORDER BY o.id, hp.recorded_at DESC NULLS LAST
+      `),
+      pool.query('SELECT id, nom, zone_type FROM zones'),
+      pool.query(
+        'SELECT * FROM alert_events WHERE acknowledged = FALSE ORDER BY created_at DESC LIMIT 20'
+      ),
+    ]);
+
+    const liveScoped = isChef
+      ? liveRes.rows.filter((r) => Number(r.zone_id) === Number(req.user.assigned_zone_id))
+      : liveRes.rows;
+
+    const active = evaluateRulesSnapshot(liveScoped, zonesRes.rows, rules);
+    if (active.length > 0) {
+      await recordAndDispatchAlerts(active, rules);
+    }
+
+    return res.json({
+      active,
+      recent: isChef
+        ? historyRes.rows.filter((e) => !e.zone_id || Number(e.zone_id) === Number(req.user.assigned_zone_id))
+        : historyRes.rows,
+    });
+  } catch (err) {
+    console.error('[DASHBOARD] /alerts/active error:', err);
+    return res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+router.post('/alerts/:id/ack', async (req, res) => {
+  try {
+    await pool.query('UPDATE alert_events SET acknowledged = TRUE WHERE id = $1', [Number(req.params.id)]);
+    return res.json({ acknowledged: true });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
   }
 });
 

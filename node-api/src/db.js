@@ -40,6 +40,19 @@ async function ensureDefaultAdmin() {
       PRIMARY KEY (ouvrier_id, zone_id)
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS alert_events (
+      id SERIAL PRIMARY KEY,
+      rule_type VARCHAR(40) NOT NULL,
+      severity VARCHAR(20) NOT NULL DEFAULT 'warning',
+      zone_id INTEGER REFERENCES zones(id) ON DELETE SET NULL,
+      ouvrier_id INTEGER REFERENCES ouvriers(id) ON DELETE SET NULL,
+      message TEXT NOT NULL,
+      channels_sent TEXT DEFAULT '',
+      acknowledged BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
   const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
   if (rows[0].count === 0) {
     const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || 'Admin123!';
