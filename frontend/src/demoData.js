@@ -69,6 +69,9 @@ const state = {
   ],
 };
 
+const DEMO_ROLES = ['admin', 'dg', 'directeur_technique', 'ingenieur', 'chef_equipe', 'superviseur', 'securite'];
+let currentDemoUser = { id: 1, username: 'admin', role: 'admin', assigned_zone_id: null };
+
 export async function handleDemoRequest(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const body = options.body ? JSON.parse(options.body) : {};
@@ -76,10 +79,21 @@ export async function handleDemoRequest(path, options = {}) {
   const params = new URLSearchParams(queryString || '');
 
   if (cleanPath === '/auth/login' && method === 'POST') {
-    return { token: 'demo-token', user: { id: 1, username: body.username || 'admin', role: 'admin' } };
+    const uname = String(body.username || 'admin').trim();
+    const matchedUser = state.users.find((u) => u.username === uname);
+    const resolvedRole = DEMO_ROLES.includes(body.role)
+      ? body.role
+      : matchedUser?.role || (DEMO_ROLES.includes(uname) ? uname : 'admin');
+    currentDemoUser = {
+      id: matchedUser?.id || 1,
+      username: uname || resolvedRole,
+      role: resolvedRole,
+      assigned_zone_id: resolvedRole === 'chef_equipe' ? (matchedUser?.assigned_zone_id || 1) : null,
+    };
+    return { token: 'demo-token', user: currentDemoUser };
   }
   if (cleanPath === '/auth/me') {
-    return { user: { id: 1, username: 'admin', role: 'admin' } };
+    return { user: currentDemoUser };
   }
   if (cleanPath === '/stats') {
     const presents = state.liveWorkers.filter((w) => w.statut === 'present').length;
@@ -117,7 +131,12 @@ export async function handleDemoRequest(path, options = {}) {
       ],
     };
   }
-  if (cleanPath === '/live') return [...state.liveWorkers];
+  if (cleanPath === '/live') {
+    if (currentDemoUser.role === 'chef_equipe' && currentDemoUser.assigned_zone_id) {
+      return state.liveWorkers.filter((w) => Number(w.zone_id) === Number(currentDemoUser.assigned_zone_id));
+    }
+    return [...state.liveWorkers];
+  }
   if (cleanPath === '/demo/simulate-move' && method === 'POST') {
     const { ouvrier_id, zone_id, zone_nom, nowIso } = body;
     const targetZone = state.zones.find((z) => z.id === Number(zone_id));

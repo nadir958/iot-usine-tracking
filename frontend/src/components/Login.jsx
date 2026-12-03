@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { apiFetch, IS_DEMO, setToken } from '../api';
+import { ROLE_LABELS } from '../roleConfig';
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState(IS_DEMO ? 'demo' : '');
+  const [demoRole, setDemoRole] = useState('admin');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -12,9 +14,10 @@ export default function Login({ onLogin }) {
     setError('');
     setLoading(true);
     try {
+      const payload = IS_DEMO ? { username, password, role: demoRole } : { username, password };
       const data = await apiFetch('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(payload),
       });
       setToken(data.token);
       onLogin(data.user);
@@ -39,8 +42,25 @@ export default function Login({ onLogin }) {
         </div>
 
         {IS_DEMO && (
-          <div className="badge badge-warning" style={{ margin: '0.75rem 0' }}>
-            Mode Démo (données simulées) — clique sur Se connecter
+          <div className="flex flex-col gap-2 my-3">
+            <div className="badge badge-warning">
+              Mode Démo (données simulées) — choisissez un rôle et cliquez sur Se connecter
+            </div>
+            <label className="text-xs font-semibold text-muted">
+              Rôle à tester (Démo) :
+            </label>
+            <select
+              className="select"
+              value={demoRole}
+              onChange={(e) => {
+                setDemoRole(e.target.value);
+                setUsername(e.target.value);
+              }}
+            >
+              {Object.entries(ROLE_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>{label}</option>
+              ))}
+            </select>
           </div>
         )}
 
