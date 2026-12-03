@@ -6,7 +6,7 @@ import { apiFetch } from '../api';
 import WorkerAvatar from './WorkerAvatar';
 
 const MAP_W = 900;
-const MAP_H = 420;
+const MAP_H = 515;
 
 function compressFloorplanImage(file) {
   return new Promise((resolve, reject) => {
@@ -364,7 +364,7 @@ export default function FactoryMap({
     if (idx > 0) {
       const prev = trajectoryWaypoints[idx - 1];
       if (prev.zone_id !== pt.zone_id) {
-        const corridorY = MAP_H - 36;
+        const corridorY = 255;
         trajectoryPathPoints.push(`${prev.x},${corridorY}`);
         trajectoryPathPoints.push(`${pt.x},${corridorY}`);
       }
@@ -582,26 +582,29 @@ export default function FactoryMap({
 
                     <rect width={MAP_W} height={MAP_H} fill="var(--surface)" />
 
-                    {/* Plan d'usine épuré (couloirs et équipements discrets sans texte superflu) */}
+                    {/* Plan d'usine épuré (équipements discrets sur les 4 ateliers) */}
                     {!bgImage && showEquipment && (
                       <g style={{ pointerEvents: 'none' }}>
-                        {/* Portes latérales discrètes */}
-                        <path d="M 14 190 L 32 190 A 18 18 0 0 1 14 208" fill="none" stroke="var(--map-wall)" strokeWidth="1.2" opacity="0.45" />
-                        <path d={`M ${MAP_W - 14} 190 L ${MAP_W - 32} 190 A 18 18 0 0 0 ${MAP_W - 14} 208`} fill="none" stroke="var(--map-wall)" strokeWidth="1.2" opacity="0.45" />
-
                         {/* Silhouettes d'équipements industriels sobres */}
                         <g fill="rgba(100, 116, 139, 0.14)" stroke="rgba(100, 116, 139, 0.25)" strokeWidth="1">
-                          <rect x="65" y="75" width="165" height="24" rx="3" />
-                          <rect x="65" y="118" width="165" height="24" rx="3" />
-                          <rect x="255" y="75" width="60" height="67" rx="3" />
-                          <rect x="65" y="195" width="115" height="22" rx="3" />
-                          <rect x="205" y="195" width="115" height="22" rx="3" />
-                          <rect x="500" y="74" width="24" height="118" rx="2" />
-                          <rect x="542" y="74" width="24" height="118" rx="2" />
-                          <rect x="584" y="74" width="24" height="118" rx="2" />
-                          <rect x="650" y="78" width="140" height="26" rx="3" />
-                          <rect x="650" y="124" width="140" height="26" rx="3" />
-                          <rect x="650" y="170" width="140" height="26" rx="3" />
+                          {/* Haut-Gauche : Atelier Assemblage */}
+                          <rect x="55" y="58" width="150" height="22" rx="3" />
+                          <rect x="55" y="96" width="150" height="22" rx="3" />
+                          <rect x="235" y="58" width="58" height="60" rx="3" />
+                          {/* Haut-Droite : Entrepôt Logistique */}
+                          <rect x="490" y="58" width="22" height="96" rx="2" />
+                          <rect x="530" y="58" width="22" height="96" rx="2" />
+                          <rect x="570" y="58" width="22" height="96" rx="2" />
+                          <rect x="635" y="60" width="130" height="24" rx="3" />
+                          <rect x="635" y="100" width="130" height="24" rx="3" />
+                          {/* Bas-Gauche : Atelier Soudure & Usinage */}
+                          <rect x="55" y="330" width="140" height="24" rx="3" />
+                          <rect x="55" y="370" width="140" height="24" rx="3" />
+                          <rect x="235" y="330" width="68" height="64" rx="3" />
+                          {/* Bas-Droite : Contrôle Qualité & Maintenance */}
+                          <rect x="500" y="330" width="115" height="26" rx="3" />
+                          <rect x="640" y="330" width="115" height="26" rx="3" />
+                          <rect x="500" y="372" width="115" height="26" rx="3" />
                         </g>
                       </g>
                     )}
@@ -610,9 +613,6 @@ export default function FactoryMap({
                     {bgImage && (
                       <image href={bgImage} x="14" y="14" width={MAP_W - 28} height={MAP_H - 28} preserveAspectRatio="xMidYMid meet" opacity="0.55" />
                     )}
-
-                    {/* Murs extérieurs */}
-                    <rect x="14" y="14" width={MAP_W - 28} height={MAP_H - 28} rx="14" fill="none" stroke="var(--map-wall)" strokeWidth="3" />
 
                     {/* Salles / Zones adaptables */}
                     {zoneRects.map((zr) => {
