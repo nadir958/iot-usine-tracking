@@ -581,48 +581,27 @@ export default function FactoryMap({
                     </defs>
 
                     <rect width={MAP_W} height={MAP_H} fill="var(--surface)" />
-                    <rect width={MAP_W} height={MAP_H} fill="url(#bp-grid)" opacity="0.22" />
 
-                    {/* Plan d'usine complet style Navigine (couloirs, portes, équipements industriels) */}
+                    {/* Plan d'usine épuré (couloirs et équipements discrets sans texte superflu) */}
                     {!bgImage && showEquipment && (
                       <g style={{ pointerEvents: 'none' }}>
-                        {/* Couloir central horizontal & allée centrale verticale */}
-                        <rect x="20" y={MAP_H - 52} width={MAP_W - 40} height="32" rx="4" fill="rgba(148, 163, 184, 0.08)" />
-                        <line x1="24" y1={MAP_H - 36} x2={MAP_W - 24} y2={MAP_H - 36} stroke="var(--map-wall)" strokeWidth="1" strokeDasharray="8 6" opacity="0.4" />
-                        <rect x={MAP_W / 2 - 18} y="20" width="36" height={MAP_H - 72} fill="rgba(148, 163, 184, 0.07)" />
-                        <line x1={MAP_W / 2} y1="24" x2={MAP_W / 2} y2={MAP_H - 52} stroke="var(--map-wall)" strokeWidth="1" strokeDasharray="6 5" opacity="0.35" />
+                        {/* Portes latérales discrètes */}
+                        <path d="M 14 190 L 32 190 A 18 18 0 0 1 14 208" fill="none" stroke="var(--map-wall)" strokeWidth="1.2" opacity="0.45" />
+                        <path d={`M ${MAP_W - 14} 190 L ${MAP_W - 32} 190 A 18 18 0 0 0 ${MAP_W - 14} 208`} fill="none" stroke="var(--map-wall)" strokeWidth="1.2" opacity="0.45" />
 
-                        {/* Portes & quais d'accès avec arcs d'ouverture */}
-                        <path d="M 14 190 L 34 190 A 20 20 0 0 1 14 210" fill="none" stroke="var(--map-wall)" strokeWidth="1.5" opacity="0.6" />
-                        <path d={`M ${MAP_W - 14} 190 L ${MAP_W - 34} 190 A 20 20 0 0 0 ${MAP_W - 14} 210`} fill="none" stroke="var(--map-wall)" strokeWidth="1.5" opacity="0.6" />
-                        <rect x="110" y="10" width="60" height="7" rx="2" fill="var(--map-wall)" opacity="0.45" />
-                        <rect x={MAP_W - 170} y="10" width="60" height="7" rx="2" fill="var(--map-wall)" opacity="0.45" />
-
-                        {/* Silhouettes d'équipements industriels contrastées (style Navigine) */}
-                        <g fill="rgba(71, 85, 105, 0.34)" stroke="rgba(71, 85, 105, 0.55)" strokeWidth="1">
-                          {/* Ligne d'assemblage & convoyeurs Ouest */}
-                          <rect x="65" y="75" width="165" height="26" rx="3" />
-                          <circle cx="80" cy="88" r="5" fill="rgba(255,255,255,0.65)" />
-                          <circle cx="145" cy="88" r="5" fill="rgba(255,255,255,0.65)" />
-                          <circle cx="215" cy="88" r="5" fill="rgba(255,255,255,0.65)" />
-                          <rect x="65" y="122" width="165" height="26" rx="3" />
-                          <rect x="255" y="75" width="62" height="73" rx="3" />
-                          {/* Établis & îlots Sud-Ouest */}
-                          <rect x="65" y="195" width="115" height="24" rx="3" />
-                          <rect x="205" y="195" width="115" height="24" rx="3" />
-                          <rect x="65" y="236" width="52" height="44" rx="3" />
-                          <rect x="128" y="236" width="52" height="44" rx="3" />
-                          {/* Rayonnages & îlots Entrepôt Est */}
-                          <rect x="500" y="74" width="26" height="125" rx="2" />
-                          <rect x="544" y="74" width="26" height="125" rx="2" />
-                          <rect x="588" y="74" width="26" height="125" rx="2" />
-                          <rect x="650" y="78" width="145" height="30" rx="3" />
-                          <circle cx="670" cy="93" r="5" fill="rgba(255,255,255,0.65)" />
-                          <circle cx="775" cy="93" r="5" fill="rgba(255,255,255,0.65)" />
-                          <rect x="650" y="128" width="145" height="30" rx="3" />
-                          <rect x="650" y="178" width="145" height="30" rx="3" />
-                          <rect x="500" y="228" width="114" height="48" rx="3" />
-                          <rect x="650" y="228" width="145" height="48" rx="3" />
+                        {/* Silhouettes d'équipements industriels sobres */}
+                        <g fill="rgba(100, 116, 139, 0.14)" stroke="rgba(100, 116, 139, 0.25)" strokeWidth="1">
+                          <rect x="65" y="75" width="165" height="24" rx="3" />
+                          <rect x="65" y="118" width="165" height="24" rx="3" />
+                          <rect x="255" y="75" width="60" height="67" rx="3" />
+                          <rect x="65" y="195" width="115" height="22" rx="3" />
+                          <rect x="205" y="195" width="115" height="22" rx="3" />
+                          <rect x="500" y="74" width="24" height="118" rx="2" />
+                          <rect x="542" y="74" width="24" height="118" rx="2" />
+                          <rect x="584" y="74" width="24" height="118" rx="2" />
+                          <rect x="650" y="78" width="140" height="26" rx="3" />
+                          <rect x="650" y="124" width="140" height="26" rx="3" />
+                          <rect x="650" y="170" width="140" height="26" rx="3" />
                         </g>
                       </g>
                     )}
@@ -697,23 +676,12 @@ export default function FactoryMap({
                             style={{ cursor: editMode ? 'move' : 'default' }}
                             onPointerDown={(e) => handlePointerDown(e, zr, 'move')}
                           />
-                          {!heatmapMode && zType !== 'normale' && (
-                            <rect
-                              x={zr.rx}
-                              y={zr.ry}
-                              width={zr.rw}
-                              height={zr.rh}
-                              rx="4"
-                              fill="url(#hazard-stripes)"
-                              style={{ pointerEvents: 'none' }}
-                            />
-                          )}
                           <text
-                            x={zr.rx + zr.rw / 2}
-                            y={zr.ry + zr.rh - 10}
+                            x={zr.rx + 10}
+                            y={zr.ry + 18}
                             fontSize="11"
                             fontWeight="600"
-                            textAnchor="middle"
+                            textAnchor="start"
                             fill="var(--muted)"
                             style={{ pointerEvents: 'none' }}
                           >
