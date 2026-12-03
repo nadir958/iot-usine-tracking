@@ -161,6 +161,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
   const barColors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6'];
   const displayedWorkers = replayMode && replayFrames[replayIndex] ? replayFrames[replayIndex].workers : liveWorkers;
   const livePage = usePagination(filteredWorkers, 8);
+  const diagNodesPage = usePagination(nodes, 4);
 
   return (
     <div className="command-layout">
@@ -329,7 +330,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
                 <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{nodes.filter((n) => n.statut === 'online').length}/{nodes.length}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                {nodes.map((n) => {
+                {diagNodesPage.pagedItems.map((n) => {
                   const uptime = n.uptime_pct != null ? Number(n.uptime_pct) : (n.statut === 'online' ? 100 : 0);
                   return (
                   <div key={n.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', padding: '0.35rem 0.55rem', borderRadius: '0.5rem', background: 'var(--surface-alt)' }}>
@@ -344,6 +345,12 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
                   );
                 })}
               </div>
+              <Pagination
+                page={diagNodesPage.page}
+                totalPages={diagNodesPage.totalPages}
+                totalItems={diagNodesPage.totalItems}
+                onPageChange={diagNodesPage.setPage}
+              />
             </div>
           )}
         </div>
