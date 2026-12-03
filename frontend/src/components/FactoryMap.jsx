@@ -83,7 +83,7 @@ export default function FactoryMap({
   const [editMode, setEditMode] = useState(false);
   const [heatmapMode, setHeatmapMode] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [showBleHalo, setShowBleHalo] = useState(true);
+  const [showBleHalo, setShowBleHalo] = useState(false);
   const [showEquipment, setShowEquipment] = useState(true);
   const [saving, setSaving] = useState(false);
   const [zoneRects, setZoneRects] = useState(() => getInitialRects(zones));
@@ -508,7 +508,7 @@ export default function FactoryMap({
         >
           {({ zoomIn, zoomOut }) => (
             <>
-              <div className="map-controls">
+              <div className="map-controls flex-col">
                 <button className="map-ctrl-btn" onClick={() => zoomIn()} title="Zoom +"><Plus size={15} /></button>
                 <button className="map-ctrl-btn" onClick={() => zoomOut()} title="Zoom -"><Minus size={15} /></button>
                 <button className="map-ctrl-btn" onClick={fitToViewport} title="Ajuster à l'écran"><Maximize2 size={14} /></button>
@@ -580,45 +580,49 @@ export default function FactoryMap({
                       </pattern>
                     </defs>
 
-                    <rect width={MAP_W} height={MAP_H} fill="var(--map-bg)" />
-                    <rect width={MAP_W} height={MAP_H} fill="url(#bp-grid)" />
+                    <rect width={MAP_W} height={MAP_H} fill="var(--surface)" />
+                    <rect width={MAP_W} height={MAP_H} fill="url(#bp-grid)" opacity="0.22" />
 
                     {/* Plan d'usine complet style Navigine (couloirs, portes, équipements industriels) */}
                     {!bgImage && showEquipment && (
                       <g style={{ pointerEvents: 'none' }}>
                         {/* Couloir central horizontal & allée centrale verticale */}
-                        <rect x="20" y={MAP_H - 52} width={MAP_W - 40} height="32" rx="4" fill="rgba(148, 163, 184, 0.12)" />
-                        <line x1="24" y1={MAP_H - 36} x2={MAP_W - 24} y2={MAP_H - 36} stroke="var(--map-wall)" strokeWidth="1.2" strokeDasharray="8 6" opacity="0.55" />
-                        <rect x={MAP_W / 2 - 18} y="20" width="36" height={MAP_H - 72} fill="rgba(148, 163, 184, 0.10)" />
-                        <line x1={MAP_W / 2} y1="24" x2={MAP_W / 2} y2={MAP_H - 52} stroke="var(--map-wall)" strokeWidth="1.2" strokeDasharray="6 5" opacity="0.45" />
-                        <text x={MAP_W / 2} y={MAP_H - 24} fontSize="9.5" fontWeight="700" textAnchor="middle" fill="var(--muted)" opacity="0.85">
-                          COULOIR PRINCIPAL DE CIRCULATION &amp; LOGISTIQUE
-                        </text>
+                        <rect x="20" y={MAP_H - 52} width={MAP_W - 40} height="32" rx="4" fill="rgba(148, 163, 184, 0.08)" />
+                        <line x1="24" y1={MAP_H - 36} x2={MAP_W - 24} y2={MAP_H - 36} stroke="var(--map-wall)" strokeWidth="1" strokeDasharray="8 6" opacity="0.4" />
+                        <rect x={MAP_W / 2 - 18} y="20" width="36" height={MAP_H - 72} fill="rgba(148, 163, 184, 0.07)" />
+                        <line x1={MAP_W / 2} y1="24" x2={MAP_W / 2} y2={MAP_H - 52} stroke="var(--map-wall)" strokeWidth="1" strokeDasharray="6 5" opacity="0.35" />
 
                         {/* Portes & quais d'accès avec arcs d'ouverture */}
                         <path d="M 14 190 L 34 190 A 20 20 0 0 1 14 210" fill="none" stroke="var(--map-wall)" strokeWidth="1.5" opacity="0.6" />
                         <path d={`M ${MAP_W - 14} 190 L ${MAP_W - 34} 190 A 20 20 0 0 0 ${MAP_W - 14} 210`} fill="none" stroke="var(--map-wall)" strokeWidth="1.5" opacity="0.6" />
-                        <rect x="110" y="10" width="60" height="8" rx="2" fill="var(--map-wall)" opacity="0.45" />
-                        <text x="140" y="29" fontSize="8.5" fontWeight="600" textAnchor="middle" fill="var(--muted)" opacity="0.8">QUAI ENTRÉE</text>
-                        <rect x={MAP_W - 170} y="10" width="60" height="8" rx="2" fill="var(--map-wall)" opacity="0.45" />
-                        <text x={MAP_W - 140} y="29" fontSize="8.5" fontWeight="600" textAnchor="middle" fill="var(--muted)" opacity="0.8">QUAI EXPÉDITION</text>
+                        <rect x="110" y="10" width="60" height="7" rx="2" fill="var(--map-wall)" opacity="0.45" />
+                        <rect x={MAP_W - 170} y="10" width="60" height="7" rx="2" fill="var(--map-wall)" opacity="0.45" />
 
-                        {/* Silhouettes d'équipements industriels (convoyeurs, postes d'assemblage, rayonnages) */}
-                        <g fill="rgba(100, 116, 139, 0.16)" stroke="rgba(100, 116, 139, 0.35)" strokeWidth="1">
-                          {/* Ligne d'assemblage Ouest */}
-                          <rect x="65" y="110" width="150" height="24" rx="4" />
-                          <rect x="65" y="155" width="150" height="24" rx="4" />
-                          <rect x="245" y="110" width="55" height="69" rx="4" />
-                          {/* Convoyeurs & établis Sud-Ouest */}
-                          <rect x="65" y="230" width="110" height="22" rx="4" />
-                          <rect x="200" y="230" width="110" height="22" rx="4" />
-                          {/* Rayonnages Entrepôt Est */}
-                          <rect x="505" y="108" width="24" height="120" rx="3" />
-                          <rect x="548" y="108" width="24" height="120" rx="3" />
-                          <rect x="591" y="108" width="24" height="120" rx="3" />
-                          <rect x="665" y="112" width="130" height="28" rx="4" />
-                          <rect x="665" y="160" width="130" height="28" rx="4" />
-                          <rect x="665" y="210" width="130" height="28" rx="4" />
+                        {/* Silhouettes d'équipements industriels contrastées (style Navigine) */}
+                        <g fill="rgba(71, 85, 105, 0.34)" stroke="rgba(71, 85, 105, 0.55)" strokeWidth="1">
+                          {/* Ligne d'assemblage & convoyeurs Ouest */}
+                          <rect x="65" y="75" width="165" height="26" rx="3" />
+                          <circle cx="80" cy="88" r="5" fill="rgba(255,255,255,0.65)" />
+                          <circle cx="145" cy="88" r="5" fill="rgba(255,255,255,0.65)" />
+                          <circle cx="215" cy="88" r="5" fill="rgba(255,255,255,0.65)" />
+                          <rect x="65" y="122" width="165" height="26" rx="3" />
+                          <rect x="255" y="75" width="62" height="73" rx="3" />
+                          {/* Établis & îlots Sud-Ouest */}
+                          <rect x="65" y="195" width="115" height="24" rx="3" />
+                          <rect x="205" y="195" width="115" height="24" rx="3" />
+                          <rect x="65" y="236" width="52" height="44" rx="3" />
+                          <rect x="128" y="236" width="52" height="44" rx="3" />
+                          {/* Rayonnages & îlots Entrepôt Est */}
+                          <rect x="500" y="74" width="26" height="125" rx="2" />
+                          <rect x="544" y="74" width="26" height="125" rx="2" />
+                          <rect x="588" y="74" width="26" height="125" rx="2" />
+                          <rect x="650" y="78" width="145" height="30" rx="3" />
+                          <circle cx="670" cy="93" r="5" fill="rgba(255,255,255,0.65)" />
+                          <circle cx="775" cy="93" r="5" fill="rgba(255,255,255,0.65)" />
+                          <rect x="650" y="128" width="145" height="30" rx="3" />
+                          <rect x="650" y="178" width="145" height="30" rx="3" />
+                          <rect x="500" y="228" width="114" height="48" rx="3" />
+                          <rect x="650" y="228" width="145" height="48" rx="3" />
                         </g>
                       </g>
                     )}
@@ -685,11 +689,11 @@ export default function FactoryMap({
                             y={zr.ry}
                             width={zr.rw}
                             height={zr.rh}
-                            rx="10"
+                            rx="4"
                             fill={zoneFill}
                             stroke={strokeColor}
-                            strokeWidth={editMode || zType !== 'normale' ? '2' : '1.5'}
-                            strokeDasharray="6 4"
+                            strokeWidth={editMode || zType !== 'normale' ? '1.8' : '1.2'}
+                            strokeDasharray="5 4"
                             style={{ cursor: editMode ? 'move' : 'default' }}
                             onPointerDown={(e) => handlePointerDown(e, zr, 'move')}
                           />
@@ -699,46 +703,22 @@ export default function FactoryMap({
                               y={zr.ry}
                               width={zr.rw}
                               height={zr.rh}
-                              rx="12"
+                              rx="4"
                               fill="url(#hazard-stripes)"
                               style={{ pointerEvents: 'none' }}
                             />
                           )}
-                          <rect
-                            x={zr.rx}
-                            y={zr.ry}
-                            width={zr.rw}
-                            height="36"
-                            rx="12"
-                            fill={headerFill}
-                            style={{ cursor: editMode ? 'move' : 'default', pointerEvents: 'none' }}
-                          />
-                          <text x={zr.rx + 14} y={zr.ry + 23} fontSize="13" fontWeight="700" fill="var(--text)" style={{ pointerEvents: 'none' }}>
-                            {zr.nom} ({count}){zType === 'danger' ? ' ⚠ DANGER' : zType === 'restreinte' ? ' 🔒' : ''}
+                          <text
+                            x={zr.rx + zr.rw / 2}
+                            y={zr.ry + zr.rh - 10}
+                            fontSize="11"
+                            fontWeight="600"
+                            textAnchor="middle"
+                            fill="var(--muted)"
+                            style={{ pointerEvents: 'none' }}
+                          >
+                            {zr.nom} ({count}){zType === 'danger' ? ' ⚠' : zType === 'restreinte' ? ' 🔒' : ''}
                           </text>
-                          {showBleHalo && !editMode && zoneNodes.length > 0 && (
-                            <circle
-                              cx={zr.rx + zr.rw - 18}
-                              cy={zr.ry + 18}
-                              r="46"
-                              fill={hasOnline ? 'rgba(5, 150, 105, 0.07)' : 'rgba(220, 38, 38, 0.08)'}
-                              stroke={hasOnline ? 'rgba(5, 150, 105, 0.35)' : 'rgba(220, 38, 38, 0.4)'}
-                              strokeWidth="1"
-                              strokeDasharray="4 4"
-                              style={{ pointerEvents: 'none' }}
-                            />
-                          )}
-                          <circle cx={zr.rx + zr.rw - 18} cy={zr.ry + 18} r="5" fill={hasOnline ? '#059669' : '#dc2626'} />
-                          <text x={zr.rx + zr.rw - 28} y={zr.ry + 22} fontSize="11" fontWeight="600" textAnchor="end" fill={hasOnline ? '#059669' : '#dc2626'} style={{ pointerEvents: 'none' }}>
-                            {zoneNodes.map((n) => n.esp_code).join(', ') || 'Aucun ESP32'}
-                          </text>
-
-                          {/* Repère visuel si zone vide */}
-                          {!heatmapMode && !editMode && count === 0 && (
-                            <text x={zr.rx + zr.rw / 2} y={zr.ry + zr.rh / 2 + 10} fontSize="12" fontWeight="500" textAnchor="middle" fill="var(--muted)" opacity="0.7" style={{ pointerEvents: 'none' }}>
-                              Zone libre — Aucun ouvrier détecté
-                            </text>
-                          )}
 
                           {/* Mode Heatmap : densité centrée */}
                           {heatmapMode && !editMode && (
@@ -793,22 +773,26 @@ export default function FactoryMap({
                           <circle
                             cx={n.nx}
                             cy={n.ny}
-                            r="7"
+                            r="5"
                             fill={online ? '#059669' : '#dc2626'}
                             stroke="#ffffff"
-                            strokeWidth="2"
-                          />
-                          <text
-                            x={n.nx}
-                            y={n.ny + 17}
-                            fontSize="9.5"
-                            fontWeight="700"
-                            textAnchor="middle"
-                            fill={online ? '#047857' : '#b91c1c'}
-                            style={{ pointerEvents: 'none' }}
+                            strokeWidth="1.5"
                           >
-                            {n.esp_code}
-                          </text>
+                            <title>{n.esp_code} ({n.statut})</title>
+                          </circle>
+                          {(showBleHalo || editMode) && (
+                            <text
+                              x={n.nx}
+                              y={n.ny + 15}
+                              fontSize="9"
+                              fontWeight="600"
+                              textAnchor="middle"
+                              fill={online ? '#047857' : '#b91c1c'}
+                              style={{ pointerEvents: 'none' }}
+                            >
+                              {n.esp_code}
+                            </text>
+                          )}
                         </g>
                       );
                     })}
@@ -855,70 +839,7 @@ export default function FactoryMap({
                   {!editMode && !heatmapMode && (
                     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
                       {positionedWorkers.map(({ worker, x, y }) => {
-                        const lastSeen = worker.derniere_detection || worker.recorded_at;
-                        const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
-
-  // Trajectoire de l'ouvrier sélectionné (ordre chronologique, avec coordonnées (x, y) intra-zone si disponibles)
-  const trajectoryWaypoints = [];
-  if (selectedWorker && !editMode) {
-    const chrono = [...(trajectoryMoves || [])]
-      .filter((m) => m.zone_id)
-      .sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
-    const pointSequence = [];
-    chrono.forEach((m) => {
-      const hasCoords = Number.isFinite(m.pos_x) && Number.isFinite(m.pos_y);
-      const last = pointSequence[pointSequence.length - 1];
-      if (hasCoords) {
-        if (!last || Math.hypot((last.pos_x ?? 0) - m.pos_x, (last.pos_y ?? 0) - m.pos_y) >= 12) {
-          pointSequence.push({ zone_id: Number(m.zone_id), pos_x: m.pos_x, pos_y: m.pos_y, recorded_at: m.recorded_at, zone_nom: m.zone_nom });
-        }
-      } else if (!last || Number(last.zone_id) !== Number(m.zone_id)) {
-        pointSequence.push({ zone_id: Number(m.zone_id), pos_x: null, pos_y: null, recorded_at: m.recorded_at, zone_nom: m.zone_nom });
-      }
-    });
-    if (selectedWorker.zone_id) {
-      const hasLiveCoords = Number.isFinite(selectedWorker.pos_x) && Number.isFinite(selectedWorker.pos_y);
-      const last = pointSequence[pointSequence.length - 1];
-      if (!last || Number(last.zone_id) !== Number(selectedWorker.zone_id) || (hasLiveCoords && Math.hypot((last.pos_x ?? 0) - selectedWorker.pos_x, (last.pos_y ?? 0) - selectedWorker.pos_y) >= 12)) {
-        pointSequence.push({
-          zone_id: Number(selectedWorker.zone_id),
-          pos_x: hasLiveCoords ? selectedWorker.pos_x : null,
-          pos_y: hasLiveCoords ? selectedWorker.pos_y : null,
-          recorded_at: selectedWorker.derniere_detection || new Date().toISOString(),
-          zone_nom: selectedWorker.zone_nom,
-        });
-      }
-    }
-    pointSequence.forEach((item, idx) => {
-      const zr = zoneRects.find((z) => Number(z.id) === item.zone_id);
-      if (!zr && item.pos_x == null) return;
-      const x = item.pos_x != null ? item.pos_x : zr.rx + zr.rw / 2;
-      const y = item.pos_y != null ? item.pos_y : zr.ry + zr.rh / 2 + 12;
-      trajectoryWaypoints.push({
-        zone_id: item.zone_id,
-        x,
-        y,
-        label: item.zone_nom || zr?.nom || '',
-        time: item.recorded_at ? new Date(item.recorded_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
-        step: idx + 1,
-      });
-    });
-  }
-
-  const trajectoryPathPoints = [];
-  trajectoryWaypoints.forEach((pt, idx) => {
-    if (idx > 0) {
-      const prev = trajectoryWaypoints[idx - 1];
-      if (prev.zone_id !== pt.zone_id) {
-        const corridorY = MAP_H - 36;
-        trajectoryPathPoints.push(`${prev.x},${corridorY}`);
-        trajectoryPathPoints.push(`${pt.x},${corridorY}`);
-      }
-    }
-    trajectoryPathPoints.push(`${pt.x},${pt.y}`);
-  });
-
-  return (
+                        return (
                           <motion.div
                             key={worker.ouvrier_id}
                             className={`map-marker ${focusedWorkerId === worker.ouvrier_id ? 'map-marker-focused' : ''}`}
@@ -927,20 +848,19 @@ export default function FactoryMap({
                             transition={{ type: 'spring', stiffness: 110, damping: 18 }}
                             onClick={() => onSelectWorker(worker)}
                           >
-                            <WorkerAvatar photoUrl={worker.photo_url} name={worker.nom_complet} isPresent={true} size={42} />
+                            <WorkerAvatar photoUrl={worker.photo_url} name={worker.nom_complet} isPresent={true} size={26} />
                             {worker.niveau_batterie != null && worker.niveau_batterie < 20 && (
                               <span
                                 style={{
                                   position: 'absolute',
-                                  top: -4,
-                                  right: -4,
+                                  top: -5,
+                                  right: -6,
                                   background: '#d97706',
                                   color: '#fff',
-                                  fontSize: '0.6rem',
+                                  fontSize: '0.55rem',
                                   fontWeight: 700,
-                                  padding: '1px 4px',
+                                  padding: '0 3px',
                                   borderRadius: '999px',
-                                  boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
                                 }}
                                 title={`Batterie faible : ${worker.niveau_batterie}%`}
                               >
@@ -948,13 +868,19 @@ export default function FactoryMap({
                               </span>
                             )}
                             <div
-                              className="map-marker-label"
-                              style={worker.non_habilite ? { borderColor: '#ef4444', background: '#fef2f2', color: '#991b1b' } : undefined}
+                              style={{
+                                marginTop: '2px',
+                                fontSize: '0.68rem',
+                                fontWeight: 600,
+                                whiteSpace: 'nowrap',
+                                padding: worker.non_habilite ? '1px 5px' : '0 2px',
+                                borderRadius: '4px',
+                                color: worker.non_habilite ? '#b91c1c' : 'var(--text)',
+                                background: worker.non_habilite ? '#fef2f2' : 'rgba(255,255,255,0.75)',
+                                border: worker.non_habilite ? '1px solid #ef4444' : 'none',
+                              }}
                             >
-                              <div>{worker.non_habilite ? `⚠ ${worker.nom_complet}` : worker.nom_complet}</div>
-                              <div style={{ fontSize: '0.64rem', color: worker.non_habilite ? '#dc2626' : 'var(--success)', fontWeight: worker.non_habilite ? 700 : 500 }}>
-                                {worker.non_habilite ? 'Non habilité' : formatTimeAgo(lastSeen, nowMs)}
-                              </div>
+                              {worker.non_habilite ? `⚠ ${worker.nom_complet}` : worker.nom_complet}
                             </div>
                           </motion.div>
                         );
