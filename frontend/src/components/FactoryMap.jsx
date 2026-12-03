@@ -739,6 +739,22 @@ export default function FactoryMap({
                         : zType === 'restreinte'
                         ? '#f59e0b'
                         : '#60a5fa';
+                      const maxZoneCount = Math.max(
+                        1,
+                        ...zoneRects.map((z) => presentWorkers.filter((w) => w.zone_id === z.id).length)
+                      );
+                      const heatRatio = count / maxZoneCount;
+                      const heatFill =
+                        count === 0
+                          ? 'rgba(148, 163, 184, 0.14)'
+                          : heatRatio >= 0.7
+                          ? 'rgba(239, 68, 68, 0.28)'
+                          : heatRatio >= 0.35
+                          ? 'rgba(245, 158, 11, 0.24)'
+                          : 'rgba(37, 99, 235, 0.18)';
+                      const heatLabel =
+                        count === 0 ? 'Inoccupée' : heatRatio >= 0.7 ? 'Forte densité' : heatRatio >= 0.35 ? 'Densité modérée' : 'Faible densité';
+                      const sharePct = presentWorkers.length > 0 ? Math.round((count / presentWorkers.length) * 100) : 0;
                       const zoneFill = heatmapMode
                         ? heatFill
                         : bgImage
@@ -756,22 +772,6 @@ export default function FactoryMap({
                           : 'rgba(37, 99, 235, 0.10)';
 
                       const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
-                      const maxZoneCount = Math.max(
-                        1,
-                        ...zoneRects.map((z) => presentWorkers.filter((w) => w.zone_id === z.id).length)
-                      );
-                      const heatRatio = count / maxZoneCount;
-                      const heatFill =
-                        count === 0
-                          ? 'rgba(148, 163, 184, 0.14)'
-                          : heatRatio >= 0.7
-                          ? 'rgba(239, 68, 68, 0.28)'
-                          : heatRatio >= 0.35
-                          ? 'rgba(245, 158, 11, 0.24)'
-                          : 'rgba(37, 99, 235, 0.18)';
-                      const heatLabel =
-                        count === 0 ? 'Inoccupée' : heatRatio >= 0.7 ? 'Forte densité' : heatRatio >= 0.35 ? 'Densité modérée' : 'Faible densité';
-                      const sharePct = presentWorkers.length > 0 ? Math.round((count / presentWorkers.length) * 100) : 0;
 
   return (
                         <g key={zr.id}>
