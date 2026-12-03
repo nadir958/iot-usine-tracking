@@ -74,6 +74,8 @@ export default function FactoryMap({
   focusedWorkerId,
   selectedWorker = null,
   trajectoryMoves = [],
+  trajectoryDate = '',
+  onTrajectoryDateChange,
   onClearTrajectory,
   onRefresh,
   onSelectWorker,
@@ -536,8 +538,23 @@ export default function FactoryMap({
                 >
                   <Route size={13} />
                   <span>
-                    Trajectoire : {selectedWorker.nom_complet} ({trajectoryWaypoints.length} étape{trajectoryWaypoints.length > 1 ? 's' : ''})
+                    Trajet journée : {selectedWorker.nom_complet} ({trajectoryWaypoints.length} étape{trajectoryWaypoints.length > 1 ? 's' : ''})
                   </span>
+                  {onTrajectoryDateChange && (
+                    <input
+                      type="date"
+                      value={trajectoryDate}
+                      onChange={(e) => onTrajectoryDateChange(e.target.value)}
+                      style={{
+                        background: 'rgba(255,255,255,0.2)',
+                        color: '#fff',
+                        border: '1px solid rgba(255,255,255,0.4)',
+                        borderRadius: '0.35rem',
+                        padding: '0.1rem 0.3rem',
+                        fontSize: '0.7rem',
+                      }}
+                    />
+                  )}
                   {onClearTrajectory && (
                     <button
                       type="button"

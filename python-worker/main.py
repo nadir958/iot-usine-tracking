@@ -34,7 +34,9 @@ class WorkerState:
         self.badges: dict[str, BadgeInfo] = {}
         self.nodes: dict[str, EspNodeInfo] = {}
         self.last_live_zone: dict[str, int] = {}
+        self.last_live_esp: dict[str, str] = {}
         self.last_live_pos: dict[str, tuple[int, int] | None] = {}
+        self.last_saved_ts: dict[str, float] = {}
         self.last_metadata_load = 0.0
 
     def refresh_metadata(self, force: bool = False) -> None:
@@ -107,7 +109,7 @@ def on_message(client: mqtt.Client, userdata, msg: mqtt.MQTTMessage) -> None:
         battery_int = int(battery) if isinstance(battery, (int, float)) else None
 
         state.tracker.update(mac=mac, esp_code=esp_code, raw_rssi=rssi, battery=battery_int)
-        best = state.tracker.resolve_best_node(mac)
+        best = state.tracker.resolve_best_node(mac, current_esp=state.last_live_esp.get(mac), hysteresis_dbm=5)
         if best is None:
             continue
 
@@ -122,18 +124,38 @@ def on_message(client: mqtt.Client, userdata, msg: mqtt.MQTTMessage) -> None:
         except Exception as exc:
             logger.error("Erreur mise à jour badge %s : %s", mac, exc)
 
-        # Publier une notification live si la zone ou la position (x, y) a changé
+        # Publier en live et enregistrer le trajet continu si la zone ou la position (x, y) a changé
         with state.lock:
             nodes_map = dict(state.nodes)
         pos = state.tracker.resolve_position(mac, nodes_map)
         prev_pos = state.last_live_pos.get(mac)
+        zone_changed = state.last_live_zone.get(mac) != best_node.zone_id
         moved_in_zone = (
             pos is not None
-            and (prev_pos is None or abs(pos[0] - prev_pos[0]) >= 12 or abs(pos[1] - prev_pos[1]) >= 12)
+            and (prev_pos is None or abs(pos[0] - prev_pos[0]) >= 15 or abs(pos[1] - prev_pos[1]) >= 15)
         )
-        if state.last_live_zone.get(mac) != best_node.zone_id or moved_in_zone:
+        if zone_changed or moved_in_zone:
+            now_ts = time.time()
             state.last_live_zone[mac] = best_node.zone_id
+            state.last_live_esp[mac] = best_node.esp_code
             state.last_live_pos[mac] = pos
+
+            if zone_changed or (now_ts - state.last_saved_ts.get(mac, 0.0)) >= 3.0:
+                state.last_saved_ts[mac] = now_ts
+                try:
+                    state.db.insert_single_position(
+                        badge_info.ouvrier_id,
+                        badge_info.badge_id,
+                        best_node.zone_id,
+                        best_node.esp_node_id,
+                        smoothed_rssi,
+                        "present",
+                        pos[0] if pos else None,
+                        pos[1] if pos else None,
+                    )
+                except Exception as exc:
+                    logger.error("Erreur enregistrement trajet continu (%s) : %s", mac, exc)
+
             live_event = {
                 "ouvrier_id": badge_info.ouvrier_id,
                 "badge_mac": mac,
@@ -144,7 +166,7 @@ def on_message(client: mqtt.Client, userdata, msg: mqtt.MQTTMessage) -> None:
                 "battery": latest_battery,
                 "pos_x": pos[0] if pos else None,
                 "pos_y": pos[1] if pos else None,
-                "timestamp": int(time.time()),
+                "timestamp": int(now_ts),
             }
             client.publish(LIVE_TOPIC, json.dumps(live_event), qos=0)
 

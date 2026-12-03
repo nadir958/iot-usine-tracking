@@ -47,8 +47,8 @@ class RssiTracker:
                 battery=battery if battery is not None else (existing.battery if existing else None),
             )
 
-    def resolve_best_node(self, mac: str) -> tuple[str, int, int | None] | None:
-        """Retourne (esp_code, rssi_arrondi, battery) du nœud le plus proche, ou None si expiré."""
+    def resolve_best_node(self, mac: str, current_esp: str | None = None, hysteresis_dbm: int = 5) -> tuple[str, int, int | None] | None:
+        """Retourne (esp_code, rssi_arrondi, battery) avec hystérésis anti-rebond, ou None si expiré."""
         now = time.time()
         norm_mac = mac.strip().upper()
         with self._lock:
@@ -67,6 +67,10 @@ class RssiTracker:
                 return None
 
             best_esp, best_rec = max(active.items(), key=lambda item: item[1].smoothed_rssi)
+            if current_esp and current_esp in active and best_esp != current_esp:
+                cur_rec = active[current_esp]
+                if (best_rec.smoothed_rssi - cur_rec.smoothed_rssi) < hysteresis_dbm:
+                    return current_esp, round(cur_rec.smoothed_rssi), cur_rec.battery
             return best_esp, round(best_rec.smoothed_rssi), best_rec.battery
 
     def resolve_position(self, mac: str, nodes_by_code: dict) -> tuple[int, int] | None:

@@ -50,6 +50,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
   }
   const [recentMoves, setRecentMoves] = useState([]);
   const [loadingMoves, setLoadingMoves] = useState(false);
+  const [trajectoryDate, setTrajectoryDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   // Point 9 : Replay Historique (Time-Scrubber)
   const [replayMode, setReplayMode] = useState(false);
@@ -114,17 +115,27 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
     return () => clearInterval(timer);
   }, []);
 
-  async function openWorkerPopup(worker) {
-    setPopupWorker(worker);
+  async function fetchWorkerDayTrajectory(worker, dateStr) {
     setLoadingMoves(true);
     try {
-      const data = await apiFetch(`/historique?ouvrier_id=${worker.ouvrier_id}&limit=10`);
+      const params = new URLSearchParams({
+        ouvrier_id: String(worker.ouvrier_id),
+        from: `${dateStr}T00:00:00Z`,
+        to: `${dateStr}T23:59:59Z`,
+        limit: '500',
+      });
+      const data = await apiFetch(`/historique?${params.toString()}`);
       setRecentMoves(Array.isArray(data) ? data : []);
     } catch {
       setRecentMoves([]);
     } finally {
       setLoadingMoves(false);
     }
+  }
+
+  async function openWorkerPopup(worker) {
+    setPopupWorker(worker);
+    await fetchWorkerDayTrajectory(worker, trajectoryDate);
   }
 
   const total = stats.total_ouvriers || 0;
@@ -237,6 +248,11 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
           focusedWorkerId={focusedWorkerId}
           selectedWorker={popupWorker}
           trajectoryMoves={recentMoves}
+          trajectoryDate={trajectoryDate}
+          onTrajectoryDateChange={(nextDate) => {
+            setTrajectoryDate(nextDate);
+            if (popupWorker) fetchWorkerDayTrajectory(popupWorker, nextDate);
+          }}
           onClearTrajectory={() => { setPopupWorker(null); setRecentMoves([]); }}
           onRefresh={onRefresh}
           onSelectWorker={openWorkerPopup}

@@ -5,16 +5,21 @@ const minsAgo = (m) => new Date(now - m * 60_000).toISOString();
 
 const state = {
   zones: [
-    { id: 1, nom: 'Atelier Assemblage', description: 'Zone principale de montage', zone_type: 'normale', plan_x: 40, plan_y: 40, plan_w: 390, plan_h: 320 },
-    { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', zone_type: 'restreinte', plan_x: 470, plan_y: 40, plan_w: 390, plan_h: 320 },
+    { id: 1, nom: 'Atelier Assemblage', description: 'Zone principale de montage', zone_type: 'normale', plan_x: 32, plan_y: 32, plan_w: 400, plan_h: 298 },
+    { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', zone_type: 'restreinte', plan_x: 468, plan_y: 32, plan_w: 400, plan_h: 298 },
+    { id: 3, nom: 'Entrée Usine', description: 'Pointeuse et portail d’accès principal', zone_type: 'normale', plan_x: 32, plan_y: 342, plan_w: 155, plan_h: 62 },
+    { id: 4, nom: 'Couloir / Piste', description: 'Piste principale reliant les ateliers', zone_type: 'normale', plan_x: 198, plan_y: 342, plan_w: 670, plan_h: 62 },
   ],
   nodes: [
     { id: 1, esp_code: 'esp32_01', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 72, plan_y: 88, uptime_pct: 99.6, offline_minutes: 0, outage_alert: false },
     { id: 2, esp_code: 'esp32_03', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 395, plan_y: 88, uptime_pct: 99.2, offline_minutes: 0, outage_alert: false },
-    { id: 3, esp_code: 'esp32_04', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 235, plan_y: 332, uptime_pct: 98.9, offline_minutes: 0, outage_alert: false },
+    { id: 3, esp_code: 'esp32_04', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 235, plan_y: 302, uptime_pct: 98.9, offline_minutes: 0, outage_alert: false },
     { id: 4, esp_code: 'esp32_02', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', plan_x: 502, plan_y: 88, uptime_pct: 97.8, offline_minutes: 0, outage_alert: false },
     { id: 5, esp_code: 'esp32_05', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', plan_x: 825, plan_y: 88, uptime_pct: 98.5, offline_minutes: 0, outage_alert: false },
-    { id: 6, esp_code: 'esp32_06', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', plan_x: 665, plan_y: 332, uptime_pct: 99.1, offline_minutes: 0, outage_alert: false },
+    { id: 6, esp_code: 'esp32_06', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', plan_x: 665, plan_y: 302, uptime_pct: 99.1, offline_minutes: 0, outage_alert: false },
+    { id: 7, esp_code: 'esp32_entree', zone_id: 3, zone_nom: 'Entrée Usine', statut: 'online', plan_x: 110, plan_y: 382, uptime_pct: 99.9, offline_minutes: 0, outage_alert: false },
+    { id: 8, esp_code: 'esp32_piste_1', zone_id: 4, zone_nom: 'Couloir / Piste', statut: 'online', plan_x: 340, plan_y: 382, uptime_pct: 99.5, offline_minutes: 0, outage_alert: false },
+    { id: 9, esp_code: 'esp32_piste_2', zone_id: 4, zone_nom: 'Couloir / Piste', statut: 'online', plan_x: 680, plan_y: 382, uptime_pct: 99.4, offline_minutes: 0, outage_alert: false },
   ],
   ouvriers: [
     { id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Opérateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
@@ -114,12 +119,16 @@ const state = {
     },
   ],
   historique: [
-    { id: 106, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -57, pos_x: 165, pos_y: 175, statut: 'present', recorded_at: minsAgo(5) },
-    { id: 105, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -64, pos_x: 655, pos_y: 195, statut: 'present', recorded_at: minsAgo(5) },
-    { id: 104, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -59, pos_x: 275, pos_y: 245, statut: 'present', recorded_at: minsAgo(10) },
-    { id: 103, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -71, pos_x: 340, pos_y: 190, statut: 'present', recorded_at: minsAgo(10) },
-    { id: 102, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -66, pos_x: 560, pos_y: 160, statut: 'present', recorded_at: minsAgo(15) },
-    { id: 101, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: null, zone_nom: null, rssi: null, pos_x: null, pos_y: null, statut: 'absent', recorded_at: minsAgo(15) },
+    { id: 110, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -57, pos_x: 115, pos_y: 135, statut: 'present', recorded_at: minsAgo(5) },
+    { id: 109, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -60, pos_x: 335, pos_y: 375, statut: 'present', recorded_at: minsAgo(12) },
+    { id: 108, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -63, pos_x: 560, pos_y: 165, statut: 'present', recorded_at: minsAgo(25) },
+    { id: 107, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -61, pos_x: 520, pos_y: 375, statut: 'present', recorded_at: minsAgo(35) },
+    { id: 106, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -59, pos_x: 275, pos_y: 235, statut: 'present', recorded_at: minsAgo(90) },
+    { id: 105, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -62, pos_x: 245, pos_y: 375, statut: 'present', recorded_at: minsAgo(115) },
+    { id: 104, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 3, zone_nom: 'Entrée Usine', rssi: -55, pos_x: 105, pos_y: 375, statut: 'present', recorded_at: minsAgo(120) },
+    { id: 103, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -64, pos_x: 545, pos_y: 135, statut: 'present', recorded_at: minsAgo(5) },
+    { id: 102, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -65, pos_x: 590, pos_y: 375, statut: 'present', recorded_at: minsAgo(40) },
+    { id: 101, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 3, zone_nom: 'Entrée Usine', rssi: -58, pos_x: 108, pos_y: 375, statut: 'present', recorded_at: minsAgo(110) },
   ],
 };
 

@@ -164,3 +164,26 @@ class DatabaseClient:
                 """,
                 rows,
             )
+
+    def insert_single_position(
+        self,
+        ouvrier_id: int,
+        badge_id: int,
+        zone_id: int | None,
+        esp_node_id: int | None,
+        rssi: int | None,
+        statut: str,
+        pos_x: int | None,
+        pos_y: int | None,
+    ) -> None:
+        """Enregistre immédiatement un point de trajet continu lors d'un déplacement."""
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO historique_positions
+                    (ouvrier_id, badge_id, zone_id, esp_node_id, rssi, statut, pos_x, pos_y)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (ouvrier_id, badge_id, zone_id, esp_node_id, rssi, statut, pos_x, pos_y),
+            )
