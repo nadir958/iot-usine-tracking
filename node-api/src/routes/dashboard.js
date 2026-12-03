@@ -22,6 +22,8 @@ router.get('/live', async (req, res) => {
         b.mac_address,
         b.niveau_batterie,
         b.derniere_detection,
+        COALESCE(b.is_stationary, FALSE) AS badge_stationary,
+        b.stationary_since,
         hp.zone_id,
         z.nom AS zone_nom,
         z.zone_type,
@@ -310,8 +312,10 @@ router.get('/alerts/active', async (req, res) => {
       pool.query(`
         SELECT DISTINCT ON (o.id)
           o.id AS ouvrier_id, o.nom_complet, hp.zone_id, z.nom AS zone_nom,
-          COALESCE(hp.statut, 'absent') AS statut, hp.recorded_at
+          COALESCE(hp.statut, 'absent') AS statut, hp.recorded_at,
+          COALESCE(b.is_stationary, FALSE) AS badge_stationary, b.stationary_since
         FROM ouvriers o
+        LEFT JOIN badges b ON b.ouvrier_id = o.id
         LEFT JOIN historique_positions hp ON hp.ouvrier_id = o.id
         LEFT JOIN zones z ON z.id = hp.zone_id
         WHERE o.actif = TRUE

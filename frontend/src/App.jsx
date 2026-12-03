@@ -146,6 +146,7 @@ export default function App() {
             rssi: evt.rssi,
             pos_x: evt.pos_x ?? w.pos_x ?? null,
             pos_y: evt.pos_y ?? w.pos_y ?? null,
+            badge_stationary: evt.badge_stationary !== undefined ? Boolean(evt.badge_stationary) : Boolean(w.badge_stationary),
             niveau_batterie: evt.battery ?? w.niveau_batterie,
             derniere_detection: evt.timestamp ? new Date(evt.timestamp * 1000).toISOString() : new Date().toISOString(),
             statut: 'present',

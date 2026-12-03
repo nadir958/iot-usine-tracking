@@ -10,6 +10,8 @@ const DEFAULT_ALERT_RULES = {
   maxCapacityEnabled: true,
   defaultMaxCapacity: 15,
   zoneMaxCapacities: {},
+  stationaryBadgeEnabled: true,
+  stationaryMinutes: 15,
   emailEnabled: false,
   emailRecipients: '',
   whatsappEnabled: false,
@@ -46,6 +48,8 @@ async function saveAlertRulesConfig(input) {
     zoneMaxCapacities: typeof input.zoneMaxCapacities === 'object' && input.zoneMaxCapacities !== null
       ? input.zoneMaxCapacities
       : current.zoneMaxCapacities,
+    stationaryBadgeEnabled: input.stationaryBadgeEnabled !== undefined ? Boolean(input.stationaryBadgeEnabled) : current.stationaryBadgeEnabled,
+    stationaryMinutes: Math.max(5, Math.min(240, Number(input.stationaryMinutes ?? current.stationaryMinutes) || 15)),
     emailEnabled: input.emailEnabled !== undefined ? Boolean(input.emailEnabled) : current.emailEnabled,
     emailRecipients: String(input.emailRecipients ?? current.emailRecipients).trim().slice(0, 500),
     whatsappEnabled: input.whatsappEnabled !== undefined ? Boolean(input.whatsappEnabled) : current.whatsappEnabled,
@@ -129,6 +133,25 @@ function evaluateRulesSnapshot(liveWorkers, zones, rules, now = new Date()) {
           zone_id: zId,
           ouvrier_id: null,
           message: `Seuil Max dépassé en ${z?.nom || `Zone ${zId}`} : ${list.length}/${maxCap} ouvriers`,
+        });
+      }
+    }
+  }
+
+  // 4. Badge posé / Signal RSSI anormalement stable
+  if (rules.stationaryBadgeEnabled) {
+    for (const w of present) {
+      if (!w.badge_stationary) continue;
+      const since = w.stationary_since;
+      const mins = since ? Math.max(0, Math.round((now.getTime() - new Date(since).getTime()) / 60000)) : Number(rules.stationaryMinutes || 15);
+      if (!since || mins >= Number(rules.stationaryMinutes || 15)) {
+        alerts.push({
+          key: `stationary_${w.ouvrier_id}`,
+          rule_type: 'badge_stationary',
+          severity: 'warning',
+          zone_id: Number(w.zone_id),
+          ouvrier_id: w.ouvrier_id,
+          message: `Badge posé / immobile : ${w.nom_complet} (${w.zone_nom || 'zone'})`,
         });
       }
     }

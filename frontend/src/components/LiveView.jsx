@@ -409,6 +409,11 @@ export default function LiveView({ stats, zones, nodes = [], equipments = [], li
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 600, fontSize: '0.82rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {w.nom_complet}
+                        {w.badge_stationary && (
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                            Badge posé ?
+                          </span>
+                        )}
                       </div>
                       <div style={{ color: 'var(--muted)', fontSize: '0.7rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {w.zone_nom || 'Hors zone'} • {formatTimeAgo(lastSeen, nowMs)}

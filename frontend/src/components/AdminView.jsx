@@ -77,6 +77,8 @@ export default function AdminView({
     alertWeekends: true,
     maxCapacityEnabled: true,
     defaultMaxCapacity: 15,
+    stationaryBadgeEnabled: true,
+    stationaryMinutes: 15,
     emailEnabled: false,
     emailRecipients: '',
     whatsappEnabled: false,
@@ -765,6 +767,24 @@ export default function AdminView({
                         type="checkbox"
                         checked={Boolean(alertRules.maxCapacityEnabled)}
                         onChange={(e) => setAlertRules((r) => ({ ...r, maxCapacityEnabled: e.target.checked }))}
+                      />
+                    </div>
+                  </SettingRow>
+                  <SettingRow title="Badge posé (RSSI stable)" description="Détecte un signal anormalement plat (badge posé sur une table).">
+                    <div className="flex items-center gap-2 text-xs">
+                      <input
+                        className="input w-20 text-xs"
+                        type="number"
+                        min={5}
+                        max={240}
+                        value={alertRules.stationaryMinutes}
+                        onChange={(e) => setAlertRules((r) => ({ ...r, stationaryMinutes: Number(e.target.value) }))}
+                      />
+                      <span className="text-muted">min</span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(alertRules.stationaryBadgeEnabled)}
+                        onChange={(e) => setAlertRules((r) => ({ ...r, stationaryBadgeEnabled: e.target.checked }))}
                       />
                     </div>
                   </SettingRow>

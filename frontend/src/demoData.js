@@ -94,7 +94,7 @@ const state = {
       ouvrier_id: 4, matricule: 'OUV-004', nom_complet: 'Hamza Tazi', poste: 'Soudeur',
       photo_url: null, notify_on_move: true, mac_address: 'AA:BB:CC:11:22:35', niveau_batterie: 74,
       derniere_detection: minsAgo(0.5), zone_id: 1, zone_nom: 'Atelier Assemblage', zone_type: 'normale',
-      non_habilite: false, rssi: -63, pos_x: 350, pos_y: 120, statut: 'present', recorded_at: minsAgo(3),
+      non_habilite: false, badge_stationary: true, rssi: -63, pos_x: 350, pos_y: 120, statut: 'present', recorded_at: minsAgo(3),
     },
     {
       ouvrier_id: 5, matricule: 'OUV-005', nom_complet: 'Nadia Berrada', poste: 'Opérateur Assemblage',
@@ -578,6 +578,8 @@ export async function handleDemoRequest(path, options = {}) {
         alertWeekends: true,
         maxCapacityEnabled: true,
         defaultMaxCapacity: 15,
+        stationaryBadgeEnabled: true,
+        stationaryMinutes: 15,
         zoneMaxCapacities: {},
         emailEnabled: false,
         emailRecipients: 'hse@usine.ma',
@@ -624,9 +626,21 @@ export async function handleDemoRequest(path, options = {}) {
     };
   }
   if (cleanPath === '/alerts/active') {
-    const rules = state.alertRules || { loneWorkerEnabled: true, maxCapacityEnabled: true, defaultMaxCapacity: 15 };
+    const rules = state.alertRules || { loneWorkerEnabled: true, maxCapacityEnabled: true, stationaryBadgeEnabled: true, defaultMaxCapacity: 15 };
     const active = [];
     const present = state.liveWorkers.filter((w) => w.statut === 'present' && w.zone_id);
+    if (rules.stationaryBadgeEnabled !== false) {
+      present.filter((w) => w.badge_stationary).forEach((w) => {
+        active.push({
+          key: `stationary_${w.ouvrier_id}`,
+          rule_type: 'badge_stationary',
+          severity: 'warning',
+          zone_id: w.zone_id,
+          ouvrier_id: w.ouvrier_id,
+          message: `Badge posé / immobile : ${w.nom_complet} (${w.zone_nom})`,
+        });
+      });
+    }
     if (rules.loneWorkerEnabled) {
       state.zones.filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger').forEach((z) => {
         const inZone = present.filter((w) => w.zone_id === z.id);

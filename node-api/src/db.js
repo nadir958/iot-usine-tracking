@@ -86,6 +86,11 @@ async function ensureDefaultAdmin() {
     ADD COLUMN IF NOT EXISTS plan_y INTEGER
   `);
   await pool.query(`
+    ALTER TABLE badges
+    ADD COLUMN IF NOT EXISTS is_stationary BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS stationary_since TIMESTAMPTZ
+  `);
+  await pool.query(`
     ALTER TABLE historique_positions
     ADD COLUMN IF NOT EXISTS pos_x INTEGER,
     ADD COLUMN IF NOT EXISTS pos_y INTEGER

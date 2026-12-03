@@ -1,6 +1,8 @@
 """Filtrage RSSI et résolution de la zone la plus proche par badge BLE."""
 
-from dataclasses import dataclass
+from collections import deque
+from dataclasses import dataclass, field
+import statistics
 import threading
 import time
 
@@ -12,6 +14,7 @@ class NodeReading:
     smoothed_rssi: float
     last_seen: float
     battery: int | None = None
+    recent_raw: deque = field(default_factory=lambda: deque(maxlen=120))
 
 
 class RssiTracker:
@@ -38,13 +41,17 @@ class RssiTracker:
             existing = badge_nodes.get(esp_code)
             if existing is None or (now - existing.last_seen) > self._stale_seconds:
                 smoothed = float(raw_rssi)
+                history = deque([(now, raw_rssi)], maxlen=120)
             else:
                 smoothed = self._alpha * raw_rssi + (1.0 - self._alpha) * existing.smoothed_rssi
+                history = existing.recent_raw
+                history.append((now, raw_rssi))
 
             badge_nodes[esp_code] = NodeReading(
                 smoothed_rssi=smoothed,
                 last_seen=now,
                 battery=battery if battery is not None else (existing.battery if existing else None),
+                recent_raw=history,
             )
 
     def resolve_best_node(self, mac: str, current_esp: str | None = None, hysteresis_dbm: int = 5) -> tuple[str, int, int | None] | None:
@@ -131,3 +138,25 @@ class RssiTracker:
         if weight_sum <= 0:
             return None
         return round(wx_sum / weight_sum), round(wy_sum / weight_sum)
+
+    def is_badge_stationary(self, mac: str, min_minutes: int = 10, max_std_dbm: float = 1.2) -> bool:
+        """Détecte un signal RSSI anormalement plat (badge posé sur une table)."""
+        now = time.time()
+        norm_mac = mac.strip().upper()
+        with self._lock:
+            badge_nodes = self._readings.get(norm_mac)
+            if not badge_nodes:
+                return False
+            active = [rec for rec in badge_nodes.values() if (now - rec.last_seen) <= self._stale_seconds]
+            if not active:
+                return False
+            best_rec = max(active, key=lambda rec: rec.smoothed_rssi)
+            samples = [(ts, val) for ts, val in best_rec.recent_raw if (now - ts) <= max(min_minutes, 15) * 60]
+
+        if len(samples) < 6:
+            return False
+        span_seconds = samples[-1][0] - samples[0][0]
+        if span_seconds < min_minutes * 60:
+            return False
+        std_val = statistics.pstdev([val for _, val in samples])
+        return std_val <= max_std_dbm

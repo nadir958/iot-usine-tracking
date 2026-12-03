@@ -119,8 +119,9 @@ def on_message(client: mqtt.Client, userdata, msg: mqtt.MQTTMessage) -> None:
         if best_node is None:
             continue
 
+        stationary = state.tracker.is_badge_stationary(mac)
         try:
-            state.db.update_badge_telemetry(badge_info.badge_id, latest_battery)
+            state.db.update_badge_telemetry(badge_info.badge_id, latest_battery, is_stationary=stationary)
         except Exception as exc:
             logger.error("Erreur mise à jour badge %s : %s", mac, exc)
 
@@ -164,6 +165,7 @@ def on_message(client: mqtt.Client, userdata, msg: mqtt.MQTTMessage) -> None:
                 "esp_code": best_node.esp_code,
                 "rssi": smoothed_rssi,
                 "battery": latest_battery,
+                "badge_stationary": stationary,
                 "pos_x": pos[0] if pos else None,
                 "pos_y": pos[1] if pos else None,
                 "timestamp": int(now_ts),

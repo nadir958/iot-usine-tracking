@@ -929,6 +929,24 @@ export default function FactoryMap({
                             onClick={() => onSelectWorker(worker)}
                           >
                             <WorkerAvatar photoUrl={worker.photo_url} name={worker.nom_complet} isPresent={true} size={26} />
+                            {worker.badge_stationary && (
+                              <span
+                                style={{
+                                  position: 'absolute',
+                                  top: -5,
+                                  left: -6,
+                                  background: '#d97706',
+                                  color: '#fff',
+                                  fontSize: '0.55rem',
+                                  fontWeight: 700,
+                                  padding: '0 4px',
+                                  borderRadius: '999px',
+                                }}
+                                title="Signal RSSI trop stable : badge potentiellement posé"
+                              >
+                                ⏸
+                              </span>
+                            )}
                             {worker.niveau_batterie != null && worker.niveau_batterie < 20 && (
                               <span
                                 style={{

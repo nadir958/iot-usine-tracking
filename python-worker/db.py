@@ -130,23 +130,32 @@ class DatabaseClient:
             except Exception:
                 conn.rollback()
 
-    def update_badge_telemetry(self, badge_id: int, battery: int | None) -> None:
-        """Met à jour la dernière détection et le niveau de batterie d'un badge."""
+    def update_badge_telemetry(self, badge_id: int, battery: int | None, is_stationary: bool = False) -> None:
+        """Met à jour la dernière détection, la batterie et l'état d'immobilité d'un badge."""
         conn = self._get_conn()
         with conn.cursor() as cur:
             if battery is not None:
                 cur.execute(
                     """
                     UPDATE badges
-                    SET derniere_detection = NOW(), niveau_batterie = %s
+                    SET derniere_detection = NOW(),
+                        niveau_batterie = %s,
+                        is_stationary = %s,
+                        stationary_since = CASE WHEN %s THEN COALESCE(stationary_since, NOW()) ELSE NULL END
                     WHERE id = %s
                     """,
-                    (battery, badge_id),
+                    (battery, is_stationary, is_stationary, badge_id),
                 )
             else:
                 cur.execute(
-                    "UPDATE badges SET derniere_detection = NOW() WHERE id = %s",
-                    (badge_id,),
+                    """
+                    UPDATE badges
+                    SET derniere_detection = NOW(),
+                        is_stationary = %s,
+                        stationary_since = CASE WHEN %s THEN COALESCE(stationary_since, NOW()) ELSE NULL END
+                    WHERE id = %s
+                    """,
+                    (is_stationary, is_stationary, badge_id),
                 )
 
     def insert_position_snapshots(self, rows: list[tuple]) -> None:
