@@ -66,6 +66,7 @@ function getInitialNodePositions(nodes, zoneRects) {
 export default function FactoryMap({
   zones,
   nodes,
+  equipments = [],
   liveWorkers,
   nowMs,
   formatTimeAgo,
@@ -671,30 +672,52 @@ export default function FactoryMap({
                       </g>
                     )}
 
-                    {/* Plan d'usine épuré (équipements discrets sur les 4 ateliers) */}
+                    {/* Plan d'usine épuré (équipements personnalisés ou discrets) */}
                     {!bgImage && showEquipment && (
                       <g style={{ pointerEvents: 'none' }}>
-                        {/* Silhouettes d'équipements industriels sobres */}
-                        <g fill="rgba(100, 116, 139, 0.14)" stroke="rgba(100, 116, 139, 0.25)" strokeWidth="1">
-                          {/* Haut-Gauche : Atelier Assemblage */}
-                          <rect x="55" y="58" width="150" height="22" rx="3" />
-                          <rect x="55" y="96" width="150" height="22" rx="3" />
-                          <rect x="235" y="58" width="58" height="60" rx="3" />
-                          {/* Haut-Droite : Entrepôt Logistique */}
-                          <rect x="490" y="58" width="22" height="96" rx="2" />
-                          <rect x="530" y="58" width="22" height="96" rx="2" />
-                          <rect x="570" y="58" width="22" height="96" rx="2" />
-                          <rect x="635" y="60" width="130" height="24" rx="3" />
-                          <rect x="635" y="100" width="130" height="24" rx="3" />
-                          {/* Bas-Gauche : Atelier Soudure & Usinage */}
-                          <rect x="55" y="330" width="140" height="24" rx="3" />
-                          <rect x="55" y="370" width="140" height="24" rx="3" />
-                          <rect x="235" y="330" width="68" height="64" rx="3" />
-                          {/* Bas-Droite : Contrôle Qualité & Maintenance */}
-                          <rect x="500" y="330" width="115" height="26" rx="3" />
-                          <rect x="640" y="330" width="115" height="26" rx="3" />
-                          <rect x="500" y="372" width="115" height="26" rx="3" />
-                        </g>
+                        {equipments.length > 0 ? (
+                          equipments.map((eq) => (
+                            <g key={eq.id}>
+                              <rect
+                                x={eq.x}
+                                y={eq.y}
+                                width={eq.w}
+                                height={eq.h}
+                                rx="3"
+                                fill="rgba(100, 116, 139, 0.16)"
+                                stroke="rgba(100, 116, 139, 0.35)"
+                                strokeWidth="1"
+                              />
+                              <text
+                                x={eq.x + eq.w / 2}
+                                y={eq.y + eq.h / 2 + 3}
+                                fontSize="8.5"
+                                fontWeight="600"
+                                textAnchor="middle"
+                                fill="var(--muted)"
+                              >
+                                {eq.label}
+                              </text>
+                            </g>
+                          ))
+                        ) : (
+                          <g fill="rgba(100, 116, 139, 0.14)" stroke="rgba(100, 116, 139, 0.25)" strokeWidth="1">
+                            <rect x="55" y="58" width="150" height="22" rx="3" />
+                            <rect x="55" y="96" width="150" height="22" rx="3" />
+                            <rect x="235" y="58" width="58" height="60" rx="3" />
+                            <rect x="490" y="58" width="22" height="96" rx="2" />
+                            <rect x="530" y="58" width="22" height="96" rx="2" />
+                            <rect x="570" y="58" width="22" height="96" rx="2" />
+                            <rect x="635" y="60" width="130" height="24" rx="3" />
+                            <rect x="635" y="100" width="130" height="24" rx="3" />
+                            <rect x="55" y="330" width="140" height="24" rx="3" />
+                            <rect x="55" y="370" width="140" height="24" rx="3" />
+                            <rect x="235" y="330" width="68" height="64" rx="3" />
+                            <rect x="500" y="330" width="115" height="26" rx="3" />
+                            <rect x="640" y="330" width="115" height="26" rx="3" />
+                            <rect x="500" y="372" width="115" height="26" rx="3" />
+                          </g>
+                        )}
                       </g>
                     )}
 

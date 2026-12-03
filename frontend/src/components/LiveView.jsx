@@ -20,7 +20,7 @@ function formatExactTime(isoDate) {
   return new Date(isoDate).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
-export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConnected, isAdmin, showTechDiag = false, floorplanImage = '', onRefresh, onOpenProfile, onSimulateMove }) {
+export default function LiveView({ stats, zones, nodes = [], equipments = [], liveWorkers, wsConnected, isAdmin, showTechDiag = false, floorplanImage = '', onRefresh, onOpenProfile, onSimulateMove }) {
   const [query, setQuery] = useState('');
   const [nowMs, setNowMs] = useState(Date.now());
   const [focusedWorkerId, setFocusedWorkerId] = useState(null);
@@ -245,6 +245,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
         <FactoryMap
           zones={zones}
           nodes={nodes}
+          equipments={equipments}
           liveWorkers={displayedWorkers}
           nowMs={nowMs}
           formatTimeAgo={formatTimeAgo}

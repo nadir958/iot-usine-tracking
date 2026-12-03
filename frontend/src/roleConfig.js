@@ -11,7 +11,7 @@ export const ROLE_LABELS = {
 export const ROLE_CONFIG = {
   admin: {
     defaultTab: 'live',
-    allowedTabs: ['live', 'analytics', 'history', 'admin'],
+    allowedTabs: ['live', 'map_editor', 'analytics', 'history', 'admin'],
     canEditMap: true,
     canManageTech: true,
     canManageUsers: true,
@@ -29,7 +29,7 @@ export const ROLE_CONFIG = {
   },
   directeur_technique: {
     defaultTab: 'analytics',
-    allowedTabs: ['analytics', 'live', 'history'],
+    allowedTabs: ['analytics', 'live', 'map_editor', 'history'],
     canEditMap: true,
     canManageTech: false,
     canManageUsers: false,
@@ -38,7 +38,7 @@ export const ROLE_CONFIG = {
   },
   ingenieur: {
     defaultTab: 'live',
-    allowedTabs: ['live', 'history', 'admin'],
+    allowedTabs: ['live', 'map_editor', 'history', 'admin'],
     canEditMap: true,
     canManageTech: true,
     canManageUsers: false,

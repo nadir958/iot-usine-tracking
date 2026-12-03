@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import { BarChart3, BatteryWarning, Bell, CheckCircle2, History, LogOut, Moon, Radio, Settings, ShieldAlert, Sun, Tv, X } from 'lucide-react';
+import { BarChart3, BatteryWarning, Bell, CheckCircle2, History, Layers, LogOut, Moon, Radio, Settings, ShieldAlert, Sun, Tv, X } from 'lucide-react';
 import { apiFetch, getToken, IS_DEMO, setToken } from './api';
 import Login from './components/Login';
 import LiveView from './components/LiveView';
+import MapEditorView from './components/MapEditorView';
 import AnalyticsView from './components/AnalyticsView';
 import HistoryView from './components/HistoryView';
 import AdminView from './components/AdminView';
@@ -31,6 +32,7 @@ export default function App() {
   const [floorplanImage, setFloorplanImage] = useState('');
   const [branding, setBranding] = useState({ companyName: '', brandBadge: 'IoT' });
   const [habilitations, setHabilitations] = useState([]);
+  const [equipments, setEquipments] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -85,11 +87,12 @@ export default function App() {
       apiFetch('/settings/floorplan'),
       apiFetch('/settings/branding'),
       apiFetch('/habilitations'),
+      apiFetch('/map/equipments'),
     ];
     if (user?.role === 'admin') {
       requests.push(apiFetch('/users'));
     }
-    const [s, z, o, b, n, l, notifCfg, schedCfg, floorCfg, brandCfg, habs, u] = await Promise.all(requests);
+    const [s, z, o, b, n, l, notifCfg, schedCfg, floorCfg, brandCfg, habs, eqs, u] = await Promise.all(requests);
     setStats(s);
     setZones(z);
     setOuvriers(o);
@@ -101,6 +104,7 @@ export default function App() {
     setFloorplanImage(floorCfg?.image ?? '');
     setBranding({ companyName: brandCfg?.companyName || '', brandBadge: brandCfg?.brandBadge || 'IoT' });
     setHabilitations(Array.isArray(habs) ? habs : []);
+    setEquipments(Array.isArray(eqs) ? eqs : []);
     if (u) setUsers(u);
   }, [user?.role]);
 
@@ -196,6 +200,15 @@ export default function App() {
               title="Temps Réel"
             >
               <Radio size={17} /> <span className="tab-text">Temps Réel</span>
+            </button>
+          )}
+          {roleCfg.allowedTabs.includes('map_editor') && (
+            <button
+              className={`tab-btn ${tab === 'map_editor' && !profileWorker ? 'active' : ''}`}
+              onClick={() => { setProfileWorker(null); setTab('map_editor'); }}
+              title="Éditeur de Plan & Versions"
+            >
+              <Layers size={17} /> <span className="tab-text">Éditeur Plan</span>
             </button>
           )}
           {roleCfg.allowedTabs.includes('analytics') && (
@@ -308,6 +321,7 @@ export default function App() {
                 stats={stats}
                 zones={zones}
                 nodes={nodes}
+                equipments={equipments}
                 liveWorkers={liveWorkers}
                 wsConnected={wsConnected}
                 isAdmin={roleCfg.canEditMap}
@@ -344,6 +358,15 @@ export default function App() {
                     )
                   );
                 }}
+              />
+            )}
+            {tab === 'map_editor' && roleCfg.allowedTabs.includes('map_editor') && (
+              <MapEditorView
+                zones={zones}
+                nodes={nodes}
+                equipments={equipments}
+                floorplanImage={floorplanImage}
+                onRefresh={loadAll}
               />
             )}
             {tab === 'analytics' && roleCfg.allowedTabs.includes('analytics') && (

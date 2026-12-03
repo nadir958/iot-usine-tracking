@@ -456,6 +456,72 @@ export async function handleDemoRequest(path, options = {}) {
     }
     return { interval_seconds: state.schedulerInterval ?? 300 };
   }
+  if (cleanPath === '/map/equipments') {
+    if (!state.equipments) {
+      state.equipments = [
+        { id: 'eq_1', label: 'Ligne Assemblage A', x: 55, y: 58, w: 150, h: 22 },
+        { id: 'eq_2', label: 'Convoyeur B', x: 55, y: 96, w: 150, h: 22 },
+        { id: 'eq_3', label: 'Rayonnage 1', x: 490, y: 58, w: 22, h: 96 },
+        { id: 'eq_4', label: 'Poste Soudure', x: 55, y: 330, w: 140, h: 24 },
+        { id: 'eq_5', label: 'Banc Test', x: 500, y: 330, w: 115, h: 26 },
+      ];
+    }
+    if (method === 'PUT') {
+      state.equipments = Array.isArray(body.equipments) ? body.equipments : [];
+    }
+    return [...state.equipments];
+  }
+  if (cleanPath === '/map/versions') {
+    if (!state.mapVersions) {
+      state.mapVersions = [
+        {
+          id: 1,
+          name: 'Plan Usine V1 (Initial)',
+          is_active: true,
+          created_at: minsAgo(60),
+          snapshot_json: {
+            zones: [...state.zones],
+            nodes: [...state.nodes],
+            equipments: state.equipments || [],
+            floorplan_image: state.floorplanImage || '',
+          },
+        },
+      ];
+    }
+    if (method === 'POST') {
+      if (body.activate !== false) {
+        state.mapVersions = state.mapVersions.map((v) => ({ ...v, is_active: false }));
+      }
+      const created = {
+        id: Date.now(),
+        name: body.name,
+        is_active: Boolean(body.activate !== false),
+        created_at: new Date().toISOString(),
+        snapshot_json: body.snapshot_json || {},
+      };
+      state.mapVersions.unshift(created);
+      return created;
+    }
+    return [...state.mapVersions];
+  }
+  if (cleanPath.startsWith('/map/versions/') && cleanPath.endsWith('/activate') && method === 'POST') {
+    const id = Number(cleanPath.split('/')[3]);
+    const target = (state.mapVersions || []).find((v) => v.id === id);
+    if (target) {
+      const snap = target.snapshot_json || {};
+      if (Array.isArray(snap.zones)) state.zones = snap.zones.map((z) => ({ ...z }));
+      if (Array.isArray(snap.nodes)) state.nodes = snap.nodes.map((n) => ({ ...n }));
+      if (Array.isArray(snap.equipments)) state.equipments = snap.equipments.map((eq) => ({ ...eq }));
+      if (typeof snap.floorplan_image === 'string') state.floorplanImage = snap.floorplan_image;
+      state.mapVersions = state.mapVersions.map((v) => ({ ...v, is_active: v.id === id }));
+    }
+    return target || {};
+  }
+  if (cleanPath.startsWith('/map/versions/') && method === 'DELETE') {
+    const id = Number(cleanPath.split('/')[3]);
+    state.mapVersions = (state.mapVersions || []).filter((v) => v.id !== id || v.is_active);
+    return { deleted: true };
+  }
   if (cleanPath === '/settings/floorplan') {
     if (method === 'PATCH') {
       state.floorplanImage = typeof body.image === 'string' ? body.image : '';

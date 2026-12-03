@@ -65,6 +65,21 @@ async function ensureDefaultAdmin() {
     CREATE INDEX IF NOT EXISTS idx_esp_uptime_node_date
     ON esp_uptime_logs (esp_node_id, recorded_at DESC)
   `);
+  await pool.query(`ALTER TABLE zones DROP CONSTRAINT IF EXISTS zones_zone_type_check`);
+  await pool.query(`
+    ALTER TABLE zones
+    ADD CONSTRAINT zones_zone_type_check
+    CHECK (zone_type IN ('normale', 'restreinte', 'danger', 'couloir', 'entree'))
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS map_versions (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(120) NOT NULL,
+      is_active BOOLEAN NOT NULL DEFAULT FALSE,
+      snapshot_json JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
   await pool.query(`
     ALTER TABLE esp_nodes
     ADD COLUMN IF NOT EXISTS plan_x INTEGER,

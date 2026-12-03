@@ -20,10 +20,10 @@ router.get('/zones', async (req, res) => {
   return res.json(rows);
 });
 
-router.post('/zones', requireRole('admin', 'ingenieur'), async (req, res) => {
+router.post('/zones', requireRole('admin', 'ingenieur', 'directeur_technique'), async (req, res) => {
   const { nom, description = '', zone_type = 'normale', plan_x = 40, plan_y = 40, plan_w = 340, plan_h = 260 } = req.body || {};
   if (!nom) return res.status(400).json({ error: 'nom requis' });
-  const allowedTypes = ['normale', 'restreinte', 'danger'];
+  const allowedTypes = ['normale', 'restreinte', 'danger', 'couloir', 'entree'];
   if (!allowedTypes.includes(zone_type)) return res.status(400).json({ error: 'zone_type invalide' });
   try {
     const { rows } = await pool.query(
@@ -37,22 +37,26 @@ router.post('/zones', requireRole('admin', 'ingenieur'), async (req, res) => {
 });
 
 router.patch('/zones/:id', requireRole('admin', 'ingenieur', 'directeur_technique'), async (req, res) => {
-  const { plan_x, plan_y, plan_w, plan_h, zone_type } = req.body || {};
+  const { nom, description, plan_x, plan_y, plan_w, plan_h, zone_type } = req.body || {};
   try {
     const { rows } = await pool.query(
       `UPDATE zones
-       SET plan_x = COALESCE($1, plan_x),
-           plan_y = COALESCE($2, plan_y),
-           plan_w = COALESCE($3, plan_w),
-           plan_h = COALESCE($4, plan_h),
-           zone_type = COALESCE($5, zone_type)
-       WHERE id = $6
+       SET nom = COALESCE($1, nom),
+           description = COALESCE($2, description),
+           plan_x = COALESCE($3, plan_x),
+           plan_y = COALESCE($4, plan_y),
+           plan_w = COALESCE($5, plan_w),
+           plan_h = COALESCE($6, plan_h),
+           zone_type = COALESCE($7, zone_type)
+       WHERE id = $8
        RETURNING *`,
       [
+        nom != null ? String(nom).trim() : null,
+        description != null ? String(description) : null,
         plan_x != null ? Math.round(Number(plan_x)) : null,
         plan_y != null ? Math.round(Number(plan_y)) : null,
-        plan_w != null ? Math.max(120, Math.round(Number(plan_w))) : null,
-        plan_h != null ? Math.max(100, Math.round(Number(plan_h))) : null,
+        plan_w != null ? Math.max(80, Math.round(Number(plan_w))) : null,
+        plan_h != null ? Math.max(36, Math.round(Number(plan_h))) : null,
         zone_type || null,
         Number(req.params.id),
       ]
@@ -481,6 +485,136 @@ router.post('/settings/scheduled-report/send-now', requireRole('admin', 'dg', 'd
     return res.json(result);
   } catch (err) {
     return res.status(500).json({ error: err.message });
+  }
+});
+
+// --- ÉQUIPEMENTS & VERSIONS DU PLAN USINE ---
+router.get('/map/equipments', async (req, res) => {
+  try {
+    const { rows } = await pool.query("SELECT value FROM app_settings WHERE key = 'map_equipments'");
+    const list = rows[0]?.value ? JSON.parse(rows[0].value) : [];
+    return res.json(Array.isArray(list) ? list : []);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/map/equipments', requireRole('admin', 'ingenieur', 'directeur_technique'), async (req, res) => {
+  const list = Array.isArray(req.body?.equipments) ? req.body.equipments : [];
+  try {
+    await pool.query(
+      `INSERT INTO app_settings (key, value) VALUES ('map_equipments', $1)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [JSON.stringify(list)]
+    );
+    return res.json(list);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.get('/map/versions', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      'SELECT id, name, is_active, snapshot_json, created_at FROM map_versions ORDER BY is_active DESC, created_at DESC'
+    );
+    return res.json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/map/versions', requireRole('admin', 'ingenieur', 'directeur_technique'), async (req, res) => {
+  const { name, snapshot_json, activate = true } = req.body || {};
+  if (!name || !snapshot_json) return res.status(400).json({ error: 'name et snapshot_json requis' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    if (activate) {
+      await client.query('UPDATE map_versions SET is_active = FALSE');
+    }
+    const { rows } = await client.query(
+      'INSERT INTO map_versions (name, is_active, snapshot_json) VALUES ($1, $2, $3) RETURNING *',
+      [String(name).trim().slice(0, 120), Boolean(activate), JSON.stringify(snapshot_json)]
+    );
+    await client.query('COMMIT');
+    return res.status(201).json(rows[0]);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    return res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.post('/map/versions/:id/activate', requireRole('admin', 'ingenieur', 'directeur_technique'), async (req, res) => {
+  const versionId = Number(req.params.id);
+  const client = await pool.connect();
+  try {
+    const { rows } = await client.query('SELECT * FROM map_versions WHERE id = $1', [versionId]);
+    if (!rows[0]) return res.status(404).json({ error: 'Version introuvable' });
+    const snap = rows[0].snapshot_json || {};
+
+    await client.query('BEGIN');
+    if (Array.isArray(snap.zones)) {
+      for (const z of snap.zones) {
+        if (z.id) {
+          await client.query(
+            `UPDATE zones
+             SET nom = COALESCE($1, nom),
+                 zone_type = COALESCE($2, zone_type),
+                 plan_x = COALESCE($3, plan_x),
+                 plan_y = COALESCE($4, plan_y),
+                 plan_w = COALESCE($5, plan_w),
+                 plan_h = COALESCE($6, plan_h)
+             WHERE id = $7`,
+            [z.nom, z.zone_type, Math.round(z.plan_x), Math.round(z.plan_y), Math.round(z.plan_w), Math.round(z.plan_h), Number(z.id)]
+          );
+        }
+      }
+    }
+    if (Array.isArray(snap.nodes)) {
+      for (const n of snap.nodes) {
+        if (n.id) {
+          await client.query(
+            'UPDATE esp_nodes SET plan_x = $1, plan_y = $2, zone_id = COALESCE($3, zone_id) WHERE id = $4',
+            [n.plan_x != null ? Math.round(n.plan_x) : null, n.plan_y != null ? Math.round(n.plan_y) : null, n.zone_id ? Number(n.zone_id) : null, Number(n.id)]
+          );
+        }
+      }
+    }
+    if (Array.isArray(snap.equipments)) {
+      await client.query(
+        `INSERT INTO app_settings (key, value) VALUES ('map_equipments', $1)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+        [JSON.stringify(snap.equipments)]
+      );
+    }
+    if (typeof snap.floorplan_image === 'string') {
+      await client.query(
+        `INSERT INTO app_settings (key, value) VALUES ('floorplan_image', $1)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+        [snap.floorplan_image]
+      );
+    }
+    await client.query('UPDATE map_versions SET is_active = FALSE');
+    const updated = await client.query('UPDATE map_versions SET is_active = TRUE WHERE id = $1 RETURNING *', [versionId]);
+    await client.query('COMMIT');
+    return res.json(updated.rows[0]);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    return res.status(500).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+router.delete('/map/versions/:id', requireRole('admin', 'ingenieur', 'directeur_technique'), async (req, res) => {
+  try {
+    await pool.query('DELETE FROM map_versions WHERE id = $1 AND is_active = FALSE', [Number(req.params.id)]);
+    return res.json({ deleted: true });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
   }
 });
 
