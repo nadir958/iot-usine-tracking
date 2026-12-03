@@ -19,6 +19,8 @@ class EspNodeInfo:
     esp_code: str
     zone_id: int
     zone_nom: str
+    plan_x: int | None = None
+    plan_y: int | None = None
 
 
 class DatabaseClient:
@@ -59,17 +61,19 @@ class DatabaseClient:
 
             cur.execute(
                 """
-                SELECT e.id, e.esp_code, e.zone_id, z.nom
+                SELECT e.id, e.esp_code, e.zone_id, z.nom, e.plan_x, e.plan_y
                 FROM esp_nodes e
                 JOIN zones z ON z.id = e.zone_id
                 """
             )
-            for node_id, esp_code, zone_id, zone_nom in cur.fetchall():
+            for node_id, esp_code, zone_id, zone_nom, plan_x, plan_y in cur.fetchall():
                 nodes[esp_code] = EspNodeInfo(
                     esp_node_id=node_id,
                     esp_code=esp_code,
                     zone_id=zone_id,
                     zone_nom=zone_nom,
+                    plan_x=plan_x,
+                    plan_y=plan_y,
                 )
 
         return badges, nodes
@@ -155,7 +159,7 @@ class DatabaseClient:
                 cur,
                 """
                 INSERT INTO historique_positions
-                    (ouvrier_id, badge_id, zone_id, esp_node_id, rssi, statut)
+                    (ouvrier_id, badge_id, zone_id, esp_node_id, rssi, statut, pos_x, pos_y)
                 VALUES %s
                 """,
                 rows,

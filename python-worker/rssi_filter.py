@@ -68,3 +68,62 @@ class RssiTracker:
 
             best_esp, best_rec = max(active.items(), key=lambda item: item[1].smoothed_rssi)
             return best_esp, round(best_rec.smoothed_rssi), best_rec.battery
+
+    def resolve_position(self, mac: str, nodes_by_code: dict) -> tuple[int, int] | None:
+        """Calcule la position (pos_x, pos_y) par barycentre pondéré RSSI sur plusieurs ESP32."""
+        now = time.time()
+        norm_mac = mac.strip().upper()
+        with self._lock:
+            badge_nodes = self._readings.get(norm_mac)
+            if not badge_nodes:
+                return None
+
+            active = {
+                esp: rec
+                for esp, rec in badge_nodes.items()
+                if (now - rec.last_seen) <= self._stale_seconds
+            }
+            if not active:
+                return None
+
+        best_esp = max(active.items(), key=lambda item: item[1].smoothed_rssi)[0]
+        best_node = nodes_by_code.get(best_esp)
+        if best_node is None:
+            return None
+
+        # Ancres récentes (fenêtre 60s max) ayant des coordonnées (plan_x, plan_y)
+        fresh_window = min(60, self._stale_seconds)
+        anchored = [
+            (nodes_by_code[esp], rec)
+            for esp, rec in active.items()
+            if esp in nodes_by_code
+            and nodes_by_code[esp].plan_x is not None
+            and nodes_by_code[esp].plan_y is not None
+            and (now - rec.last_seen) <= fresh_window
+        ]
+        if not anchored:
+            anchored = [
+                (nodes_by_code[esp], rec)
+                for esp, rec in active.items()
+                if esp in nodes_by_code
+                and nodes_by_code[esp].plan_x is not None
+                and nodes_by_code[esp].plan_y is not None
+            ]
+        if not anchored:
+            return None
+
+        same_zone = [(n, r) for n, r in anchored if n.zone_id == best_node.zone_id]
+        candidates = same_zone if len(same_zone) >= 2 else anchored
+
+        weight_sum = 0.0
+        wx_sum = 0.0
+        wy_sum = 0.0
+        for node, rec in candidates:
+            weight = 10.0 ** (max(-100.0, min(-20.0, rec.smoothed_rssi)) / 20.0)
+            wx_sum += weight * float(node.plan_x)
+            wy_sum += weight * float(node.plan_y)
+            weight_sum += weight
+
+        if weight_sum <= 0:
+            return None
+        return round(wx_sum / weight_sum), round(wy_sum / weight_sum)

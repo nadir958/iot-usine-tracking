@@ -31,6 +31,8 @@ router.get('/live', async (req, res) => {
           ELSE FALSE
         END AS non_habilite,
         hp.rssi,
+        hp.pos_x,
+        hp.pos_y,
         COALESCE(hp.statut, 'absent') AS statut,
         hp.recorded_at
       FROM ouvriers o
@@ -97,6 +99,8 @@ router.get('/historique', async (req, res) => {
         hp.zone_id,
         z.nom AS zone_nom,
         hp.rssi,
+        hp.pos_x,
+        hp.pos_y,
         hp.statut,
         hp.recorded_at
       FROM historique_positions hp

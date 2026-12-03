@@ -34,6 +34,7 @@ class WorkerState:
         self.badges: dict[str, BadgeInfo] = {}
         self.nodes: dict[str, EspNodeInfo] = {}
         self.last_live_zone: dict[str, int] = {}
+        self.last_live_pos: dict[str, tuple[int, int] | None] = {}
         self.last_metadata_load = 0.0
 
     def refresh_metadata(self, force: bool = False) -> None:
@@ -121,9 +122,18 @@ def on_message(client: mqtt.Client, userdata, msg: mqtt.MQTTMessage) -> None:
         except Exception as exc:
             logger.error("Erreur mise à jour badge %s : %s", mac, exc)
 
-        # Publier une notification live si la zone de l'ouvrier a changé
-        if state.last_live_zone.get(mac) != best_node.zone_id:
+        # Publier une notification live si la zone ou la position (x, y) a changé
+        with state.lock:
+            nodes_map = dict(state.nodes)
+        pos = state.tracker.resolve_position(mac, nodes_map)
+        prev_pos = state.last_live_pos.get(mac)
+        moved_in_zone = (
+            pos is not None
+            and (prev_pos is None or abs(pos[0] - prev_pos[0]) >= 12 or abs(pos[1] - prev_pos[1]) >= 12)
+        )
+        if state.last_live_zone.get(mac) != best_node.zone_id or moved_in_zone:
             state.last_live_zone[mac] = best_node.zone_id
+            state.last_live_pos[mac] = pos
             live_event = {
                 "ouvrier_id": badge_info.ouvrier_id,
                 "badge_mac": mac,
@@ -132,6 +142,8 @@ def on_message(client: mqtt.Client, userdata, msg: mqtt.MQTTMessage) -> None:
                 "esp_code": best_node.esp_code,
                 "rssi": smoothed_rssi,
                 "battery": latest_battery,
+                "pos_x": pos[0] if pos else None,
+                "pos_y": pos[1] if pos else None,
                 "timestamp": int(time.time()),
             }
             client.publish(LIVE_TOPIC, json.dumps(live_event), qos=0)
@@ -168,6 +180,7 @@ def snapshot_loop() -> None:
                 best_esp, smoothed_rssi, _ = best
                 node_info = nodes_snapshot.get(best_esp)
                 if node_info is not None:
+                    pos = state.tracker.resolve_position(badge.mac_address, nodes_snapshot)
                     rows.append((
                         badge.ouvrier_id,
                         badge.badge_id,
@@ -175,11 +188,13 @@ def snapshot_loop() -> None:
                         node_info.esp_node_id,
                         smoothed_rssi,
                         "present",
+                        pos[0] if pos else None,
+                        pos[1] if pos else None,
                     ))
                     continue
 
             # Badge non détecté dans la fenêtre configurée
-            rows.append((badge.ouvrier_id, badge.badge_id, None, None, None, "absent"))
+            rows.append((badge.ouvrier_id, badge.badge_id, None, None, None, "absent", None, None))
 
         try:
             state.db.mark_stale_nodes_offline(timeout_minutes=3)

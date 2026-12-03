@@ -42,6 +42,27 @@ function getInitialRects(zones) {
   }));
 }
 
+function getInitialNodePositions(nodes, zoneRects) {
+  const perZoneCounter = {};
+  return (nodes || []).map((n) => {
+    if (Number.isFinite(n.plan_x) && Number.isFinite(n.plan_y)) {
+      return { ...n, nx: n.plan_x, ny: n.plan_y };
+    }
+    const zr = zoneRects.find((z) => Number(z.id) === Number(n.zone_id));
+    const idx = perZoneCounter[n.zone_id] || 0;
+    perZoneCounter[n.zone_id] = idx + 1;
+    if (!zr) return { ...n, nx: 60 + idx * 50, ny: 60 };
+    const corners = [
+      [zr.rx + 28, zr.ry + 52],
+      [zr.rx + zr.rw - 28, zr.ry + 52],
+      [zr.rx + zr.rw / 2, zr.ry + zr.rh - 24],
+      [zr.rx + 28, zr.ry + zr.rh - 24],
+    ];
+    const [cx, cy] = corners[idx % corners.length];
+    return { ...n, nx: Math.round(cx), ny: Math.round(cy) };
+  });
+}
+
 export default function FactoryMap({
   zones,
   nodes,
@@ -64,6 +85,7 @@ export default function FactoryMap({
   const [showEquipment, setShowEquipment] = useState(true);
   const [saving, setSaving] = useState(false);
   const [zoneRects, setZoneRects] = useState(() => getInitialRects(zones));
+  const [nodePositions, setNodePositions] = useState(() => getInitialNodePositions(nodes, getInitialRects(zones)));
   const [bgImage, setBgImage] = useState(floorplanImage);
   const [dragState, setDragState] = useState(null); // { id, mode: 'move'|'resize', startX, startY, orig }
   const scaleRef = useRef(1);
@@ -77,9 +99,11 @@ export default function FactoryMap({
 
   useEffect(() => {
     if (!editMode) {
-      setZoneRects(getInitialRects(zones));
+      const nextZones = getInitialRects(zones);
+      setZoneRects(nextZones);
+      setNodePositions(getInitialNodePositions(nodes, nextZones));
     }
-  }, [zones, editMode]);
+  }, [zones, nodes, editMode]);
 
   const fitToViewport = useCallback(() => {
     if (!transformRef.current || !viewportRef.current) return;
@@ -118,11 +142,39 @@ export default function FactoryMap({
     });
   }
 
+  function handleNodePointerDown(e, node) {
+    if (!editMode) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDragState({
+      id: node.id,
+      mode: 'node',
+      startX: e.clientX,
+      startY: e.clientY,
+      orig: { nx: node.nx, ny: node.ny },
+    });
+  }
+
   function handlePointerMove(e) {
     if (!dragState) return;
     const scale = scaleRef.current || 1;
     const dx = (e.clientX - dragState.startX) / scale;
     const dy = (e.clientY - dragState.startY) / scale;
+
+    if (dragState.mode === 'node') {
+      setNodePositions((prev) =>
+        prev.map((n) =>
+          n.id === dragState.id
+            ? {
+                ...n,
+                nx: Math.max(20, Math.min(MAP_W - 20, Math.round(dragState.orig.nx + dx))),
+                ny: Math.max(20, Math.min(MAP_H - 20, Math.round(dragState.orig.ny + dy))),
+              }
+            : n
+        )
+      );
+      return;
+    }
 
     setZoneRects((prev) =>
       prev.map((z) => {
@@ -150,14 +202,20 @@ export default function FactoryMap({
   async function saveLayout() {
     setSaving(true);
     try {
-      await Promise.all(
-        zoneRects.map((z) =>
+      await Promise.all([
+        ...zoneRects.map((z) =>
           apiFetch(`/zones/${z.id}`, {
             method: 'PATCH',
             body: JSON.stringify({ plan_x: z.rx, plan_y: z.ry, plan_w: z.rw, plan_h: z.rh }),
           })
-        )
-      );
+        ),
+        ...nodePositions.map((n) =>
+          apiFetch(`/nodes/${n.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ plan_x: n.nx, plan_y: n.ny }),
+          })
+        ),
+      ]);
       setEditMode(false);
       if (onRefresh) onRefresh();
     } finally {
@@ -214,8 +272,9 @@ export default function FactoryMap({
     inZone.slice(0, visibleCount).forEach((w, idx) => {
       const c = idx % cols;
       const r = Math.floor(idx / cols);
-      const x = zr.rx + 40 + c * 108;
-      const y = zr.ry + 60 + r * 88;
+      const hasCoords = Number.isFinite(w.pos_x) && Number.isFinite(w.pos_y);
+      const x = hasCoords ? Math.max(24, Math.min(MAP_W - 60, w.pos_x)) : zr.rx + 40 + c * 108;
+      const y = hasCoords ? Math.max(48, Math.min(MAP_H - 60, w.pos_y)) : zr.ry + 60 + r * 88;
       positionedWorkers.push({ worker: w, x, y });
     });
 
@@ -251,36 +310,47 @@ export default function FactoryMap({
 
   const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
 
-  // Trajectoire de l'ouvrier sélectionné (ordre chronologique, routée par le couloir central)
+  // Trajectoire de l'ouvrier sélectionné (ordre chronologique, avec coordonnées (x, y) intra-zone si disponibles)
   const trajectoryWaypoints = [];
   if (selectedWorker && !editMode) {
     const chrono = [...(trajectoryMoves || [])]
       .filter((m) => m.zone_id)
       .sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
-    const zoneSequence = [];
+    const pointSequence = [];
     chrono.forEach((m) => {
-      const last = zoneSequence[zoneSequence.length - 1];
-      if (!last || Number(last.zone_id) !== Number(m.zone_id)) {
-        zoneSequence.push({ zone_id: Number(m.zone_id), recorded_at: m.recorded_at, zone_nom: m.zone_nom });
+      const hasCoords = Number.isFinite(m.pos_x) && Number.isFinite(m.pos_y);
+      const last = pointSequence[pointSequence.length - 1];
+      if (hasCoords) {
+        if (!last || Math.hypot((last.pos_x ?? 0) - m.pos_x, (last.pos_y ?? 0) - m.pos_y) >= 12) {
+          pointSequence.push({ zone_id: Number(m.zone_id), pos_x: m.pos_x, pos_y: m.pos_y, recorded_at: m.recorded_at, zone_nom: m.zone_nom });
+        }
+      } else if (!last || Number(last.zone_id) !== Number(m.zone_id)) {
+        pointSequence.push({ zone_id: Number(m.zone_id), pos_x: null, pos_y: null, recorded_at: m.recorded_at, zone_nom: m.zone_nom });
       }
     });
     if (selectedWorker.zone_id) {
-      const last = zoneSequence[zoneSequence.length - 1];
-      if (!last || Number(last.zone_id) !== Number(selectedWorker.zone_id)) {
-        zoneSequence.push({
+      const hasLiveCoords = Number.isFinite(selectedWorker.pos_x) && Number.isFinite(selectedWorker.pos_y);
+      const last = pointSequence[pointSequence.length - 1];
+      if (!last || Number(last.zone_id) !== Number(selectedWorker.zone_id) || (hasLiveCoords && Math.hypot((last.pos_x ?? 0) - selectedWorker.pos_x, (last.pos_y ?? 0) - selectedWorker.pos_y) >= 12)) {
+        pointSequence.push({
           zone_id: Number(selectedWorker.zone_id),
+          pos_x: hasLiveCoords ? selectedWorker.pos_x : null,
+          pos_y: hasLiveCoords ? selectedWorker.pos_y : null,
           recorded_at: selectedWorker.derniere_detection || new Date().toISOString(),
           zone_nom: selectedWorker.zone_nom,
         });
       }
     }
-    zoneSequence.forEach((item, idx) => {
+    pointSequence.forEach((item, idx) => {
       const zr = zoneRects.find((z) => Number(z.id) === item.zone_id);
-      if (!zr) return;
+      if (!zr && item.pos_x == null) return;
+      const x = item.pos_x != null ? item.pos_x : zr.rx + zr.rw / 2;
+      const y = item.pos_y != null ? item.pos_y : zr.ry + zr.rh / 2 + 12;
       trajectoryWaypoints.push({
-        x: zr.rx + zr.rw / 2,
-        y: zr.ry + zr.rh / 2 + 12,
-        label: item.zone_nom || zr.nom,
+        zone_id: item.zone_id,
+        x,
+        y,
+        label: item.zone_nom || zr?.nom || '',
         time: item.recorded_at ? new Date(item.recorded_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
         step: idx + 1,
       });
@@ -291,9 +361,11 @@ export default function FactoryMap({
   trajectoryWaypoints.forEach((pt, idx) => {
     if (idx > 0) {
       const prev = trajectoryWaypoints[idx - 1];
-      const corridorY = MAP_H - 36;
-      trajectoryPathPoints.push(`${prev.x},${corridorY}`);
-      trajectoryPathPoints.push(`${pt.x},${corridorY}`);
+      if (prev.zone_id !== pt.zone_id) {
+        const corridorY = MAP_H - 36;
+        trajectoryPathPoints.push(`${prev.x},${corridorY}`);
+        trajectoryPathPoints.push(`${pt.x},${corridorY}`);
+      }
     }
     trajectoryPathPoints.push(`${pt.x},${pt.y}`);
   });
@@ -680,6 +752,50 @@ export default function FactoryMap({
                       );
                     })}
 
+                    {/* Ancres ESP32 (3-4 par zone) avec halo BLE et déplacement en mode édition */}
+                    {nodePositions.map((n) => {
+                      const online = n.statut === 'online';
+                      return (
+                        <g
+                          key={`node-${n.id}`}
+                          style={{ cursor: editMode ? 'grab' : 'default' }}
+                          onPointerDown={(e) => handleNodePointerDown(e, n)}
+                        >
+                          {showBleHalo && !editMode && (
+                            <circle
+                              cx={n.nx}
+                              cy={n.ny}
+                              r="44"
+                              fill={online ? 'rgba(5, 150, 105, 0.06)' : 'rgba(220, 38, 38, 0.07)'}
+                              stroke={online ? 'rgba(5, 150, 105, 0.28)' : 'rgba(220, 38, 38, 0.35)'}
+                              strokeWidth="1"
+                              strokeDasharray="3 3"
+                              style={{ pointerEvents: 'none' }}
+                            />
+                          )}
+                          <circle
+                            cx={n.nx}
+                            cy={n.ny}
+                            r="7"
+                            fill={online ? '#059669' : '#dc2626'}
+                            stroke="#ffffff"
+                            strokeWidth="2"
+                          />
+                          <text
+                            x={n.nx}
+                            y={n.ny + 17}
+                            fontSize="9.5"
+                            fontWeight="700"
+                            textAnchor="middle"
+                            fill={online ? '#047857' : '#b91c1c'}
+                            style={{ pointerEvents: 'none' }}
+                          >
+                            {n.esp_code}
+                          </text>
+                        </g>
+                      );
+                    })}
+
                     {/* Trajectoire en pointillés de l'ouvrier sélectionné (Breadcrumbs) */}
                     {trajectoryPathPoints.length >= 2 && (
                       <g style={{ pointerEvents: 'none' }}>
@@ -725,36 +841,47 @@ export default function FactoryMap({
                         const lastSeen = worker.derniere_detection || worker.recorded_at;
                         const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
 
-  // Trajectoire de l'ouvrier sélectionné (ordre chronologique, routée par le couloir central)
+  // Trajectoire de l'ouvrier sélectionné (ordre chronologique, avec coordonnées (x, y) intra-zone si disponibles)
   const trajectoryWaypoints = [];
   if (selectedWorker && !editMode) {
     const chrono = [...(trajectoryMoves || [])]
       .filter((m) => m.zone_id)
       .sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
-    const zoneSequence = [];
+    const pointSequence = [];
     chrono.forEach((m) => {
-      const last = zoneSequence[zoneSequence.length - 1];
-      if (!last || Number(last.zone_id) !== Number(m.zone_id)) {
-        zoneSequence.push({ zone_id: Number(m.zone_id), recorded_at: m.recorded_at, zone_nom: m.zone_nom });
+      const hasCoords = Number.isFinite(m.pos_x) && Number.isFinite(m.pos_y);
+      const last = pointSequence[pointSequence.length - 1];
+      if (hasCoords) {
+        if (!last || Math.hypot((last.pos_x ?? 0) - m.pos_x, (last.pos_y ?? 0) - m.pos_y) >= 12) {
+          pointSequence.push({ zone_id: Number(m.zone_id), pos_x: m.pos_x, pos_y: m.pos_y, recorded_at: m.recorded_at, zone_nom: m.zone_nom });
+        }
+      } else if (!last || Number(last.zone_id) !== Number(m.zone_id)) {
+        pointSequence.push({ zone_id: Number(m.zone_id), pos_x: null, pos_y: null, recorded_at: m.recorded_at, zone_nom: m.zone_nom });
       }
     });
     if (selectedWorker.zone_id) {
-      const last = zoneSequence[zoneSequence.length - 1];
-      if (!last || Number(last.zone_id) !== Number(selectedWorker.zone_id)) {
-        zoneSequence.push({
+      const hasLiveCoords = Number.isFinite(selectedWorker.pos_x) && Number.isFinite(selectedWorker.pos_y);
+      const last = pointSequence[pointSequence.length - 1];
+      if (!last || Number(last.zone_id) !== Number(selectedWorker.zone_id) || (hasLiveCoords && Math.hypot((last.pos_x ?? 0) - selectedWorker.pos_x, (last.pos_y ?? 0) - selectedWorker.pos_y) >= 12)) {
+        pointSequence.push({
           zone_id: Number(selectedWorker.zone_id),
+          pos_x: hasLiveCoords ? selectedWorker.pos_x : null,
+          pos_y: hasLiveCoords ? selectedWorker.pos_y : null,
           recorded_at: selectedWorker.derniere_detection || new Date().toISOString(),
           zone_nom: selectedWorker.zone_nom,
         });
       }
     }
-    zoneSequence.forEach((item, idx) => {
+    pointSequence.forEach((item, idx) => {
       const zr = zoneRects.find((z) => Number(z.id) === item.zone_id);
-      if (!zr) return;
+      if (!zr && item.pos_x == null) return;
+      const x = item.pos_x != null ? item.pos_x : zr.rx + zr.rw / 2;
+      const y = item.pos_y != null ? item.pos_y : zr.ry + zr.rh / 2 + 12;
       trajectoryWaypoints.push({
-        x: zr.rx + zr.rw / 2,
-        y: zr.ry + zr.rh / 2 + 12,
-        label: item.zone_nom || zr.nom,
+        zone_id: item.zone_id,
+        x,
+        y,
+        label: item.zone_nom || zr?.nom || '',
         time: item.recorded_at ? new Date(item.recorded_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
         step: idx + 1,
       });
@@ -765,9 +892,11 @@ export default function FactoryMap({
   trajectoryWaypoints.forEach((pt, idx) => {
     if (idx > 0) {
       const prev = trajectoryWaypoints[idx - 1];
-      const corridorY = MAP_H - 36;
-      trajectoryPathPoints.push(`${prev.x},${corridorY}`);
-      trajectoryPathPoints.push(`${pt.x},${corridorY}`);
+      if (prev.zone_id !== pt.zone_id) {
+        const corridorY = MAP_H - 36;
+        trajectoryPathPoints.push(`${prev.x},${corridorY}`);
+        trajectoryPathPoints.push(`${pt.x},${corridorY}`);
+      }
     }
     trajectoryPathPoints.push(`${pt.x},${pt.y}`);
   });

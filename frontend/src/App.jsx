@@ -140,6 +140,8 @@ export default function App() {
             zone_type: evt.zone_type || w.zone_type,
             non_habilite: Boolean(evt.non_habilite),
             rssi: evt.rssi,
+            pos_x: evt.pos_x ?? w.pos_x ?? null,
+            pos_y: evt.pos_y ?? w.pos_y ?? null,
             niveau_batterie: evt.battery ?? w.niveau_batterie,
             derniere_detection: evt.timestamp ? new Date(evt.timestamp * 1000).toISOString() : new Date().toISOString(),
             statut: 'present',

@@ -66,6 +66,16 @@ async function ensureDefaultAdmin() {
     ON esp_uptime_logs (esp_node_id, recorded_at DESC)
   `);
   await pool.query(`
+    ALTER TABLE esp_nodes
+    ADD COLUMN IF NOT EXISTS plan_x INTEGER,
+    ADD COLUMN IF NOT EXISTS plan_y INTEGER
+  `);
+  await pool.query(`
+    ALTER TABLE historique_positions
+    ADD COLUMN IF NOT EXISTS pos_x INTEGER,
+    ADD COLUMN IF NOT EXISTS pos_y INTEGER
+  `);
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS postes (
       id SERIAL PRIMARY KEY,
       nom VARCHAR(100) NOT NULL UNIQUE

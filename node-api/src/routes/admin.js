@@ -230,14 +230,43 @@ router.get('/nodes', async (req, res) => {
 });
 
 router.post('/nodes', requireRole('admin', 'ingenieur'), async (req, res) => {
-  const { esp_code, zone_id } = req.body || {};
+  const { esp_code, zone_id, plan_x = null, plan_y = null } = req.body || {};
   if (!esp_code || !zone_id) return res.status(400).json({ error: 'esp_code et zone_id requis' });
   try {
     const { rows } = await pool.query(
-      'INSERT INTO esp_nodes (esp_code, zone_id) VALUES ($1, $2) RETURNING *',
-      [esp_code.trim(), Number(zone_id)]
+      'INSERT INTO esp_nodes (esp_code, zone_id, plan_x, plan_y) VALUES ($1, $2, $3, $4) RETURNING *',
+      [
+        esp_code.trim(),
+        Number(zone_id),
+        plan_x != null ? Math.round(Number(plan_x)) : null,
+        plan_y != null ? Math.round(Number(plan_y)) : null,
+      ]
     );
     return res.status(201).json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.patch('/nodes/:id', requireRole('admin', 'ingenieur', 'directeur_technique'), async (req, res) => {
+  const { plan_x, plan_y, zone_id } = req.body || {};
+  try {
+    const { rows } = await pool.query(
+      `UPDATE esp_nodes
+       SET plan_x = COALESCE($1, plan_x),
+           plan_y = COALESCE($2, plan_y),
+           zone_id = COALESCE($3, zone_id)
+       WHERE id = $4
+       RETURNING *`,
+      [
+        plan_x != null ? Math.round(Number(plan_x)) : null,
+        plan_y != null ? Math.round(Number(plan_y)) : null,
+        zone_id != null ? Number(zone_id) : null,
+        Number(req.params.id),
+      ]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Nœud ESP32 introuvable' });
+    return res.json(rows[0]);
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }

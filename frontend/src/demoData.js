@@ -9,8 +9,12 @@ const state = {
     { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', zone_type: 'restreinte', plan_x: 470, plan_y: 40, plan_w: 390, plan_h: 320 },
   ],
   nodes: [
-    { id: 1, esp_code: 'esp32_01', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', uptime_pct: 99.6, offline_minutes: 0, outage_alert: false },
-    { id: 2, esp_code: 'esp32_02', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', uptime_pct: 97.8, offline_minutes: 0, outage_alert: false },
+    { id: 1, esp_code: 'esp32_01', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 72, plan_y: 88, uptime_pct: 99.6, offline_minutes: 0, outage_alert: false },
+    { id: 2, esp_code: 'esp32_03', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 395, plan_y: 88, uptime_pct: 99.2, offline_minutes: 0, outage_alert: false },
+    { id: 3, esp_code: 'esp32_04', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 235, plan_y: 332, uptime_pct: 98.9, offline_minutes: 0, outage_alert: false },
+    { id: 4, esp_code: 'esp32_02', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', plan_x: 502, plan_y: 88, uptime_pct: 97.8, offline_minutes: 0, outage_alert: false },
+    { id: 5, esp_code: 'esp32_05', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', plan_x: 825, plan_y: 88, uptime_pct: 98.5, offline_minutes: 0, outage_alert: false },
+    { id: 6, esp_code: 'esp32_06', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', plan_x: 665, plan_y: 332, uptime_pct: 99.1, offline_minutes: 0, outage_alert: false },
   ],
   ouvriers: [
     { id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Opérateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
@@ -39,6 +43,8 @@ const state = {
       zone_id: 1,
       zone_nom: 'Atelier Assemblage',
       rssi: -57,
+      pos_x: 165,
+      pos_y: 175,
       statut: 'present',
       recorded_at: minsAgo(2),
     },
@@ -55,17 +61,19 @@ const state = {
       zone_id: 2,
       zone_nom: 'Entrepôt Logistique',
       rssi: -64,
+      pos_x: 655,
+      pos_y: 195,
       statut: 'present',
       recorded_at: minsAgo(2),
     },
   ],
   historique: [
-    { id: 106, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -57, statut: 'present', recorded_at: minsAgo(5) },
-    { id: 105, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -64, statut: 'present', recorded_at: minsAgo(5) },
-    { id: 104, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -59, statut: 'present', recorded_at: minsAgo(10) },
-    { id: 103, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -71, statut: 'present', recorded_at: minsAgo(10) },
-    { id: 102, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -66, statut: 'present', recorded_at: minsAgo(15) },
-    { id: 101, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: null, zone_nom: null, rssi: null, statut: 'absent', recorded_at: minsAgo(15) },
+    { id: 106, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -57, pos_x: 165, pos_y: 175, statut: 'present', recorded_at: minsAgo(5) },
+    { id: 105, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -64, pos_x: 655, pos_y: 195, statut: 'present', recorded_at: minsAgo(5) },
+    { id: 104, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -59, pos_x: 275, pos_y: 245, statut: 'present', recorded_at: minsAgo(10) },
+    { id: 103, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -71, pos_x: 340, pos_y: 190, statut: 'present', recorded_at: minsAgo(10) },
+    { id: 102, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -66, pos_x: 560, pos_y: 160, statut: 'present', recorded_at: minsAgo(15) },
+    { id: 101, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: null, zone_nom: null, rssi: null, pos_x: null, pos_y: null, statut: 'absent', recorded_at: minsAgo(15) },
   ],
 };
 
@@ -420,6 +428,11 @@ export async function handleDemoRequest(path, options = {}) {
     const id = Number(cleanPath.split('/')[2]);
     state.badges = state.badges.filter((b) => b.id !== id);
     return { deleted: true };
+  }
+  if (cleanPath.startsWith('/nodes/') && method === 'PATCH') {
+    const id = Number(cleanPath.split('/')[2]);
+    state.nodes = state.nodes.map((n) => (n.id === id ? { ...n, ...body } : n));
+    return state.nodes.find((n) => n.id === id) || {};
   }
   if (cleanPath.startsWith('/nodes/') && method === 'DELETE') {
     const id = Number(cleanPath.split('/')[2]);
