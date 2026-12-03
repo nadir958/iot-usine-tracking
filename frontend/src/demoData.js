@@ -291,26 +291,56 @@ export async function handleDemoRequest(path, options = {}) {
     return [...state.liveWorkers];
   }
   if (cleanPath === '/demo/simulate-move' && method === 'POST') {
-    const { ouvrier_id, zone_id, zone_nom, nowIso } = body;
+    const { ouvrier_id, zone_id, zone_nom, pos_x, pos_y, nowIso } = body;
     const targetZone = state.zones.find((z) => z.id === Number(zone_id));
     const restricted = targetZone && (targetZone.zone_type === 'restreinte' || targetZone.zone_type === 'danger');
     const isHabilite = (state.habilitations || []).some(
       (h) => h.ouvrier_id === Number(ouvrier_id) && h.zone_id === Number(zone_id)
     );
-    state.liveWorkers = state.liveWorkers.map((w) =>
-      w.ouvrier_id === Number(ouvrier_id)
-        ? {
-            ...w,
-            zone_id: Number(zone_id),
-            zone_nom,
-            zone_type: targetZone?.zone_type || 'normale',
-            non_habilite: Boolean(restricted && !isHabilite),
-            statut: 'present',
-            derniere_detection: nowIso || new Date().toISOString(),
-            rssi: -54,
-          }
-        : w
-    );
+    const ts = nowIso || new Date().toISOString();
+    const px = Number.isFinite(pos_x)
+      ? Math.round(pos_x)
+      : targetZone
+      ? Math.round(targetZone.plan_x + 40 + Math.random() * Math.max(40, targetZone.plan_w - 80))
+      : 200;
+    const py = Number.isFinite(pos_y)
+      ? Math.round(pos_y)
+      : targetZone
+      ? Math.round(targetZone.plan_y + 35 + Math.random() * Math.max(25, targetZone.plan_h - 65))
+      : 200;
+
+    let movedWorker = null;
+    state.liveWorkers = state.liveWorkers.map((w) => {
+      if (w.ouvrier_id !== Number(ouvrier_id)) return w;
+      movedWorker = {
+        ...w,
+        zone_id: Number(zone_id),
+        zone_nom: zone_nom || targetZone?.nom || w.zone_nom,
+        zone_type: targetZone?.zone_type || 'normale',
+        non_habilite: Boolean(restricted && !isHabilite),
+        statut: 'present',
+        pos_x: px,
+        pos_y: py,
+        derniere_detection: ts,
+        rssi: -54 - Math.floor(Math.random() * 12),
+      };
+      return movedWorker;
+    });
+    if (movedWorker) {
+      state.historique.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        ouvrier_id: movedWorker.ouvrier_id,
+        matricule: movedWorker.matricule,
+        nom_complet: movedWorker.nom_complet,
+        zone_id: movedWorker.zone_id,
+        zone_nom: movedWorker.zone_nom,
+        rssi: movedWorker.rssi,
+        pos_x: px,
+        pos_y: py,
+        statut: 'present',
+        recorded_at: ts,
+      });
+    }
     return [...state.liveWorkers];
   }
   if (cleanPath === '/historique') {

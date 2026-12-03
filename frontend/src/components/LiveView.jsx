@@ -54,6 +54,7 @@ export default function LiveView({ stats, zones, nodes = [], equipments = [], li
   const [recentMoves, setRecentMoves] = useState([]);
   const [loadingMoves, setLoadingMoves] = useState(false);
   const [trajectoryDate, setTrajectoryDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [autoSim, setAutoSim] = useState(false);
 
   // Point 9 : Replay Historique (Time-Scrubber)
   const [replayMode, setReplayMode] = useState(false);
@@ -117,6 +118,18 @@ export default function LiveView({ stats, zones, nodes = [], equipments = [], li
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!IS_DEMO || !autoSim || !onSimulateMove || replayMode) return;
+    const simTimer = setInterval(async () => {
+      const movedId = await onSimulateMove(trajectoryWorker?.ouvrier_id);
+      const activeTarget = trajectoryWorker || liveWorkers.find((w) => w.ouvrier_id === movedId);
+      if (activeTarget && (!movedId || activeTarget.ouvrier_id === movedId)) {
+        fetchWorkerDayTrajectory(activeTarget, trajectoryDate);
+      }
+    }, 2800);
+    return () => clearInterval(simTimer);
+  }, [autoSim, replayMode, trajectoryWorker, trajectoryDate, liveWorkers, onSimulateMove]);
 
   async function fetchWorkerDayTrajectory(worker, dateStr) {
     setLoadingMoves(true);
@@ -228,13 +241,29 @@ export default function LiveView({ stats, zones, nodes = [], equipments = [], li
               <History size={13} /> {replayMode ? 'Quitter Replay' : 'Replay Historique'}
             </button>
             {IS_DEMO && onSimulateMove && !replayMode && (
-              <button
-                className="btn btn-outline"
-                onClick={onSimulateMove}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
-              >
-                <Play size={13} /> Simuler un déplacement
-              </button>
+              <>
+                <button
+                  className="btn btn-outline"
+                  onClick={async () => {
+                    const movedId = await onSimulateMove(trajectoryWorker?.ouvrier_id);
+                    if (trajectoryWorker && (!movedId || trajectoryWorker.ouvrier_id === movedId)) {
+                      fetchWorkerDayTrajectory(trajectoryWorker, trajectoryDate);
+                    }
+                  }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
+                >
+                  <Play size={13} /> Simuler un déplacement
+                </button>
+                <button
+                  className={`btn ${autoSim ? '' : 'btn-outline'}`}
+                  onClick={() => setAutoSim((v) => !v)}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
+                  title="Simule automatiquement des déplacements toutes les 2,8 secondes"
+                >
+                  {autoSim ? <Pause size={13} /> : <Play size={13} />}
+                  {autoSim ? 'Stop Simulateur' : 'Simulateur Auto'}
+                </button>
+              </>
             )}
             <span className={`badge ${replayMode ? 'badge-primary' : wsConnected ? 'badge-success' : 'badge-warning'}`}>
               <Radio size={13} /> {replayMode ? 'Mode Replay' : wsConnected ? 'Temps Réel' : 'Reconnexion...'}

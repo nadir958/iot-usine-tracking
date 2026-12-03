@@ -329,17 +329,24 @@ export default function App() {
                 floorplanImage={floorplanImage}
                 onRefresh={loadAll}
                 onOpenProfile={(w) => setProfileWorker(w)}
-                onSimulateMove={async () => {
+                onSimulateMove={async (targetWorkerId) => {
                   if (zones.length < 2 || liveWorkers.length === 0) return;
-                  const first = liveWorkers[0];
-                  const nextZone = zones.find((z) => z.id !== first.zone_id) || zones[0];
+                  const presentList = liveWorkers.filter((w) => w.statut === 'present');
+                  const pool = presentList.length > 0 ? presentList : liveWorkers;
+                  const chosen =
+                    (targetWorkerId ? liveWorkers.find((w) => w.ouvrier_id === targetWorkerId) : null) ||
+                    pool[Math.floor(Math.random() * pool.length)];
+                  const otherZones = zones.filter((z) => z.id !== chosen.zone_id);
+                  const nextZone = otherZones.length > 0
+                    ? otherZones[Math.floor(Math.random() * otherZones.length)]
+                    : zones[0];
                   const nowIso = new Date().toISOString();
-                  pushRoomNotification(first, nextZone.nom, nextZone.zone_type);
+                  pushRoomNotification(chosen, nextZone.nom, nextZone.zone_type);
                   if (IS_DEMO) {
                     const updated = await apiFetch('/demo/simulate-move', {
                       method: 'POST',
                       body: JSON.stringify({
-                        ouvrier_id: first.ouvrier_id,
+                        ouvrier_id: chosen.ouvrier_id,
                         zone_id: nextZone.id,
                         zone_nom: nextZone.nom,
                         nowIso,
@@ -347,16 +354,17 @@ export default function App() {
                     });
                     if (Array.isArray(updated)) {
                       setLiveWorkers(updated);
-                      return;
+                      return chosen.ouvrier_id;
                     }
                   }
                   setLiveWorkers((prev) =>
                     prev.map((w) =>
-                      w.ouvrier_id === first.ouvrier_id
+                      w.ouvrier_id === chosen.ouvrier_id
                         ? { ...w, zone_id: nextZone.id, zone_nom: nextZone.nom, statut: 'present', derniere_detection: nowIso, rssi: -54 }
                         : w
                     )
                   );
+                  return chosen.ouvrier_id;
                 }}
               />
             )}
