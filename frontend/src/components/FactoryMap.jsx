@@ -37,8 +37,8 @@ function getInitialRects(zones) {
     ...z,
     rx: Number.isFinite(z.plan_x) && z.plan_x > 0 ? z.plan_x : 40 + (idx % 2) * 430,
     ry: Number.isFinite(z.plan_y) && z.plan_y > 0 ? z.plan_y : 40 + Math.floor(idx / 2) * 180,
-    rw: Number.isFinite(z.plan_w) && z.plan_w >= 120 ? z.plan_w : 380,
-    rh: Number.isFinite(z.plan_h) && z.plan_h >= 100 ? z.plan_h : 310,
+    rw: Number.isFinite(z.plan_w) && z.plan_w >= 80 ? z.plan_w : 380,
+    rh: Number.isFinite(z.plan_h) && z.plan_h >= 36 ? z.plan_h : 200,
   }));
 }
 
@@ -265,10 +265,11 @@ export default function FactoryMap({
   const clusters = [];
   zoneRects.forEach((zr) => {
     const inZone = presentWorkers.filter((w) => w.zone_id === zr.id);
+    const allPositioned = inZone.length > 0 && inZone.every((w) => Number.isFinite(w.pos_x) && Number.isFinite(w.pos_y));
     const cols = Math.max(1, Math.floor((zr.rw - 24) / 108));
     const rows = Math.max(1, Math.floor((zr.rh - 54) / 88));
     const maxSlots = cols * rows;
-    const hasOverflow = inZone.length > maxSlots;
+    const hasOverflow = !allPositioned && inZone.length > maxSlots;
     const visibleCount = hasOverflow ? Math.max(0, maxSlots - 1) : inZone.length;
 
     inZone.slice(0, visibleCount).forEach((w, idx) => {
