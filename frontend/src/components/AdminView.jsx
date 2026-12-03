@@ -1,10 +1,52 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Bell, Building2, Clock, FileText, Mail, MessageSquare, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bell,
+  Building2,
+  Clock,
+  Cpu,
+  FileText,
+  Mail,
+  MapPin,
+  MessageSquare,
+  Radio,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  Users,
+  X,
+} from 'lucide-react';
 import { apiFetch } from '../api';
 import { ROLE_LABELS } from '../roleConfig';
 import Pagination, { usePagination } from './Pagination';
 
-export default function AdminView({ zones, ouvriers, badges, nodes, users = [], currentUser, roleCfg = { canManageUsers: true }, notificationsEnabled = true, schedulerInterval = 300, branding = { companyName: '', brandBadge: 'IoT' }, habilitations = [], onRefresh }) {
+function SettingRow({ title, description, children }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+      <div className="min-w-0 flex-1">
+        <div className="text-[13px] font-semibold text-text">{title}</div>
+        {description && <div className="text-xs text-muted mt-0.5">{description}</div>}
+      </div>
+      <div className="shrink-0 flex flex-wrap items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+export default function AdminView({
+  zones,
+  ouvriers,
+  badges,
+  nodes,
+  users = [],
+  currentUser,
+  roleCfg = { canManageUsers: true },
+  notificationsEnabled = true,
+  schedulerInterval = 300,
+  branding = { companyName: '', brandBadge: 'IoT' },
+  habilitations = [],
+  onRefresh,
+}) {
+  const [activeTab, setActiveTab] = useState('zones');
   const [zoneName, setZoneName] = useState('');
   const [zoneType, setZoneType] = useState('normale');
   const [matricule, setMatricule] = useState('');
@@ -51,6 +93,7 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
     lastSentDate: '',
   });
   const [message, setMessage] = useState('');
+
   const notifPage = usePagination(ouvriers, 8);
   const habPage = usePagination(ouvriers, 8);
   const usersPage = usePagination(users, 8);
@@ -134,883 +177,956 @@ export default function AdminView({ zones, ouvriers, badges, nodes, users = [], 
     }
   }
 
+  const navGroups = [
+    {
+      title: 'Usine & Équipes',
+      items: [
+        { id: 'zones', label: 'Zones', icon: MapPin, count: zones.length },
+        { id: 'ouvriers', label: 'Ouvriers & Postes', icon: Users, count: ouvriers.length },
+      ],
+    },
+    {
+      title: 'Matériel IoT',
+      items: [
+        { id: 'esp32', label: 'Nœuds ESP32', icon: Cpu, count: nodes.length },
+        { id: 'badges', label: 'Badges BLE', icon: Radio, count: badges.length },
+      ],
+    },
+    {
+      title: 'Sécurité & Alertes',
+      items: [
+        { id: 'habilitations', label: 'Habilitations HSE', icon: ShieldCheck },
+        { id: 'regles', label: 'Règles & Canaux', icon: AlertTriangle },
+        { id: 'notifications', label: 'Notifications', icon: Bell },
+      ],
+    },
+    {
+      title: 'Système',
+      items: [
+        { id: 'rapports', label: 'Rapports & Planif.', icon: FileText },
+        ...(roleCfg.canManageUsers
+          ? [{ id: 'comptes', label: 'Utilisateurs & Marque', icon: Building2, count: users.length }]
+          : []),
+      ],
+    },
+  ];
+
+  const restrictedZones = zones.filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger');
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {message && (
-        <div className="card" style={{ padding: '0.75rem 1rem', borderColor: 'var(--primary)' }}>
-          {message}
-        </div>
-      )}
-
-      {/* Formulaires d'ajout */}
-      <div className="grid-zones">
-        <div className="card">
-          <h4>Ajouter une Zone</h4>
-          <form
-            className="form-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAction(async () => {
-                await apiFetch('/zones', { method: 'POST', body: JSON.stringify({ nom: zoneName, zone_type: zoneType }) });
-                setZoneName('');
-                setZoneType('normale');
-              });
-            }}
+    <div className="rounded-2xl border border-border bg-surface shadow-sm overflow-hidden">
+      <div className="flex flex-col sm:flex-row min-h-[580px]">
+        {/* Sélecteur mobile sans barre de scroll horizontale */}
+        <div className="sm:hidden p-3 border-b border-border bg-surface-alt">
+          <select
+            className="select w-full text-xs font-semibold"
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value)}
           >
-            <input className="input" placeholder="Nom de la zone" value={zoneName} onChange={(e) => setZoneName(e.target.value)} required />
-            <select className="select" value={zoneType} onChange={(e) => setZoneType(e.target.value)}>
-              <option value="normale">Normale</option>
-              <option value="restreinte">Restreinte</option>
-              <option value="danger">Danger</option>
-            </select>
-            <button className="btn" type="submit">Ajouter</button>
-          </form>
+            {navGroups.map((g) => (
+              <optgroup key={g.title} label={g.title}>
+                {g.items.map((it) => (
+                  <option key={it.id} value={it.id}>
+                    {it.label}{it.count != null ? ` (${it.count})` : ''}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
         </div>
 
-        <div className="card">
-          <h4>Ajouter un Ouvrier</h4>
-          <form
-            className="form-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAction(async () => {
-                await apiFetch('/ouvriers', {
-                  method: 'POST',
-                  body: JSON.stringify({ matricule, nom_complet: nomComplet, poste, photo_url: photoUrl || null }),
-                });
-                setMatricule('');
-                setNomComplet('');
-                setPoste('');
-                setPhotoUrl('');
-              });
-            }}
-          >
-            <input className="input" placeholder="Matricule (ex: OUV-003)" value={matricule} onChange={(e) => setMatricule(e.target.value)} required />
-            <input className="input" placeholder="Nom complet" value={nomComplet} onChange={(e) => setNomComplet(e.target.value)} required />
-            <select className="select" value={poste} onChange={(e) => setPoste(e.target.value)}>
-              <option value="">Poste (optionnel)</option>
-              {postes.map((p) => (
-                <option key={p.id} value={p.nom}>{p.nom}</option>
-              ))}
-            </select>
-            <input ref={photoInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePhotoUpload} />
-            <div className="inline-flex items-center gap-2">
-              <button
-                type="button"
-                className="btn btn-outline inline-flex items-center gap-1.5 text-xs"
-                disabled={uploadingPhoto}
-                onClick={() => photoInputRef.current?.click()}
-              >
-                <Upload size={14} /> {uploadingPhoto ? 'Upload...' : photoUrl ? 'Changer photo' : 'Uploader photo'}
+        {/* Barre latérale gauche style Antigravity */}
+        <aside className="hidden sm:flex flex-col justify-between w-56 shrink-0 border-r border-border p-3 bg-surface-alt/50">
+          <div className="space-y-4">
+            {navGroups.map((g) => (
+              <div key={g.title} className="space-y-1">
+                <div className="px-2.5 text-[11px] font-semibold text-muted">{g.title}</div>
+                <div className="space-y-0.5">
+                  {g.items.map((it) => {
+                    const Icon = it.icon;
+                    const active = activeTab === it.id;
+                    return (
+                      <button
+                        key={it.id}
+                        type="button"
+                        onClick={() => setActiveTab(it.id)}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition ${
+                          active
+                            ? 'bg-primary/10 text-primary font-semibold'
+                            : 'text-muted hover:bg-surface-alt hover:text-text font-medium'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2 min-w-0 truncate">
+                          <Icon size={14} />
+                          <span className="truncate">{it.label}</span>
+                        </span>
+                        {it.count != null && (
+                          <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-surface border border-border text-muted">
+                            {it.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="pt-3 border-t border-border px-2 text-[11px] text-muted">
+            Configuration Usine 4.0
+          </div>
+        </aside>
+
+        {/* Zone de contenu principale à droite */}
+        <div className="flex-1 min-w-0 p-5 sm:p-7 space-y-5">
+          {message && (
+            <div className="px-3.5 py-2.5 rounded-xl border border-primary/40 bg-primary/5 text-xs font-medium flex items-center justify-between gap-2">
+              <span>{message}</span>
+              <button type="button" onClick={() => setMessage('')} className="text-muted hover:text-text cursor-pointer">
+                <X size={14} />
               </button>
-              {photoUrl && (
-                <div className="inline-flex items-center gap-1">
-                  <img src={photoUrl} alt="Aperçu" className="w-8 h-8 rounded-full object-cover border border-border" />
-                  <button
-                    type="button"
-                    className="btn btn-outline p-1 text-danger"
-                    onClick={() => setPhotoUrl('')}
-                    title="Retirer la photo"
+            </div>
+          )}
+
+          {/* 1. ZONES */}
+          {activeTab === 'zones' && (
+            <div className="space-y-5 max-w-3xl">
+              <div>
+                <h2 className="text-lg font-bold m-0">Zones de l&apos;Usine</h2>
+                <p className="text-xs text-muted mt-1 m-0">
+                  Créez et classifiez vos ateliers (Normale, Restreinte ou Danger).
+                </p>
+              </div>
+              <div className="rounded-xl border border-border divide-y divide-border bg-surface">
+                <SettingRow title="Ajouter une Zone" description="Crée un nouvel espace sur le plan 2D de l'usine.">
+                  <form
+                    className="flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleAction(async () => {
+                        await apiFetch('/zones', { method: 'POST', body: JSON.stringify({ nom: zoneName, zone_type: zoneType }) });
+                        setZoneName('');
+                        setZoneType('normale');
+                      });
+                    }}
                   >
-                    <X size={12} />
-                  </button>
+                    <input className="input text-xs" placeholder="Nom de la zone" value={zoneName} onChange={(e) => setZoneName(e.target.value)} required />
+                    <select className="select text-xs" value={zoneType} onChange={(e) => setZoneType(e.target.value)}>
+                      <option value="normale">Normale</option>
+                      <option value="restreinte">Restreinte</option>
+                      <option value="danger">Danger</option>
+                    </select>
+                    <button className="btn text-xs" type="submit">Ajouter</button>
+                  </form>
+                </SettingRow>
+                {zones.map((z) => (
+                  <SettingRow
+                    key={z.id}
+                    title={z.nom}
+                    description={z.description || `Type : ${z.zone_type || 'normale'}`}
+                  >
+                    <span className={`badge ${z.zone_type === 'danger' ? 'badge-danger' : z.zone_type === 'restreinte' ? 'badge-warning' : 'badge-success'}`}>
+                      {z.zone_type || 'normale'}
+                    </span>
+                  </SettingRow>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 2. OUVRIERS & POSTES */}
+          {activeTab === 'ouvriers' && (
+            <div className="space-y-6 max-w-3xl">
+              <div>
+                <h2 className="text-lg font-bold m-0">Ouvriers &amp; Référentiel des Postes</h2>
+                <p className="text-xs text-muted mt-1 m-0">
+                  Enregistrez les ouvriers avec photo sur serveur et gérez la liste des postes métiers.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-sm font-bold m-0">Ajouter un Ouvrier</h3>
+                <div className="rounded-xl border border-border bg-surface p-4">
+                  <form
+                    className="flex flex-wrap items-center gap-2.5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleAction(async () => {
+                        await apiFetch('/ouvriers', {
+                          method: 'POST',
+                          body: JSON.stringify({ matricule, nom_complet: nomComplet, poste, photo_url: photoUrl || null }),
+                        });
+                        setMatricule('');
+                        setNomComplet('');
+                        setPoste('');
+                        setPhotoUrl('');
+                      });
+                    }}
+                  >
+                    <input className="input text-xs" placeholder="Matricule (ex: OUV-003)" value={matricule} onChange={(e) => setMatricule(e.target.value)} required />
+                    <input className="input text-xs" placeholder="Nom complet" value={nomComplet} onChange={(e) => setNomComplet(e.target.value)} required />
+                    <select className="select text-xs" value={poste} onChange={(e) => setPoste(e.target.value)}>
+                      <option value="">Poste (optionnel)</option>
+                      {postes.map((p) => (
+                        <option key={p.id} value={p.nom}>{p.nom}</option>
+                      ))}
+                    </select>
+                    <input ref={photoInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePhotoUpload} />
+                    <button
+                      type="button"
+                      className="btn btn-outline inline-flex items-center gap-1.5 text-xs"
+                      disabled={uploadingPhoto}
+                      onClick={() => photoInputRef.current?.click()}
+                    >
+                      <Upload size={14} /> {uploadingPhoto ? 'Upload...' : photoUrl ? 'Changer photo' : 'Uploader photo'}
+                    </button>
+                    {photoUrl && (
+                      <div className="inline-flex items-center gap-1">
+                        <img src={photoUrl} alt="Aperçu" className="w-8 h-8 rounded-full object-cover border border-border" />
+                        <button type="button" className="btn btn-outline p-1 text-danger" onClick={() => setPhotoUrl('')} title="Retirer">
+                          <X size={12} />
+                        </button>
+                      </div>
+                    )}
+                    <button className="btn text-xs" type="submit">Ajouter</button>
+                  </form>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-sm font-bold m-0">Ajouter un Poste</h3>
+                <div className="rounded-xl border border-border divide-y divide-border bg-surface">
+                  <SettingRow title="Nouveau poste métier" description="Disponible immédiatement dans la liste déroulante des ouvriers.">
+                    <form
+                      className="flex flex-wrap items-center gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleAction(async () => {
+                          const created = await apiFetch('/postes', {
+                            method: 'POST',
+                            body: JSON.stringify({ nom: newPosteNom }),
+                          });
+                          setPostes((prev) => [...prev, created].sort((a, b) => a.nom.localeCompare(b.nom)));
+                          setNewPosteNom('');
+                        });
+                      }}
+                    >
+                      <input
+                        className="input text-xs"
+                        placeholder="Nom du poste (ex: Cariste)"
+                        value={newPosteNom}
+                        onChange={(e) => setNewPosteNom(e.target.value)}
+                        required
+                      />
+                      <button className="btn text-xs" type="submit">Ajouter</button>
+                    </form>
+                  </SettingRow>
+                  {postes.length > 0 && (
+                    <div className="p-3.5 flex flex-wrap gap-1.5">
+                      {postes.map((p) => (
+                        <span key={p.id} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-alt border border-border text-xs">
+                          <span>{p.nom}</span>
+                          <button
+                            type="button"
+                            className="text-danger hover:opacity-75 cursor-pointer"
+                            onClick={() =>
+                              handleAction(async () => {
+                                await apiFetch(`/postes/${p.id}`, { method: 'DELETE' });
+                                setPostes((prev) => prev.filter((item) => item.id !== p.id));
+                              })
+                            }
+                            title="Supprimer ce poste"
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 3. NŒUDS ESP32 */}
+          {activeTab === 'esp32' && (
+            <div className="space-y-5 max-w-4xl">
+              <div>
+                <h2 className="text-lg font-bold m-0">Nœuds ESP32 &amp; Diagnostic Matériel</h2>
+                <p className="text-xs text-muted mt-1 m-0">
+                  Associez les passerelles aux ateliers et surveillez leur disponibilité (Uptime 24h &amp; coupures).
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-surface">
+                <SettingRow title="Ajouter un Nœud ESP32" description="Lie un code boîtier à une zone de détection.">
+                  <form
+                    className="flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleAction(async () => {
+                        await apiFetch('/nodes', { method: 'POST', body: JSON.stringify({ esp_code: espCode, zone_id: espZoneId }) });
+                        setEspCode('');
+                      });
+                    }}
+                  >
+                    <input className="input text-xs" placeholder="Code ESP32 (ex: esp32_03)" value={espCode} onChange={(e) => setEspCode(e.target.value)} required />
+                    <select className="select text-xs" value={espZoneId} onChange={(e) => setEspZoneId(e.target.value)} required>
+                      <option value="">Choisir zone</option>
+                      {zones.map((z) => (
+                        <option key={z.id} value={z.id}>{z.nom}</option>
+                      ))}
+                    </select>
+                    <button className="btn text-xs" type="submit">Ajouter</button>
+                  </form>
+                </SettingRow>
+              </div>
+
+              <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
+                <table>
+                  <thead>
+                    <tr><th>Code</th><th>Zone</th><th>Statut</th><th>Uptime (24h)</th><th>Diagnostic</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    {nodesPage.pagedItems.map((n) => {
+                      const uptime = n.uptime_pct != null ? Number(n.uptime_pct) : (n.statut === 'online' ? 100 : 0);
+                      const uptimeClass = uptime >= 98 ? 'text-success' : uptime >= 90 ? 'text-warning' : 'text-danger';
+                      return (
+                        <tr key={n.id}>
+                          <td>{n.esp_code}</td>
+                          <td>{n.zone_nom}</td>
+                          <td><span className={`badge ${n.statut === 'online' ? 'badge-success' : 'badge-danger'}`}>{n.statut}</span></td>
+                          <td><strong className={uptimeClass}>{uptime.toFixed(1)}%</strong></td>
+                          <td>
+                            {n.outage_alert ? (
+                              <span className="badge badge-danger">⚠ Coupure {n.offline_minutes != null ? `${n.offline_minutes}m` : '> 5m'}</span>
+                            ) : (
+                              <span className="text-xs text-muted">OK</span>
+                            )}
+                          </td>
+                          <td>
+                            <button className="btn btn-outline p-1.5 text-danger" onClick={() => handleAction(() => apiFetch(`/nodes/${n.id}`, { method: 'DELETE' }))}>
+                              <Trash2 size={13} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <Pagination page={nodesPage.page} totalPages={nodesPage.totalPages} totalItems={nodesPage.totalItems} onPageChange={nodesPage.setPage} />
+              </div>
+            </div>
+          )}
+
+          {/* 4. BADGES BLE */}
+          {activeTab === 'badges' && (
+            <div className="space-y-5 max-w-4xl">
+              <div>
+                <h2 className="text-lg font-bold m-0">Badges BLE</h2>
+                <p className="text-xs text-muted mt-1 m-0">
+                  Associez chaque balise Bluetooth à un ouvrier et suivez le niveau de batterie.
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-surface">
+                <SettingRow title="Associer un Badge BLE" description="Format adresse MAC AA:BB:CC:11:22:33.">
+                  <form
+                    className="flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleAction(async () => {
+                        await apiFetch('/badges', {
+                          method: 'POST',
+                          body: JSON.stringify({ mac_address: mac, ouvrier_id: badgeOuvrierId || null }),
+                        });
+                        setMac('');
+                      });
+                    }}
+                  >
+                    <input className="input text-xs" placeholder="MAC (AA:BB:CC:11:22:33)" value={mac} onChange={(e) => setMac(e.target.value)} required />
+                    <select className="select text-xs" value={badgeOuvrierId} onChange={(e) => setBadgeOuvrierId(e.target.value)}>
+                      <option value="">Ouvrier (optionnel)</option>
+                      {ouvriers.map((o) => (
+                        <option key={o.id} value={o.id}>{o.nom_complet}</option>
+                      ))}
+                    </select>
+                    <button className="btn text-xs" type="submit">Ajouter</button>
+                  </form>
+                </SettingRow>
+              </div>
+
+              <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
+                <table>
+                  <thead>
+                    <tr><th>MAC</th><th>Ouvrier</th><th>Batterie</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    {badgesPage.pagedItems.map((b) => (
+                      <tr key={b.id}>
+                        <td><code>{b.mac_address}</code></td>
+                        <td>{b.nom_complet || 'Non assigné'}</td>
+                        <td>{b.niveau_batterie != null ? `${b.niveau_batterie}%` : '—'}</td>
+                        <td>
+                          <button className="btn btn-outline p-1.5 text-danger" onClick={() => handleAction(() => apiFetch(`/badges/${b.id}`, { method: 'DELETE' }))}>
+                            <Trash2 size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <Pagination page={badgesPage.page} totalPages={badgesPage.totalPages} totalItems={badgesPage.totalItems} onPageChange={badgesPage.setPage} />
+              </div>
+            </div>
+          )}
+
+          {/* 5. HABILITATIONS HSE */}
+          {activeTab === 'habilitations' && (
+            <div className="space-y-5 max-w-4xl">
+              <div>
+                <h2 className="text-lg font-bold m-0">Habilitations par Zone (Sécurité HSE)</h2>
+                <p className="text-xs text-muted mt-1 m-0">
+                  Définissez les ouvriers autorisés dans les zones Restreintes ou Danger (alerte immédiate si non habilité).
+                </p>
+              </div>
+              {restrictedZones.length === 0 ? (
+                <div className="rounded-xl border border-border p-4 text-xs text-muted bg-surface">
+                  Aucune zone Restreinte ou Danger configurée pour le moment.
+                </div>
+              ) : (
+                <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Ouvrier</th>
+                        {restrictedZones.map((z) => (
+                          <th key={z.id}>
+                            {z.nom}{' '}
+                            <span className={`badge ${z.zone_type === 'danger' ? 'badge-danger' : 'badge-warning'}`}>
+                              {z.zone_type.toUpperCase()}
+                            </span>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {habPage.pagedItems.map((o) => {
+                        const workerZoneIds = habilitations.filter((h) => h.ouvrier_id === o.id).map((h) => h.zone_id);
+                        return (
+                          <tr key={o.id}>
+                            <td>
+                              <strong>{o.nom_complet}</strong>{' '}
+                              <span className="text-xs text-muted">({o.matricule})</span>
+                            </td>
+                            {restrictedZones.map((z) => {
+                              const checked = workerZoneIds.includes(z.id);
+                              return (
+                                <td key={z.id}>
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => {
+                                      const nextIds = checked
+                                        ? workerZoneIds.filter((id) => id !== z.id)
+                                        : [...workerZoneIds, z.id];
+                                      handleAction(() =>
+                                        apiFetch(`/ouvriers/${o.id}/habilitations`, {
+                                          method: 'PUT',
+                                          body: JSON.stringify({ zone_ids: nextIds }),
+                                        })
+                                      );
+                                    }}
+                                  />
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  <Pagination page={habPage.page} totalPages={habPage.totalPages} totalItems={habPage.totalItems} onPageChange={habPage.setPage} />
                 </div>
               )}
             </div>
-            <button className="btn" type="submit">Ajouter</button>
-          </form>
-        </div>
+          )}
 
-        <div className="card">
-          <h4>Ajouter un Poste</h4>
-          <form
-            className="form-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAction(async () => {
-                const created = await apiFetch('/postes', {
-                  method: 'POST',
-                  body: JSON.stringify({ nom: newPosteNom }),
-                });
-                setPostes((prev) => [...prev, created].sort((a, b) => a.nom.localeCompare(b.nom)));
-                setNewPosteNom('');
-              });
-            }}
-          >
-            <input
-              className="input"
-              placeholder="Nom du poste (ex: Cariste)"
-              value={newPosteNom}
-              onChange={(e) => setNewPosteNom(e.target.value)}
-              required
-            />
-            <button className="btn" type="submit">Ajouter</button>
-          </form>
-          {postes.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-3">
-              {postes.map((p) => (
-                <span key={p.id} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-alt border border-border text-xs">
-                  <span>{p.nom}</span>
+          {/* 6. RÈGLES D'ALERTES & CANAUX */}
+          {activeTab === 'regles' && (
+            <div className="space-y-5 max-w-3xl">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold m-0">Règles d&apos;Alertes &amp; Canaux</h2>
+                  <p className="text-xs text-muted mt-1 m-0">
+                    Prévention active et routage multicanal (Email / WhatsApp).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    className="text-danger hover:opacity-75 cursor-pointer"
+                    className="btn btn-outline text-xs"
                     onClick={() =>
                       handleAction(async () => {
-                        await apiFetch(`/postes/${p.id}`, { method: 'DELETE' });
-                        setPostes((prev) => prev.filter((item) => item.id !== p.id));
+                        const res = await apiFetch('/settings/alert-rules/test', { method: 'POST' });
+                        setMessage(
+                          res.channels?.length
+                            ? `Test envoyé via : ${res.channels.join(', ')}`
+                            : 'Aucun canal Email/WhatsApp activé pour le test.'
+                        );
                       })
                     }
-                    title="Supprimer ce poste"
                   >
-                    <X size={12} />
+                    Tester l&apos;envoi
                   </button>
-                </span>
-              ))}
+                  <button
+                    type="button"
+                    className="btn text-xs"
+                    onClick={() =>
+                      handleAction(() =>
+                        apiFetch('/settings/alert-rules', {
+                          method: 'PATCH',
+                          body: JSON.stringify(alertRules),
+                        })
+                      )
+                    }
+                  >
+                    Enregistrer les règles
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-sm font-bold m-0">Règles intelligentes</h3>
+                <div className="rounded-xl border border-border divide-y divide-border bg-surface">
+                  <SettingRow title="Travailleur isolé" description="Alerte si 1 seul ouvrier reste en zone Restreinte/Danger.">
+                    <div className="flex items-center gap-2 text-xs">
+                      <input
+                        className="input w-20 text-xs"
+                        type="number"
+                        min={1}
+                        max={240}
+                        value={alertRules.loneWorkerMinutes}
+                        onChange={(e) => setAlertRules((r) => ({ ...r, loneWorkerMinutes: Number(e.target.value) }))}
+                      />
+                      <span className="text-muted">min</span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(alertRules.loneWorkerEnabled)}
+                        onChange={(e) => setAlertRules((r) => ({ ...r, loneWorkerEnabled: e.target.checked }))}
+                      />
+                    </div>
+                  </SettingRow>
+                  <SettingRow title="Accès hors horaires" description="Alerte en dehors de la plage ouvrée ou le week-end.">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <input
+                        className="input w-16 text-xs"
+                        type="number"
+                        min={0}
+                        max={23}
+                        value={alertRules.workStartHour}
+                        onChange={(e) => setAlertRules((r) => ({ ...r, workStartHour: Number(e.target.value) }))}
+                      />
+                      <span>h –</span>
+                      <input
+                        className="input w-16 text-xs"
+                        type="number"
+                        min={1}
+                        max={24}
+                        value={alertRules.workEndHour}
+                        onChange={(e) => setAlertRules((r) => ({ ...r, workEndHour: Number(e.target.value) }))}
+                      />
+                      <span>h</span>
+                      <label className="inline-flex items-center gap-1 text-muted">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(alertRules.alertWeekends)}
+                          onChange={(e) => setAlertRules((r) => ({ ...r, alertWeekends: e.target.checked }))}
+                        />
+                        Week-end
+                      </label>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(alertRules.afterHoursEnabled)}
+                        onChange={(e) => setAlertRules((r) => ({ ...r, afterHoursEnabled: e.target.checked }))}
+                      />
+                    </div>
+                  </SettingRow>
+                  <SettingRow title="Seuil Max par zone" description="Alerte en cas de sur-occupation d'atelier.">
+                    <div className="flex items-center gap-2 text-xs">
+                      <input
+                        className="input w-20 text-xs"
+                        type="number"
+                        min={1}
+                        max={500}
+                        value={alertRules.defaultMaxCapacity}
+                        onChange={(e) => setAlertRules((r) => ({ ...r, defaultMaxCapacity: Number(e.target.value) }))}
+                      />
+                      <span className="text-muted">ouv.</span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(alertRules.maxCapacityEnabled)}
+                        onChange={(e) => setAlertRules((r) => ({ ...r, maxCapacityEnabled: e.target.checked }))}
+                      />
+                    </div>
+                  </SettingRow>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-sm font-bold m-0">Canaux Email &amp; WhatsApp</h3>
+                <div className="rounded-xl border border-border divide-y divide-border bg-surface">
+                  <SettingRow title={<span className="inline-flex items-center gap-1.5"><Mail size={14} color="#2563eb" /> Notifications Email</span>} description="Destinataires séparés par des virgules.">
+                    <input
+                      className="input text-xs w-56"
+                      placeholder="hse@usine.ma, chef@usine.ma"
+                      value={alertRules.emailRecipients}
+                      onChange={(e) => setAlertRules((r) => ({ ...r, emailRecipients: e.target.value }))}
+                    />
+                    <input
+                      type="checkbox"
+                      checked={Boolean(alertRules.emailEnabled)}
+                      onChange={(e) => setAlertRules((r) => ({ ...r, emailEnabled: e.target.checked }))}
+                    />
+                  </SettingRow>
+                  <SettingRow title={<span className="inline-flex items-center gap-1.5"><MessageSquare size={14} color="#059669" /> Notifications WhatsApp</span>} description="Numéros et URL webhook optionnelle.">
+                    <input
+                      className="input text-xs w-36"
+                      placeholder="+212600000000"
+                      value={alertRules.whatsappRecipients}
+                      onChange={(e) => setAlertRules((r) => ({ ...r, whatsappRecipients: e.target.value }))}
+                    />
+                    <input
+                      className="input text-xs w-44"
+                      placeholder="Webhook WhatsApp"
+                      value={alertRules.whatsappWebhookUrl}
+                      onChange={(e) => setAlertRules((r) => ({ ...r, whatsappWebhookUrl: e.target.value }))}
+                    />
+                    <input
+                      type="checkbox"
+                      checked={Boolean(alertRules.whatsappEnabled)}
+                      onChange={(e) => setAlertRules((r) => ({ ...r, whatsappEnabled: e.target.checked }))}
+                    />
+                  </SettingRow>
+                </div>
+              </div>
             </div>
           )}
-        </div>
 
-        <div className="card">
-          <h4>Associer un Badge BLE</h4>
-          <form
-            className="form-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAction(async () => {
-                await apiFetch('/badges', {
-                  method: 'POST',
-                  body: JSON.stringify({ mac_address: mac, ouvrier_id: badgeOuvrierId || null }),
-                });
-                setMac('');
-              });
-            }}
-          >
-            <input className="input" placeholder="MAC (AA:BB:CC:11:22:33)" value={mac} onChange={(e) => setMac(e.target.value)} required />
-            <select className="select" value={badgeOuvrierId} onChange={(e) => setBadgeOuvrierId(e.target.value)}>
-              <option value="">Ouvrier (optionnel)</option>
-              {ouvriers.map((o) => (
-                <option key={o.id} value={o.id}>{o.nom_complet}</option>
-              ))}
-            </select>
-            <button className="btn" type="submit">Ajouter</button>
-          </form>
-        </div>
+          {/* 7. NOTIFICATIONS */}
+          {activeTab === 'notifications' && (
+            <div className="space-y-5 max-w-4xl">
+              <div>
+                <h2 className="text-lg font-bold m-0">Notifications de changement de salle</h2>
+                <p className="text-xs text-muted mt-1 m-0">
+                  Activez ou désactivez les alertes globalement ou individuellement par ouvrier.
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-surface">
+                <SettingRow
+                  title="Notifications globales"
+                  description={`État actuel : ${notificationsEnabled ? 'Activé' : 'Désactivé'}`}
+                >
+                  <button
+                    className="switch-btn"
+                    style={{ background: notificationsEnabled ? 'var(--success)' : '#cbd5e1' }}
+                    onClick={() =>
+                      handleAction(() =>
+                        apiFetch('/settings/notifications', {
+                          method: 'PATCH',
+                          body: JSON.stringify({ enabled: !notificationsEnabled }),
+                        })
+                      )
+                    }
+                  >
+                    <span
+                      className="switch-knob"
+                      style={{ transform: notificationsEnabled ? 'translateX(18px)' : 'translateX(0)' }}
+                    />
+                  </button>
+                </SettingRow>
+              </div>
 
-        <div className="card">
-          <h4>Ajouter un Nœud ESP32</h4>
-          <form
-            className="form-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAction(async () => {
-                await apiFetch('/nodes', {
-                  method: 'POST',
-                  body: JSON.stringify({ esp_code: espCode, zone_id: espZoneId }),
-                });
-                setEspCode('');
-              });
-            }}
-          >
-            <input className="input" placeholder="Code ESP32 (ex: esp32_03)" value={espCode} onChange={(e) => setEspCode(e.target.value)} required />
-            <select className="select" value={espZoneId} onChange={(e) => setEspZoneId(e.target.value)} required>
-              <option value="">Choisir zone</option>
-              {zones.map((z) => (
-                <option key={z.id} value={z.id}>{z.nom}</option>
-              ))}
-            </select>
-            <button className="btn" type="submit">Ajouter</button>
-          </form>
-        </div>
-      </div>
-
-      {/* Gestion des Notifications (Global + Par Ouvrier) */}
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
-          <div>
-            <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Bell size={16} color="#2563eb" /> Notifications de changement de salle
-            </h4>
-            <p style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: '0.15rem' }}>
-              Active ou désactive les alertes globalement, ou individuellement pour chaque ouvrier
-            </p>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>
-              Global : {notificationsEnabled ? 'Activé' : 'Désactivé'}
-            </span>
-            <button
-              className="switch-btn"
-              style={{ background: notificationsEnabled ? 'var(--success)' : '#cbd5e1' }}
-              onClick={() =>
-                handleAction(() =>
-                  apiFetch('/settings/notifications', {
-                    method: 'PATCH',
-                    body: JSON.stringify({ enabled: !notificationsEnabled }),
-                  })
-                )
-              }
-              title="Activer / Désactiver globalement"
-            >
-              <span
-                className="switch-knob"
-                style={{ transform: notificationsEnabled ? 'translateX(18px)' : 'translateX(0)' }}
-              />
-            </button>
-          </div>
-        </div>
-
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Matricule</th><th>Ouvrier</th><th>Poste</th><th>Notifier changement de salle</th></tr>
-            </thead>
-            <tbody>
-              {notifPage.pagedItems.map((o) => {
-                const isOn = o.notify_on_move !== false;
-                return (
-                  <tr key={o.id}>
-                    <td>{o.matricule}</td>
-                    <td><strong>{o.nom_complet}</strong></td>
-                    <td>{o.poste || '—'}</td>
-                    <td>
-                      <button
-                        className="switch-btn"
-                        style={{
-                          background: isOn && notificationsEnabled ? 'var(--primary)' : '#cbd5e1',
-                          opacity: notificationsEnabled ? 1 : 0.55,
-                        }}
-                        onClick={() =>
-                          handleAction(() =>
-                            apiFetch(`/ouvriers/${o.id}`, {
-                              method: 'PATCH',
-                              body: JSON.stringify({ notify_on_move: !isOn }),
-                            })
-                          )
-                        }
-                        title="Activer / Désactiver pour cet ouvrier"
-                      >
-                        <span
-                          className="switch-knob"
-                          style={{ transform: isOn ? 'translateX(18px)' : 'translateX(0)' }}
-                        />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <Pagination page={notifPage.page} totalPages={notifPage.totalPages} totalItems={notifPage.totalItems} onPageChange={notifPage.setPage} />
-        </div>
-      </div>
-
-      {/* Habilitations par zone (Zones Restreintes & Danger) */}
-      <div className="card">
-        <div style={{ marginBottom: '0.85rem' }}>
-          <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <ShieldCheck size={16} color="#059669" /> Habilitations par Zone (Sécurité HSE)
-          </h4>
-          <p style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: '0.15rem' }}>
-            Définissez les ouvriers autorisés à entrer dans les zones <strong>Restreintes</strong> ou <strong>Danger</strong> (alerte immédiate si non habilité)
-          </p>
-        </div>
-        {zones.filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger').length === 0 ? (
-          <p style={{ color: 'var(--muted)', fontSize: '0.82rem' }}>
-            Aucune zone Restreinte ou Danger configurée pour le moment. Créez-en une ci-dessus pour activer le contrôle d'habilitation.
-          </p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Ouvrier</th>
-                  {zones
-                    .filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger')
-                    .map((z) => (
-                      <th key={z.id}>
-                        {z.nom}{' '}
-                        <span className={`badge ${z.zone_type === 'danger' ? 'badge-danger' : 'badge-warning'}`} style={{ fontSize: '0.68rem' }}>
-                          {z.zone_type}
-                        </span>
-                      </th>
-                    ))}
-                </tr>
-              </thead>
-              <tbody>
-                {habPage.pagedItems.map((o) => {
-                  const workerZoneIds = habilitations.filter((h) => h.ouvrier_id === o.id).map((h) => h.zone_id);
-                  const restrictedZones = zones.filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger');
-                  return (
-                    <tr key={o.id}>
-                      <td><strong>{o.nom_complet}</strong> <span style={{ color: 'var(--muted)', fontSize: '0.75rem' }}>({o.matricule})</span></td>
-                      {restrictedZones.map((z) => {
-                        const checked = workerZoneIds.includes(z.id);
-                        return (
-                          <td key={z.id}>
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => {
-                                const nextIds = checked
-                                  ? workerZoneIds.filter((id) => id !== z.id)
-                                  : [...workerZoneIds, z.id];
-                                handleAction(() =>
-                                  apiFetch(`/ouvriers/${o.id}/habilitations`, {
-                                    method: 'PUT',
-                                    body: JSON.stringify({ zone_ids: nextIds }),
-                                  })
-                                );
+              <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
+                <table>
+                  <thead>
+                    <tr><th>Matricule</th><th>Ouvrier</th><th>Poste</th><th>Notifier</th></tr>
+                  </thead>
+                  <tbody>
+                    {notifPage.pagedItems.map((o) => {
+                      const isOn = o.notify_on_move !== false;
+                      return (
+                        <tr key={o.id}>
+                          <td>{o.matricule}</td>
+                          <td><strong>{o.nom_complet}</strong></td>
+                          <td>{o.poste || '—'}</td>
+                          <td>
+                            <button
+                              className="switch-btn"
+                              style={{
+                                background: isOn && notificationsEnabled ? 'var(--primary)' : '#cbd5e1',
+                                opacity: notificationsEnabled ? 1 : 0.55,
                               }}
-                            />
+                              onClick={() =>
+                                handleAction(() =>
+                                  apiFetch(`/ouvriers/${o.id}`, {
+                                    method: 'PATCH',
+                                    body: JSON.stringify({ notify_on_move: !isOn }),
+                                  })
+                                )
+                              }
+                            >
+                              <span className="switch-knob" style={{ transform: isOn ? 'translateX(18px)' : 'translateX(0)' }} />
+                            </button>
                           </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <Pagination page={habPage.page} totalPages={habPage.totalPages} totalItems={habPage.totalItems} onPageChange={habPage.setPage} />
-          </div>
-        )}
-      </div>
-
-      {/* Règles d'alertes intelligentes (Travailleur isolé, Hors horaires, Seuil Max) + Email / WhatsApp */}
-      <div className="card">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h4 className="flex items-center gap-1.5">
-              <AlertTriangle size={16} color="#d97706" /> Règles d&apos;Alertes Intelligentes &amp; Canaux (Email / WhatsApp)
-            </h4>
-            <p className="text-muted text-xs mt-1">
-              Prévention active : Travailleur isolé en zone à risque, accès hors horaires, seuil d&apos;occupation max et routage multicanal
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="btn btn-outline text-xs"
-              onClick={() =>
-                handleAction(async () => {
-                  const res = await apiFetch('/settings/alert-rules/test', { method: 'POST' });
-                  setMessage(
-                    res.channels?.length
-                      ? `Test envoyé via : ${res.channels.join(', ')}`
-                      : 'Aucun canal Email/WhatsApp activé pour le test.'
-                  );
-                })
-              }
-            >
-              Tester l&apos;envoi
-            </button>
-            <button
-              type="button"
-              className="btn text-xs"
-              onClick={() =>
-                handleAction(() =>
-                  apiFetch('/settings/alert-rules', {
-                    method: 'PATCH',
-                    body: JSON.stringify(alertRules),
-                  })
-                )
-              }
-            >
-              Enregistrer les règles
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-          <div className="p-3 rounded-lg border border-border bg-surface-alt flex flex-col gap-2">
-            <label className="flex items-center justify-between text-sm font-semibold">
-              <span>Travailleur isolé</span>
-              <input
-                type="checkbox"
-                checked={Boolean(alertRules.loneWorkerEnabled)}
-                onChange={(e) => setAlertRules((r) => ({ ...r, loneWorkerEnabled: e.target.checked }))}
-              />
-            </label>
-            <span className="text-xs text-muted">Alerte si 1 seul ouvrier reste en zone Restreinte/Danger</span>
-            <div className="flex items-center gap-2 text-xs">
-              <span>Délai (min) :</span>
-              <input
-                className="input w-20"
-                type="number"
-                min={1}
-                max={240}
-                value={alertRules.loneWorkerMinutes}
-                onChange={(e) => setAlertRules((r) => ({ ...r, loneWorkerMinutes: Number(e.target.value) }))}
-              />
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <Pagination page={notifPage.page} totalPages={notifPage.totalPages} totalItems={notifPage.totalItems} onPageChange={notifPage.setPage} />
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="p-3 rounded-lg border border-border bg-surface-alt flex flex-col gap-2">
-            <label className="flex items-center justify-between text-sm font-semibold">
-              <span>Accès hors horaires</span>
-              <input
-                type="checkbox"
-                checked={Boolean(alertRules.afterHoursEnabled)}
-                onChange={(e) => setAlertRules((r) => ({ ...r, afterHoursEnabled: e.target.checked }))}
-              />
-            </label>
-            <div className="flex items-center gap-2 text-xs">
-              <span>Plage :</span>
-              <input
-                className="input w-16"
-                type="number"
-                min={0}
-                max={23}
-                value={alertRules.workStartHour}
-                onChange={(e) => setAlertRules((r) => ({ ...r, workStartHour: Number(e.target.value) }))}
-              />
-              <span>h –</span>
-              <input
-                className="input w-16"
-                type="number"
-                min={1}
-                max={24}
-                value={alertRules.workEndHour}
-                onChange={(e) => setAlertRules((r) => ({ ...r, workEndHour: Number(e.target.value) }))}
-              />
-              <span>h</span>
-            </div>
-            <label className="flex items-center gap-2 text-xs text-muted">
-              <input
-                type="checkbox"
-                checked={Boolean(alertRules.alertWeekends)}
-                onChange={(e) => setAlertRules((r) => ({ ...r, alertWeekends: e.target.checked }))}
-              />
-              Alerter aussi le week-end
-            </label>
-          </div>
+          {/* 8. RAPPORTS PDF & PLANIFICATEUR */}
+          {activeTab === 'rapports' && (
+            <div className="space-y-5 max-w-3xl">
+              <div>
+                <h2 className="text-lg font-bold m-0">Rapports PDF &amp; Planificateur</h2>
+                <p className="text-xs text-muted mt-1 m-0">
+                  Automatisez les synthèses direction et réglez la fréquence de sauvegarde en base.
+                </p>
+              </div>
 
-          <div className="p-3 rounded-lg border border-border bg-surface-alt flex flex-col gap-2">
-            <label className="flex items-center justify-between text-sm font-semibold">
-              <span>Seuil Max par zone</span>
-              <input
-                type="checkbox"
-                checked={Boolean(alertRules.maxCapacityEnabled)}
-                onChange={(e) => setAlertRules((r) => ({ ...r, maxCapacityEnabled: e.target.checked }))}
-              />
-            </label>
-            <span className="text-xs text-muted">Alerte en cas de sur-occupation d&apos;atelier</span>
-            <div className="flex items-center gap-2 text-xs">
-              <span>Max défaut :</span>
-              <input
-                className="input w-20"
-                type="number"
-                min={1}
-                max={500}
-                value={alertRules.defaultMaxCapacity}
-                onChange={(e) => setAlertRules((r) => ({ ...r, defaultMaxCapacity: Number(e.target.value) }))}
-              />
-              <span>ouv.</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="p-3 rounded-lg border border-border flex flex-col gap-2">
-            <label className="flex items-center justify-between text-sm font-semibold">
-              <span className="inline-flex items-center gap-1.5"><Mail size={14} color="#2563eb" /> Notifications Email</span>
-              <input
-                type="checkbox"
-                checked={Boolean(alertRules.emailEnabled)}
-                onChange={(e) => setAlertRules((r) => ({ ...r, emailEnabled: e.target.checked }))}
-              />
-            </label>
-            <input
-              className="input text-xs"
-              placeholder="Destinataires (ex: hse@usine.ma, chef@usine.ma)"
-              value={alertRules.emailRecipients}
-              onChange={(e) => setAlertRules((r) => ({ ...r, emailRecipients: e.target.value }))}
-            />
-          </div>
-
-          <div className="p-3 rounded-lg border border-border flex flex-col gap-2">
-            <label className="flex items-center justify-between text-sm font-semibold">
-              <span className="inline-flex items-center gap-1.5"><MessageSquare size={14} color="#059669" /> Notifications WhatsApp</span>
-              <input
-                type="checkbox"
-                checked={Boolean(alertRules.whatsappEnabled)}
-                onChange={(e) => setAlertRules((r) => ({ ...r, whatsappEnabled: e.target.checked }))}
-              />
-            </label>
-            <input
-              className="input text-xs"
-              placeholder="Numéros (ex: +212600000000)"
-              value={alertRules.whatsappRecipients}
-              onChange={(e) => setAlertRules((r) => ({ ...r, whatsappRecipients: e.target.value }))}
-            />
-            <input
-              className="input text-xs"
-              placeholder="Webhook WhatsApp optionnel (Twilio / CallMeBot / Meta)"
-              value={alertRules.whatsappWebhookUrl}
-              onChange={(e) => setAlertRules((r) => ({ ...r, whatsappWebhookUrl: e.target.value }))}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Rapport PDF Automatique par Email */}
-      <div className="card">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h4 className="flex items-center gap-1.5">
-              <FileText size={16} color="#2563eb" /> Rapport PDF Automatique par Email
-            </h4>
-            <p className="text-muted text-xs mt-1">
-              Envoi programmé de la synthèse quotidienne ou hebdomadaire (présence, shifts, alertes HSE) vers la direction
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="btn btn-outline text-xs"
-              onClick={() =>
-                handleAction(async () => {
-                  const res = await apiFetch('/settings/scheduled-report/send-now', { method: 'POST' });
-                  setMessage(
-                    res?.sent
-                      ? `Rapport envoyé à : ${res.recipients}`
-                      : (res?.reason || 'Veuillez renseigner au moins un destinataire.')
-                  );
-                })
-              }
-            >
-              Envoyer maintenant
-            </button>
-            <button
-              type="button"
-              className="btn text-xs"
-              onClick={() =>
-                handleAction(() =>
-                  apiFetch('/settings/scheduled-report', {
-                    method: 'PATCH',
-                    body: JSON.stringify(scheduledReport),
-                  })
-                )
-              }
-            >
-              Enregistrer
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
-          <label className="flex items-center gap-2 text-sm font-semibold">
-            <input
-              type="checkbox"
-              checked={Boolean(scheduledReport.enabled)}
-              onChange={(e) => setScheduledReport((s) => ({ ...s, enabled: e.target.checked }))}
-            />
-            Envoi automatique actif
-          </label>
-
-          <select
-            className="select text-xs"
-            value={scheduledReport.frequency}
-            onChange={(e) => setScheduledReport((s) => ({ ...s, frequency: e.target.value }))}
-          >
-            <option value="daily">Quotidien (chaque soir)</option>
-            <option value="weekly">Hebdomadaire (chaque lundi)</option>
-          </select>
-
-          <div className="flex items-center gap-2 text-xs">
-            <span>Heure d&apos;envoi :</span>
-            <input
-              className="input w-20"
-              type="number"
-              min={0}
-              max={23}
-              value={scheduledReport.sendHour}
-              onChange={(e) => setScheduledReport((s) => ({ ...s, sendHour: Number(e.target.value) }))}
-            />
-            <span>h00</span>
-          </div>
-
-          <input
-            className="input text-xs"
-            placeholder="Emails (ex: dg@usine.ma, dt@usine.ma)"
-            value={scheduledReport.recipients}
-            onChange={(e) => setScheduledReport((s) => ({ ...s, recipients: e.target.value }))}
-          />
-        </div>
-      </div>
-
-      {/* Planificateur d'enregistrement */}
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Clock size={16} color="#2563eb" /> Planificateur d'enregistrement (Historique &amp; Absence)
-            </h4>
-            <p style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: '0.15rem' }}>
-              Fréquence de sauvegarde en base et délai avant qu'un badge soit considéré absent (actuel :{' '}
-              <strong>
-                {schedulerInterval >= 60 && schedulerInterval % 60 === 0
-                  ? `${schedulerInterval / 60} min (${schedulerInterval} s)`
-                  : `${schedulerInterval} s`}
-              </strong>
-              )
-            </p>
-          </div>
-          <form
-            className="form-row"
-            style={{ marginTop: 0 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAction(() =>
-                apiFetch('/settings/scheduler', {
-                  method: 'PATCH',
-                  body: JSON.stringify({ interval_seconds: Number(intervalSeconds) }),
-                })
-              );
-            }}
-          >
-            {[
-              { label: '30 s', value: 30 },
-              { label: '1 min', value: 60 },
-              { label: '2 min', value: 120 },
-              { label: '5 min', value: 300 },
-              { label: '10 min', value: 600 },
-              { label: '15 min', value: 900 },
-            ].map((preset) => (
-              <button
-                key={preset.value}
-                type="button"
-                className={`btn ${Number(intervalSeconds) === preset.value ? '' : 'btn-outline'}`}
-                style={{ padding: '0.35rem 0.6rem', fontSize: '0.78rem' }}
-                onClick={() => setIntervalSeconds(preset.value)}
-              >
-                {preset.label}
-              </button>
-            ))}
-            <input
-              className="input"
-              type="number"
-              min={10}
-              max={3600}
-              step={5}
-              style={{ width: '95px' }}
-              value={intervalSeconds}
-              onChange={(e) => setIntervalSeconds(e.target.value)}
-              title="Intervalle en secondes (10 à 3600)"
-              required
-            />
-            <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>sec</span>
-            <button className="btn" type="submit">Appliquer</button>
-          </form>
-        </div>
-      </div>
-
-      {/* Marque Blanche (Logo & Nom de l'entreprise) */}
-      {roleCfg.canManageUsers && (
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Building2 size={16} color="#2563eb" /> Personnalisation (Marque Blanche)
-            </h4>
-            <p style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: '0.15rem' }}>
-              Affiche le sigle et le nom de votre entreprise ou usine dans l'en-tête
-            </p>
-          </div>
-          <form
-            className="form-row"
-            style={{ marginTop: 0 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAction(() =>
-                apiFetch('/settings/branding', {
-                  method: 'PATCH',
-                  body: JSON.stringify({ companyName, brandBadge }),
-                })
-              );
-            }}
-          >
-            <input
-              className="input"
-              placeholder="Sigle (ex: PRO)"
-              maxLength={6}
-              style={{ width: '110px' }}
-              value={brandBadge}
-              onChange={(e) => setBrandBadge(e.target.value)}
-            />
-            <input
-              className="input"
-              placeholder="Nom entreprise / usine (optionnel)"
-              maxLength={40}
-              style={{ minWidth: '225px' }}
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-            />
-            <button className="btn" type="submit">Enregistrer</button>
-          </form>
-        </div>
-      </div>
-      )}
-
-      {/* Gestion des Utilisateurs & Rôles */}
-      {roleCfg.canManageUsers && (
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <h4>Utilisateurs & Rôles de l'application ({users.length})</h4>
-          <form
-            className="form-row"
-            style={{ marginTop: 0 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAction(async () => {
-                await apiFetch('/users', {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    username: newUsername,
-                    password: newPassword,
-                    role: newRole,
-                    assigned_zone_id: newRole === 'chef_equipe' && assignedZoneId ? Number(assignedZoneId) : null,
-                  }),
-                });
-                setNewUsername('');
-                setNewPassword('');
-                setAssignedZoneId('');
-              });
-            }}
-          >
-            <input className="input" placeholder="Identifiant" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required />
-            <input className="input" type="password" placeholder="Mot de passe (min 6)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} />
-            <select className="select" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
-              <option value="chef_equipe">Chef d'équipe</option>
-              <option value="ingenieur">Ingénieur</option>
-              <option value="directeur_technique">Directeur Technique</option>
-              <option value="dg">Directeur Général</option>
-              <option value="admin">Admin</option>
-            </select>
-            {newRole === 'chef_equipe' && (
-              <select className="select" value={assignedZoneId} onChange={(e) => setAssignedZoneId(e.target.value)}>
-                <option value="">Toutes les zones</option>
-                {zones.map((z) => (
-                  <option key={z.id} value={z.id}>{z.nom}</option>
-                ))}
-              </select>
-            )}
-            <button className="btn" type="submit">Créer compte</button>
-          </form>
-        </div>
-
-        <div className="table-wrap" style={{ marginTop: '0.85rem' }}>
-          <table>
-            <thead>
-              <tr><th>Utilisateur</th><th>Rôle</th><th>Atelier assigné</th><th>Créé le</th><th>Action</th></tr>
-            </thead>
-            <tbody>
-              {usersPage.pagedItems.map((u) => (
-                <tr key={u.id}>
-                  <td><strong>{u.username}</strong></td>
-                  <td><span className="badge badge-primary">{ROLE_LABELS[u.role] || u.role}</span></td>
-                  <td>{u.assigned_zone_nom || 'Tous'}</td>
-                  <td>{u.created_at ? new Date(u.created_at).toLocaleDateString('fr-FR') : '—'}</td>
-                  <td>
-                    {currentUser?.id !== u.id && (
-                      <button
-                        className="btn btn-outline"
-                        style={{ padding: '0.3rem 0.55rem', color: 'var(--danger)' }}
-                        onClick={() => handleAction(() => apiFetch(`/users/${u.id}`, { method: 'DELETE' }))}
-                        title="Supprimer"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <Pagination page={usersPage.page} totalPages={usersPage.totalPages} totalItems={usersPage.totalItems} onPageChange={usersPage.setPage} />
-        </div>
-      </div>
-      )}
-
-      {/* Listes ESP32 & Badges */}
-      <div className="grid-zones">
-        <div className="card">
-          <h4 style={{ marginBottom: '0.6rem' }}>Nœuds ESP32 ({nodes.length})</h4>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Code</th><th>Zone</th><th>Statut</th><th>Uptime (24h)</th><th>Diagnostic</th><th></th></tr>
-              </thead>
-              <tbody>
-                {nodesPage.pagedItems.map((n) => {
-                  const uptime = n.uptime_pct != null ? Number(n.uptime_pct) : (n.statut === 'online' ? 100 : 0);
-                  const uptimeClass = uptime >= 98 ? 'text-success' : uptime >= 90 ? 'text-warning' : 'text-danger';
-                  return (
-                  <tr key={n.id}>
-                    <td>{n.esp_code}</td>
-                    <td>{n.zone_nom}</td>
-                    <td>
-                      <span className={`badge ${n.statut === 'online' ? 'badge-success' : 'badge-danger'}`}>
-                        {n.statut}
-                      </span>
-                    </td>
-                    <td>
-                      <strong className={uptimeClass}>{uptime.toFixed(1)}%</strong>
-                    </td>
-                    <td>
-                      {n.outage_alert ? (
-                        <span className="badge badge-danger">
-                          ⚠ Coupure {n.offline_minutes != null ? `${n.offline_minutes}m` : '> 5m'}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted">OK</span>
-                      )}
-                    </td>
-                    <td>
-                      <button
-                        className="btn btn-outline"
-                        style={{ padding: '0.25rem 0.5rem', color: 'var(--danger)' }}
-                        onClick={() => handleAction(() => apiFetch(`/nodes/${n.id}`, { method: 'DELETE' }))}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </td>
-                  </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <Pagination page={nodesPage.page} totalPages={nodesPage.totalPages} totalItems={nodesPage.totalItems} onPageChange={nodesPage.setPage} />
-          </div>
-        </div>
-
-        <div className="card">
-          <h4 style={{ marginBottom: '0.6rem' }}>Badges BLE ({badges.length})</h4>
-          <div className="table-wrap">
-            <table>
-            <thead>
-              <tr><th>MAC</th><th>Ouvrier</th><th>Batterie</th><th></th></tr>
-            </thead>
-            <tbody>
-              {badgesPage.pagedItems.map((b) => (
-                <tr key={b.id}>
-                  <td><code>{b.mac_address}</code></td>
-                  <td>{b.nom_complet || 'Non assigné'}</td>
-                  <td>{b.niveau_batterie != null ? `${b.niveau_batterie}%` : '—'}</td>
-                  <td>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold m-0">Rapport PDF Automatique par Email</h3>
+                  <div className="flex gap-2">
                     <button
-                      className="btn btn-outline"
-                      style={{ padding: '0.25rem 0.5rem', color: 'var(--danger)' }}
-                      onClick={() => handleAction(() => apiFetch(`/badges/${b.id}`, { method: 'DELETE' }))}
+                      type="button"
+                      className="btn btn-outline text-xs"
+                      onClick={() =>
+                        handleAction(async () => {
+                          const res = await apiFetch('/settings/scheduled-report/send-now', { method: 'POST' });
+                          setMessage(res?.sent ? `Rapport envoyé à : ${res.recipients}` : (res?.reason || 'Veuillez renseigner un destinataire.'));
+                        })
+                      }
                     >
-                      <Trash2 size={13} />
+                      Envoyer maintenant
                     </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            </table>
-            <Pagination page={badgesPage.page} totalPages={badgesPage.totalPages} totalItems={badgesPage.totalItems} onPageChange={badgesPage.setPage} />
-          </div>
+                    <button
+                      type="button"
+                      className="btn text-xs"
+                      onClick={() =>
+                        handleAction(() =>
+                          apiFetch('/settings/scheduled-report', {
+                            method: 'PATCH',
+                            body: JSON.stringify(scheduledReport),
+                          })
+                        )
+                      }
+                    >
+                      Enregistrer
+                    </button>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-border divide-y divide-border bg-surface">
+                  <SettingRow title="Envoi automatique" description="Active l'envoi planifié vers la direction.">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(scheduledReport.enabled)}
+                      onChange={(e) => setScheduledReport((s) => ({ ...s, enabled: e.target.checked }))}
+                    />
+                  </SettingRow>
+                  <SettingRow title="Fréquence &amp; Heure" description="Quotidien chaque soir ou hebdomadaire le lundi.">
+                    <select
+                      className="select text-xs"
+                      value={scheduledReport.frequency}
+                      onChange={(e) => setScheduledReport((s) => ({ ...s, frequency: e.target.value }))}
+                    >
+                      <option value="daily">Quotidien</option>
+                      <option value="weekly">Hebdomadaire (Lundi)</option>
+                    </select>
+                    <input
+                      className="input w-16 text-xs"
+                      type="number"
+                      min={0}
+                      max={23}
+                      value={scheduledReport.sendHour}
+                      onChange={(e) => setScheduledReport((s) => ({ ...s, sendHour: Number(e.target.value) }))}
+                    />
+                    <span className="text-xs text-muted">h00</span>
+                  </SettingRow>
+                  <SettingRow title="Destinataires" description="Adresses email séparées par des virgules.">
+                    <input
+                      className="input text-xs w-64"
+                      placeholder="dg@usine.ma, dt@usine.ma"
+                      value={scheduledReport.recipients}
+                      onChange={(e) => setScheduledReport((s) => ({ ...s, recipients: e.target.value }))}
+                    />
+                  </SettingRow>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-sm font-bold m-0 flex items-center gap-1.5">
+                  <Clock size={14} color="#2563eb" /> Planificateur d&apos;enregistrement
+                </h3>
+                <div className="rounded-xl border border-border bg-surface">
+                  <SettingRow
+                    title="Intervalle de sauvegarde"
+                    description={`Actuel : ${schedulerInterval >= 60 && schedulerInterval % 60 === 0 ? `${schedulerInterval / 60} min (${schedulerInterval} s)` : `${schedulerInterval} s`}`}
+                  >
+                    <form
+                      className="flex flex-wrap items-center gap-1.5"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleAction(() =>
+                          apiFetch('/settings/scheduler', {
+                            method: 'PATCH',
+                            body: JSON.stringify({ interval_seconds: Number(intervalSeconds) }),
+                          })
+                        );
+                      }}
+                    >
+                      {[
+                        { label: '30 s', value: 30 },
+                        { label: '1 min', value: 60 },
+                        { label: '5 min', value: 300 },
+                        { label: '10 min', value: 600 },
+                      ].map((preset) => (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          className={`btn ${Number(intervalSeconds) === preset.value ? '' : 'btn-outline'} text-xs py-1 px-2`}
+                          onClick={() => setIntervalSeconds(preset.value)}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                      <input
+                        className="input w-20 text-xs"
+                        type="number"
+                        min={10}
+                        max={3600}
+                        step={5}
+                        value={intervalSeconds}
+                        onChange={(e) => setIntervalSeconds(e.target.value)}
+                        required
+                      />
+                      <button className="btn text-xs" type="submit">Appliquer</button>
+                    </form>
+                  </SettingRow>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 9. UTILISATEURS & MARQUE BLANCHE */}
+          {activeTab === 'comptes' && roleCfg.canManageUsers && (
+            <div className="space-y-6 max-w-4xl">
+              <div>
+                <h2 className="text-lg font-bold m-0">Utilisateurs &amp; Marque Blanche</h2>
+                <p className="text-xs text-muted mt-1 m-0">
+                  Gérez les comptes d&apos;accès par rôle et personnalisez le sigle de l&apos;entreprise.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-border divide-y divide-border bg-surface">
+                <SettingRow title="Personnalisation (Marque Blanche)" description="Sigle et nom affichés dans la barre supérieure.">
+                  <form
+                    className="flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleAction(() =>
+                        apiFetch('/settings/branding', {
+                          method: 'PATCH',
+                          body: JSON.stringify({ companyName, brandBadge }),
+                        })
+                      );
+                    }}
+                  >
+                    <input className="input text-xs w-24" placeholder="Sigle" maxLength={6} value={brandBadge} onChange={(e) => setBrandBadge(e.target.value)} />
+                    <input className="input text-xs w-52" placeholder="Nom entreprise / usine" maxLength={40} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                    <button className="btn text-xs" type="submit">Enregistrer</button>
+                  </form>
+                </SettingRow>
+
+                <SettingRow title="Créer un compte utilisateur" description="Attribuez un rôle métier (et une zone pour un Chef d'équipe).">
+                  <form
+                    className="flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleAction(async () => {
+                        await apiFetch('/users', {
+                          method: 'POST',
+                          body: JSON.stringify({
+                            username: newUsername,
+                            password: newPassword,
+                            role: newRole,
+                            assigned_zone_id: newRole === 'chef_equipe' && assignedZoneId ? Number(assignedZoneId) : null,
+                          }),
+                        });
+                        setNewUsername('');
+                        setNewPassword('');
+                        setAssignedZoneId('');
+                      });
+                    }}
+                  >
+                    <input className="input text-xs w-28" placeholder="Identifiant" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required />
+                    <input className="input text-xs w-32" type="password" placeholder="Mot de passe" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} />
+                    <select className="select text-xs" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
+                      <option value="chef_equipe">Chef d&apos;équipe</option>
+                      <option value="ingenieur">Ingénieur</option>
+                      <option value="directeur_technique">Directeur Technique</option>
+                      <option value="dg">Directeur Général</option>
+                      <option value="superviseur">Superviseur</option>
+                      <option value="securite">Sécurité</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                    {newRole === 'chef_equipe' && (
+                      <select className="select text-xs" value={assignedZoneId} onChange={(e) => setAssignedZoneId(e.target.value)}>
+                        <option value="">Toutes les zones</option>
+                        {zones.map((z) => (
+                          <option key={z.id} value={z.id}>{z.nom}</option>
+                        ))}
+                      </select>
+                    )}
+                    <button className="btn text-xs" type="submit">Créer</button>
+                  </form>
+                </SettingRow>
+              </div>
+
+              <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
+                <table>
+                  <thead>
+                    <tr><th>Utilisateur</th><th>Rôle</th><th>Atelier assigné</th><th>Créé le</th><th>Action</th></tr>
+                  </thead>
+                  <tbody>
+                    {usersPage.pagedItems.map((u) => (
+                      <tr key={u.id}>
+                        <td><strong>{u.username}</strong></td>
+                        <td><span className="badge badge-primary">{ROLE_LABELS[u.role] || u.role}</span></td>
+                        <td>{u.assigned_zone_nom || 'Tous'}</td>
+                        <td>{u.created_at ? new Date(u.created_at).toLocaleDateString('fr-FR') : '—'}</td>
+                        <td>
+                          {currentUser?.id !== u.id && (
+                            <button
+                              className="btn btn-outline p-1.5 text-danger"
+                              onClick={() => handleAction(() => apiFetch(`/users/${u.id}`, { method: 'DELETE' }))}
+                              title="Supprimer"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <Pagination page={usersPage.page} totalPages={usersPage.totalPages} totalItems={usersPage.totalItems} onPageChange={usersPage.setPage} />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
