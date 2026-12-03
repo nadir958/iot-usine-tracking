@@ -118,8 +118,8 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
     setPopupWorker(worker);
     setLoadingMoves(true);
     try {
-      const data = await apiFetch(`/historique?ouvrier_id=${worker.ouvrier_id}&limit=4`);
-      setRecentMoves(data);
+      const data = await apiFetch(`/historique?ouvrier_id=${worker.ouvrier_id}&limit=10`);
+      setRecentMoves(Array.isArray(data) ? data : []);
     } catch {
       setRecentMoves([]);
     } finally {
@@ -235,6 +235,9 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
           isAdmin={isAdmin && !replayMode}
           floorplanImage={floorplanImage}
           focusedWorkerId={focusedWorkerId}
+          selectedWorker={popupWorker}
+          trajectoryMoves={recentMoves}
+          onClearTrajectory={() => { setPopupWorker(null); setRecentMoves([]); }}
           onRefresh={onRefresh}
           onSelectWorker={openWorkerPopup}
         />

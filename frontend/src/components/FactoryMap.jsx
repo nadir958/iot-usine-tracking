@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
-import { Check, Edit3, Expand, Flame, Image as ImageIcon, Maximize2, Minus, Plus, Radio, Shrink, Trash2, Users } from 'lucide-react';
+import { Check, Edit3, Expand, Flame, Image as ImageIcon, Layers, Maximize2, Minus, Plus, Radio, Route, Shrink, Trash2, Users, X } from 'lucide-react';
 import { apiFetch } from '../api';
 import WorkerAvatar from './WorkerAvatar';
 
@@ -51,6 +51,9 @@ export default function FactoryMap({
   isAdmin,
   floorplanImage = '',
   focusedWorkerId,
+  selectedWorker = null,
+  trajectoryMoves = [],
+  onClearTrajectory,
   onRefresh,
   onSelectWorker,
 }) {
@@ -58,6 +61,7 @@ export default function FactoryMap({
   const [heatmapMode, setHeatmapMode] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [showBleHalo, setShowBleHalo] = useState(true);
+  const [showEquipment, setShowEquipment] = useState(true);
   const [saving, setSaving] = useState(false);
   const [zoneRects, setZoneRects] = useState(() => getInitialRects(zones));
   const [bgImage, setBgImage] = useState(floorplanImage);
@@ -247,6 +251,53 @@ export default function FactoryMap({
 
   const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
 
+  // Trajectoire de l'ouvrier sélectionné (ordre chronologique, routée par le couloir central)
+  const trajectoryWaypoints = [];
+  if (selectedWorker && !editMode) {
+    const chrono = [...(trajectoryMoves || [])]
+      .filter((m) => m.zone_id)
+      .sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
+    const zoneSequence = [];
+    chrono.forEach((m) => {
+      const last = zoneSequence[zoneSequence.length - 1];
+      if (!last || Number(last.zone_id) !== Number(m.zone_id)) {
+        zoneSequence.push({ zone_id: Number(m.zone_id), recorded_at: m.recorded_at, zone_nom: m.zone_nom });
+      }
+    });
+    if (selectedWorker.zone_id) {
+      const last = zoneSequence[zoneSequence.length - 1];
+      if (!last || Number(last.zone_id) !== Number(selectedWorker.zone_id)) {
+        zoneSequence.push({
+          zone_id: Number(selectedWorker.zone_id),
+          recorded_at: selectedWorker.derniere_detection || new Date().toISOString(),
+          zone_nom: selectedWorker.zone_nom,
+        });
+      }
+    }
+    zoneSequence.forEach((item, idx) => {
+      const zr = zoneRects.find((z) => Number(z.id) === item.zone_id);
+      if (!zr) return;
+      trajectoryWaypoints.push({
+        x: zr.rx + zr.rw / 2,
+        y: zr.ry + zr.rh / 2 + 12,
+        label: item.zone_nom || zr.nom,
+        time: item.recorded_at ? new Date(item.recorded_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
+        step: idx + 1,
+      });
+    });
+  }
+
+  const trajectoryPathPoints = [];
+  trajectoryWaypoints.forEach((pt, idx) => {
+    if (idx > 0) {
+      const prev = trajectoryWaypoints[idx - 1];
+      const corridorY = MAP_H - 36;
+      trajectoryPathPoints.push(`${prev.x},${corridorY}`);
+      trajectoryPathPoints.push(`${pt.x},${corridorY}`);
+    }
+    trajectoryPathPoints.push(`${pt.x},${pt.y}`);
+  });
+
   return (
     <div className={expanded ? 'fixed inset-0 z-[9990] bg-surface p-4 md:p-6 flex flex-col gap-2 overflow-y-auto' : ''}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
@@ -287,6 +338,15 @@ export default function FactoryMap({
                 title="Afficher / masquer le rayon de couverture BLE des boîtiers ESP32"
               >
                 <Radio size={13} /> Couverture BLE
+              </button>
+              <button
+                type="button"
+                className={`btn ${showEquipment ? '' : 'btn-outline'}`}
+                onClick={() => setShowEquipment((v) => !v)}
+                style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+                title="Afficher / masquer les équipements et couloirs du plan d'usine"
+              >
+                <Layers size={13} /> Plan Usine
               </button>
             </>
           )}
@@ -383,6 +443,42 @@ export default function FactoryMap({
                 </button>
               </div>
 
+              {selectedWorker && trajectoryWaypoints.length > 0 && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '0.75rem',
+                    left: '0.75rem',
+                    zIndex: 15,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.35rem 0.65rem',
+                    borderRadius: '999px',
+                    background: 'rgba(239, 68, 68, 0.92)',
+                    color: '#fff',
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
+                  }}
+                >
+                  <Route size={13} />
+                  <span>
+                    Trajectoire : {selectedWorker.nom_complet} ({trajectoryWaypoints.length} étape{trajectoryWaypoints.length > 1 ? 's' : ''})
+                  </span>
+                  {onClearTrajectory && (
+                    <button
+                      type="button"
+                      onClick={onClearTrajectory}
+                      style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', display: 'inline-flex', padding: 0 }}
+                      title="Masquer la trajectoire"
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+              )}
+
               <TransformComponent wrapperStyle={{ width: '100%', height: '100%' }}>
                 <div style={{ position: 'relative', width: MAP_W, height: MAP_H }}>
                   <svg width={MAP_W} height={MAP_H} viewBox={`0 0 ${MAP_W} ${MAP_H}`}>
@@ -398,13 +494,43 @@ export default function FactoryMap({
                     <rect width={MAP_W} height={MAP_H} fill="var(--map-bg)" />
                     <rect width={MAP_W} height={MAP_H} fill="url(#bp-grid)" />
 
-                    {/* Repères architecturaux discrets (allée centrale & quais) si aucune image importée */}
-                    {!bgImage && (
-                      <g opacity="0.45" style={{ pointerEvents: 'none' }}>
-                        <line x1="28" y1={MAP_H - 32} x2={MAP_W - 28} y2={MAP_H - 32} stroke="var(--map-wall)" strokeWidth="1.5" strokeDasharray="8 6" />
-                        <text x={MAP_W / 2} y={MAP_H - 20} fontSize="10" fontWeight="600" textAnchor="middle" fill="var(--muted)">
-                          ALLÉE PRINCIPALE DE CIRCULATION &amp; ÉVACUATION
+                    {/* Plan d'usine complet style Navigine (couloirs, portes, équipements industriels) */}
+                    {!bgImage && showEquipment && (
+                      <g style={{ pointerEvents: 'none' }}>
+                        {/* Couloir central horizontal & allée centrale verticale */}
+                        <rect x="20" y={MAP_H - 52} width={MAP_W - 40} height="32" rx="4" fill="rgba(148, 163, 184, 0.12)" />
+                        <line x1="24" y1={MAP_H - 36} x2={MAP_W - 24} y2={MAP_H - 36} stroke="var(--map-wall)" strokeWidth="1.2" strokeDasharray="8 6" opacity="0.55" />
+                        <rect x={MAP_W / 2 - 18} y="20" width="36" height={MAP_H - 72} fill="rgba(148, 163, 184, 0.10)" />
+                        <line x1={MAP_W / 2} y1="24" x2={MAP_W / 2} y2={MAP_H - 52} stroke="var(--map-wall)" strokeWidth="1.2" strokeDasharray="6 5" opacity="0.45" />
+                        <text x={MAP_W / 2} y={MAP_H - 24} fontSize="9.5" fontWeight="700" textAnchor="middle" fill="var(--muted)" opacity="0.85">
+                          COULOIR PRINCIPAL DE CIRCULATION &amp; LOGISTIQUE
                         </text>
+
+                        {/* Portes & quais d'accès avec arcs d'ouverture */}
+                        <path d="M 14 190 L 34 190 A 20 20 0 0 1 14 210" fill="none" stroke="var(--map-wall)" strokeWidth="1.5" opacity="0.6" />
+                        <path d={`M ${MAP_W - 14} 190 L ${MAP_W - 34} 190 A 20 20 0 0 0 ${MAP_W - 14} 210`} fill="none" stroke="var(--map-wall)" strokeWidth="1.5" opacity="0.6" />
+                        <rect x="110" y="10" width="60" height="8" rx="2" fill="var(--map-wall)" opacity="0.45" />
+                        <text x="140" y="29" fontSize="8.5" fontWeight="600" textAnchor="middle" fill="var(--muted)" opacity="0.8">QUAI ENTRÉE</text>
+                        <rect x={MAP_W - 170} y="10" width="60" height="8" rx="2" fill="var(--map-wall)" opacity="0.45" />
+                        <text x={MAP_W - 140} y="29" fontSize="8.5" fontWeight="600" textAnchor="middle" fill="var(--muted)" opacity="0.8">QUAI EXPÉDITION</text>
+
+                        {/* Silhouettes d'équipements industriels (convoyeurs, postes d'assemblage, rayonnages) */}
+                        <g fill="rgba(100, 116, 139, 0.16)" stroke="rgba(100, 116, 139, 0.35)" strokeWidth="1">
+                          {/* Ligne d'assemblage Ouest */}
+                          <rect x="65" y="110" width="150" height="24" rx="4" />
+                          <rect x="65" y="155" width="150" height="24" rx="4" />
+                          <rect x="245" y="110" width="55" height="69" rx="4" />
+                          {/* Convoyeurs & établis Sud-Ouest */}
+                          <rect x="65" y="230" width="110" height="22" rx="4" />
+                          <rect x="200" y="230" width="110" height="22" rx="4" />
+                          {/* Rayonnages Entrepôt Est */}
+                          <rect x="505" y="108" width="24" height="120" rx="3" />
+                          <rect x="548" y="108" width="24" height="120" rx="3" />
+                          <rect x="591" y="108" width="24" height="120" rx="3" />
+                          <rect x="665" y="112" width="130" height="28" rx="4" />
+                          <rect x="665" y="160" width="130" height="28" rx="4" />
+                          <rect x="665" y="210" width="130" height="28" rx="4" />
+                        </g>
                       </g>
                     )}
 
@@ -428,13 +554,22 @@ export default function FactoryMap({
                         ? '#ef4444'
                         : zType === 'restreinte'
                         ? '#f59e0b'
-                        : 'var(--map-room-stroke)';
+                        : '#60a5fa';
+                      const zoneFill = heatmapMode
+                        ? heatFill
+                        : bgImage
+                        ? 'rgba(255,255,255,0.68)'
+                        : zType === 'danger'
+                        ? 'rgba(239, 68, 68, 0.06)'
+                        : zType === 'restreinte'
+                        ? 'rgba(245, 158, 11, 0.07)'
+                        : 'rgba(37, 99, 235, 0.05)';
                       const headerFill =
                         zType === 'danger'
                           ? 'rgba(239, 68, 68, 0.14)'
                           : zType === 'restreinte'
                           ? 'rgba(245, 158, 11, 0.14)'
-                          : 'var(--map-room-header)';
+                          : 'rgba(37, 99, 235, 0.10)';
 
                       const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
                       const maxZoneCount = Math.max(
@@ -461,11 +596,11 @@ export default function FactoryMap({
                             y={zr.ry}
                             width={zr.rw}
                             height={zr.rh}
-                            rx="12"
-                            fill={heatmapMode ? heatFill : bgImage ? 'rgba(255,255,255,0.72)' : 'var(--map-room)'}
+                            rx="10"
+                            fill={zoneFill}
                             stroke={strokeColor}
-                            strokeWidth={editMode || zType !== 'normale' ? '2.5' : '2'}
-                            strokeDasharray={editMode ? '6 4' : undefined}
+                            strokeWidth={editMode || zType !== 'normale' ? '2' : '1.5'}
+                            strokeDasharray="6 4"
                             style={{ cursor: editMode ? 'move' : 'default' }}
                             onPointerDown={(e) => handlePointerDown(e, zr, 'move')}
                           />
@@ -544,6 +679,43 @@ export default function FactoryMap({
                         </g>
                       );
                     })}
+
+                    {/* Trajectoire en pointillés de l'ouvrier sélectionné (Breadcrumbs) */}
+                    {trajectoryPathPoints.length >= 2 && (
+                      <g style={{ pointerEvents: 'none' }}>
+                        <polyline
+                          points={trajectoryPathPoints.join(' ')}
+                          fill="none"
+                          stroke="#ef4444"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeDasharray="6 6"
+                        />
+                        {trajectoryWaypoints.map((wp, idx) => (
+                          <g key={`wp-${idx}`}>
+                            <circle
+                              cx={wp.x}
+                              cy={wp.y}
+                              r={idx === trajectoryWaypoints.length - 1 ? 8 : 6}
+                              fill={idx === trajectoryWaypoints.length - 1 ? '#ef4444' : '#ffffff'}
+                              stroke="#ef4444"
+                              strokeWidth="2.5"
+                            />
+                            <text
+                              x={wp.x}
+                              y={wp.y - 12}
+                              fontSize="10"
+                              fontWeight="700"
+                              textAnchor="middle"
+                              fill="#dc2626"
+                            >
+                              {wp.step}. {wp.time}
+                            </text>
+                          </g>
+                        ))}
+                      </g>
+                    )}
                   </svg>
 
                   {/* Marqueurs animés des ouvriers */}
@@ -552,6 +724,53 @@ export default function FactoryMap({
                       {positionedWorkers.map(({ worker, x, y }) => {
                         const lastSeen = worker.derniere_detection || worker.recorded_at;
                         const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
+
+  // Trajectoire de l'ouvrier sélectionné (ordre chronologique, routée par le couloir central)
+  const trajectoryWaypoints = [];
+  if (selectedWorker && !editMode) {
+    const chrono = [...(trajectoryMoves || [])]
+      .filter((m) => m.zone_id)
+      .sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
+    const zoneSequence = [];
+    chrono.forEach((m) => {
+      const last = zoneSequence[zoneSequence.length - 1];
+      if (!last || Number(last.zone_id) !== Number(m.zone_id)) {
+        zoneSequence.push({ zone_id: Number(m.zone_id), recorded_at: m.recorded_at, zone_nom: m.zone_nom });
+      }
+    });
+    if (selectedWorker.zone_id) {
+      const last = zoneSequence[zoneSequence.length - 1];
+      if (!last || Number(last.zone_id) !== Number(selectedWorker.zone_id)) {
+        zoneSequence.push({
+          zone_id: Number(selectedWorker.zone_id),
+          recorded_at: selectedWorker.derniere_detection || new Date().toISOString(),
+          zone_nom: selectedWorker.zone_nom,
+        });
+      }
+    }
+    zoneSequence.forEach((item, idx) => {
+      const zr = zoneRects.find((z) => Number(z.id) === item.zone_id);
+      if (!zr) return;
+      trajectoryWaypoints.push({
+        x: zr.rx + zr.rw / 2,
+        y: zr.ry + zr.rh / 2 + 12,
+        label: item.zone_nom || zr.nom,
+        time: item.recorded_at ? new Date(item.recorded_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
+        step: idx + 1,
+      });
+    });
+  }
+
+  const trajectoryPathPoints = [];
+  trajectoryWaypoints.forEach((pt, idx) => {
+    if (idx > 0) {
+      const prev = trajectoryWaypoints[idx - 1];
+      const corridorY = MAP_H - 36;
+      trajectoryPathPoints.push(`${prev.x},${corridorY}`);
+      trajectoryPathPoints.push(`${pt.x},${corridorY}`);
+    }
+    trajectoryPathPoints.push(`${pt.x},${pt.y}`);
+  });
 
   return (
                           <motion.div
