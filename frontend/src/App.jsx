@@ -240,15 +240,15 @@ export default function App() {
           )}
         </nav>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
           {/* Bouton Mode Écran TV Atelier (Andon) */}
           <button
             className="btn btn-outline"
-            style={{ padding: '0.42rem 0.6rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+            style={{ padding: '0.4rem 0.55rem', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem' }}
             onClick={() => setAndonMode(true)}
             title="Mode Écran TV Atelier (Andon)"
           >
-            <Tv size={15} color="#2563eb" /> <span className="tab-text">TV Andon</span>
+            <Tv size={15} color="#2563eb" /> <span className="hidden xl:inline">TV Andon</span>
           </button>
 
           {/* Bouton Thème Clair / Sombre */}
@@ -299,14 +299,14 @@ export default function App() {
 
           <button
             className="btn btn-outline"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.42rem 0.65rem' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0.4rem 0.55rem', fontSize: '0.78rem' }}
             onClick={() => {
               setToken(null);
               setUser(null);
             }}
             title="Quitter"
           >
-            <LogOut size={14} /> <span className="tab-text">Quitter</span>
+            <LogOut size={14} /> <span className="hidden xl:inline">Quitter</span>
           </button>
         </div>
       </header>

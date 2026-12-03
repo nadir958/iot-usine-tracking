@@ -80,7 +80,7 @@
   }
 
   .navbar {
-    @apply bg-surface border border-theme rounded-2xl px-4 py-3 flex items-center justify-between gap-4 flex-wrap shadow-sm mb-5;
+    @apply bg-surface border border-theme rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 flex-wrap lg:flex-nowrap shadow-sm mb-5;
   }
 
   .status-footer {
@@ -96,11 +96,11 @@
   }
 
   .nav-tabs {
-    @apply bg-app p-1 rounded-xl flex gap-1;
+    @apply bg-app p-1 rounded-xl flex items-center gap-0.5;
   }
 
   .tab-btn {
-    @apply bg-transparent text-muted border-0 px-3.5 py-1.5 rounded-[0.55rem] cursor-pointer flex items-center gap-1.5 text-[0.85rem] font-medium transition-all;
+    @apply bg-transparent text-muted border-0 px-2.5 py-1.5 rounded-[0.55rem] cursor-pointer flex items-center gap-1.5 text-[0.8rem] font-medium whitespace-nowrap transition-all;
   }
   .tab-btn.active {
     @apply bg-surface text-main shadow-sm;
