@@ -245,6 +245,45 @@ export async function handleDemoRequest(path, options = {}) {
       ],
     };
   }
+  if (cleanPath === '/analytics/flows') {
+    const dwellByZone = state.zones.map((z) => {
+      const inZone = state.liveWorkers.filter((w) => w.statut === 'present' && w.zone_id === z.id).length;
+      const totalMin = Math.max(15, inZone * 95);
+      return {
+        zone_id: z.id,
+        zone_nom: z.nom,
+        workers: inZone,
+        total_minutes: totalMin,
+        avg_minutes: inZone > 0 ? Math.round((totalMin / inZone) * 10) / 10 : 0,
+      };
+    }).sort((a, b) => b.total_minutes - a.total_minutes);
+
+    const byWorker = {};
+    [...state.historique]
+      .filter((h) => h.statut === 'present' && h.zone_id)
+      .sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at))
+      .forEach((h) => {
+        if (!byWorker[h.ouvrier_id]) byWorker[h.ouvrier_id] = [];
+        byWorker[h.ouvrier_id].push(h);
+      });
+    const transMap = {};
+    Object.values(byWorker).forEach((list) => {
+      for (let i = 1; i < list.length; i += 1) {
+        if (list[i].zone_id !== list[i - 1].zone_id) {
+          const key = `${list[i - 1].zone_nom}|||${list[i].zone_nom}`;
+          const sec = Math.max(30, Math.round((new Date(list[i].recorded_at) - new Date(list[i - 1].recorded_at)) / 1000));
+          if (!transMap[key]) transMap[key] = { from_zone: list[i - 1].zone_nom, to_zone: list[i].zone_nom, trips: 0, totalSec: 0 };
+          transMap[key].trips += 1;
+          transMap[key].totalSec += sec;
+        }
+      }
+    });
+    const transitions = Object.values(transMap)
+      .map((t) => ({ from_zone: t.from_zone, to_zone: t.to_zone, trips: t.trips, avg_seconds: Math.round(t.totalSec / t.trips) }))
+      .sort((a, b) => b.trips - a.trips);
+
+    return { date: params.get('date') || new Date().toISOString().slice(0, 10), dwellByZone, transitions };
+  }
   if (cleanPath === '/live') {
     if (currentDemoUser.role === 'chef_equipe' && currentDemoUser.assigned_zone_id) {
       return state.liveWorkers.filter((w) => Number(w.zone_id) === Number(currentDemoUser.assigned_zone_id));

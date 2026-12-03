@@ -372,4 +372,99 @@ router.post('/alerts/:id/ack', async (req, res) => {
   }
 });
 
+// Temps passé par zone (Dwell Time) et Flux inter-zones (Origine -> Destination)
+router.get('/analytics/flows', async (req, res) => {
+  try {
+    const rawDate = typeof req.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
+      ? req.query.date
+      : new Date().toISOString().slice(0, 10);
+
+    const isChef = req.user.role === 'chef_equipe' && req.user.assigned_zone_id;
+    const params = [rawDate];
+    let zoneFilter = '';
+    if (isChef) {
+      params.push(Number(req.user.assigned_zone_id));
+      zoneFilter = `AND hp.zone_id = $${params.length}`;
+    }
+
+    const [dwellRes, transRes] = await Promise.all([
+      pool.query(
+        `
+        WITH ordered AS (
+          SELECT
+            hp.ouvrier_id,
+            hp.zone_id,
+            z.nom AS zone_nom,
+            hp.recorded_at,
+            LEAD(hp.recorded_at) OVER (PARTITION BY hp.ouvrier_id ORDER BY hp.recorded_at) AS next_at
+          FROM historique_positions hp
+          JOIN zones z ON z.id = hp.zone_id
+          WHERE hp.statut = 'present'
+            AND hp.recorded_at::date = $1::date
+            ${zoneFilter}
+        ),
+        durations AS (
+          SELECT
+            ouvrier_id,
+            zone_id,
+            zone_nom,
+            LEAST(GREATEST(EXTRACT(EPOCH FROM (COALESCE(next_at, recorded_at + INTERVAL '5 minutes') - recorded_at)), 60), 7200) AS sec
+          FROM ordered
+        )
+        SELECT
+          zone_id,
+          zone_nom,
+          COUNT(DISTINCT ouvrier_id)::int AS workers,
+          ROUND(SUM(sec) / 60.0, 1)::float AS total_minutes,
+          ROUND(AVG(sec) / 60.0, 1)::float AS avg_minutes
+        FROM durations
+        GROUP BY zone_id, zone_nom
+        ORDER BY total_minutes DESC
+        `,
+        params
+      ),
+      pool.query(
+        `
+        WITH seq AS (
+          SELECT
+            hp.ouvrier_id,
+            hp.zone_id,
+            z.nom AS zone_nom,
+            hp.recorded_at,
+            LAG(hp.zone_id) OVER (PARTITION BY hp.ouvrier_id ORDER BY hp.recorded_at) AS prev_zone_id,
+            LAG(z.nom) OVER (PARTITION BY hp.ouvrier_id ORDER BY hp.recorded_at) AS prev_zone_nom,
+            LAG(hp.recorded_at) OVER (PARTITION BY hp.ouvrier_id ORDER BY hp.recorded_at) AS prev_at
+          FROM historique_positions hp
+          JOIN zones z ON z.id = hp.zone_id
+          WHERE hp.statut = 'present'
+            AND hp.recorded_at::date = $1::date
+            ${zoneFilter}
+        )
+        SELECT
+          prev_zone_nom AS from_zone,
+          zone_nom AS to_zone,
+          COUNT(*)::int AS trips,
+          ROUND(AVG(EXTRACT(EPOCH FROM (recorded_at - prev_at))))::int AS avg_seconds
+        FROM seq
+        WHERE prev_zone_id IS NOT NULL
+          AND prev_zone_id <> zone_id
+        GROUP BY prev_zone_nom, zone_nom
+        ORDER BY trips DESC
+        LIMIT 50
+        `,
+        params
+      ),
+    ]);
+
+    return res.json({
+      date: rawDate,
+      dwellByZone: dwellRes.rows,
+      transitions: transRes.rows,
+    });
+  } catch (err) {
+    console.error('[DASHBOARD] /analytics/flows error:', err);
+    return res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 module.exports = router;

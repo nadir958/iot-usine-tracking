@@ -44,6 +44,7 @@ const SHIFT_ICONS = {
 export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, executiveOnly = false }) {
   const [todayRows, setTodayRows] = useState([]);
   const [trends, setTrends] = useState(null);
+  const [flows, setFlows] = useState({ dwellByZone: [], transitions: [] });
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [loading, setLoading] = useState(false);
 
@@ -57,18 +58,21 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
           to: `${selectedDate}T23:59:59Z`,
           limit: '500',
         });
-        const [data, trendsData] = await Promise.all([
+        const [data, trendsData, flowsData] = await Promise.all([
           apiFetch(`/historique?${params.toString()}`),
           apiFetch(`/analytics/trends?date=${selectedDate}`).catch(() => null),
+          apiFetch(`/analytics/flows?date=${selectedDate}`).catch(() => ({ dwellByZone: [], transitions: [] })),
         ]);
         if (!cancelled) {
           setTodayRows(Array.isArray(data) ? data : []);
           setTrends(trendsData);
+          setFlows(flowsData || { dwellByZone: [], transitions: [] });
         }
       } catch {
         if (!cancelled) {
           setTodayRows([]);
           setTrends(null);
+          setFlows({ dwellByZone: [], transitions: [] });
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -167,6 +171,7 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
 
   const attendancePage = usePagination(attendanceRows, 10);
   const auditPage = usePagination(todayRows, 10);
+  const transitionsPage = usePagination(flows.transitions || [], 6);
 
   return (
     <div className="flex flex-col gap-5">
@@ -353,6 +358,72 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Temps passé par Zone (Dwell Time) & Flux Inter-Zones */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="card lg:col-span-5">
+          <h3 className="text-[0.95rem] font-semibold mb-3 flex items-center gap-1.5">
+            <Clock size={16} color="#2563eb" /> Temps passé par Zone (Dwell Time)
+          </h3>
+          {(flows.dwellByZone || []).length === 0 ? (
+            <p className="text-xs text-muted">Aucune donnée de présence pour cette date.</p>
+          ) : (
+            <div className="space-y-3">
+              {(() => {
+                const maxMin = Math.max(1, ...flows.dwellByZone.map((d) => d.total_minutes || 0));
+                return flows.dwellByZone.map((d) => (
+                  <div key={d.zone_id} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold">{d.zone_nom}</span>
+                      <span className="text-muted">
+                        <strong>{d.total_minutes} min</strong> (moy. {d.avg_minutes} min/ouv.)
+                      </span>
+                    </div>
+                    <div className="progress-track mt-0">
+                      <div className="progress-fill bg-primary" style={{ width: `${Math.round((d.total_minutes / maxMin) * 100)}%` }} />
+                    </div>
+                  </div>
+                ));
+              })()}
+            </div>
+          )}
+        </div>
+
+        <div className="card lg:col-span-7">
+          <h3 className="text-[0.95rem] font-semibold mb-3 flex items-center gap-1.5">
+            <Activity size={16} color="#059669" /> Flux &amp; Trajets Inter-Zones
+          </h3>
+          {(flows.transitions || []).length === 0 ? (
+            <p className="text-xs text-muted">Aucun trajet inter-zones enregistré pour cette date.</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Origine</th><th>Destination</th><th>Trajets</th><th>Durée moy.</th></tr>
+                </thead>
+                <tbody>
+                  {transitionsPage.pagedItems.map((t, idx) => (
+                    <tr key={`${t.from_zone}-${t.to_zone}-${idx}`}>
+                      <td><strong>{t.from_zone}</strong></td>
+                      <td>{t.to_zone}</td>
+                      <td><span className="badge badge-primary">{t.trips}</span></td>
+                      <td className="text-muted text-xs">
+                        {t.avg_seconds >= 60 ? `${Math.round(t.avg_seconds / 60)} min` : `${t.avg_seconds} s`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <Pagination
+                page={transitionsPage.page}
+                totalPages={transitionsPage.totalPages}
+                totalItems={transitionsPage.totalItems}
+                onPageChange={transitionsPage.setPage}
+              />
+            </div>
+          )}
         </div>
       </div>
 

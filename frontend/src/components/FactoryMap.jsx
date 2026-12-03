@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
-import { Check, Edit3, Expand, Flame, Image as ImageIcon, Layers, Maximize2, Minus, Plus, Radio, Route, Shrink, Trash2, Users, X } from 'lucide-react';
+import { Check, Edit3, Expand, Filter, Flame, Image as ImageIcon, Layers, Maximize2, Minus, Plus, Radio, Route, Shrink, Trash2, Users, X } from 'lucide-react';
 import { apiFetch } from '../api';
 import WorkerAvatar from './WorkerAvatar';
 
@@ -84,7 +84,11 @@ export default function FactoryMap({
   const [heatmapMode, setHeatmapMode] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [showBleHalo, setShowBleHalo] = useState(false);
-  const [showEquipment, setShowEquipment] = useState(true);
+  const [showEquipment, setShowEquipment] = useState(false);
+  const [showFilters, setShowFilters] = useState(true);
+  const [filterZoneId, setFilterZoneId] = useState('');
+  const [filterPoste, setFilterPoste] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
   const [saving, setSaving] = useState(false);
   const [zoneRects, setZoneRects] = useState(() => getInitialRects(zones));
   const [nodePositions, setNodePositions] = useState(() => getInitialNodePositions(nodes, getInitialRects(zones)));
@@ -259,12 +263,19 @@ export default function FactoryMap({
 
   const presentWorkers = liveWorkers.filter((w) => w.statut === 'present' && w.zone_id);
   const absentWorkers = liveWorkers.filter((w) => w.statut !== 'present' || !w.zone_id);
+  const posteOptions = [...new Set(liveWorkers.map((w) => w.poste).filter(Boolean))].sort();
+  const filteredPresentWorkers = presentWorkers.filter((w) => {
+    if (filterZoneId && String(w.zone_id) !== String(filterZoneId)) return false;
+    if (filterPoste && w.poste !== filterPoste) return false;
+    if (filterStatus === 'alerts' && !w.non_habilite && !(w.niveau_batterie != null && w.niveau_batterie < 20)) return false;
+    return true;
+  });
 
   // Calcule la position animée et gère le clustering (+N) si la salle est petite/pleine
   const positionedWorkers = [];
   const clusters = [];
   zoneRects.forEach((zr) => {
-    const inZone = presentWorkers.filter((w) => w.zone_id === zr.id);
+    const inZone = filteredPresentWorkers.filter((w) => w.zone_id === zr.id);
     const allPositioned = inZone.length > 0 && inZone.every((w) => Number.isFinite(w.pos_x) && Number.isFinite(w.pos_y));
     const cols = Math.max(1, Math.floor((zr.rw - 24) / 108));
     const rows = Math.max(1, Math.floor((zr.rh - 54) / 88));
@@ -365,9 +376,13 @@ export default function FactoryMap({
     if (idx > 0) {
       const prev = trajectoryWaypoints[idx - 1];
       if (prev.zone_id !== pt.zone_id) {
+        const prevZone = zoneRects.find((z) => Number(z.id) === Number(prev.zone_id));
+        const nextZone = zoneRects.find((z) => Number(z.id) === Number(pt.zone_id));
         const corridorY = 255;
-        trajectoryPathPoints.push(`${prev.x},${corridorY}`);
-        trajectoryPathPoints.push(`${pt.x},${corridorY}`);
+        const prevDoorX = prevZone ? Math.round(prevZone.rx + prevZone.rw / 2) : prev.x;
+        const nextDoorX = nextZone ? Math.round(nextZone.rx + nextZone.rw / 2) : pt.x;
+        trajectoryPathPoints.push(`${prevDoorX},${corridorY}`);
+        trajectoryPathPoints.push(`${nextDoorX},${corridorY}`);
       }
     }
     trajectoryPathPoints.push(`${pt.x},${pt.y}`);
@@ -480,6 +495,15 @@ export default function FactoryMap({
           )}
           <button
             type="button"
+            className={`btn ${showFilters ? '' : 'btn-outline'}`}
+            onClick={() => setShowFilters((v) => !v)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
+            title="Afficher / masquer le panneau de filtres à gauche"
+          >
+            <Filter size={14} /> Filtres
+          </button>
+          <button
+            type="button"
             className="btn btn-outline"
             onClick={() => setExpanded((v) => !v)}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.75rem', fontSize: '0.78rem' }}
@@ -490,9 +514,59 @@ export default function FactoryMap({
           </button>
         </div>
 
+      <div className={`flex flex-col md:flex-row gap-3 ${expanded ? 'flex-1 min-h-0' : ''}`}>
+        {showFilters && (
+          <aside className="w-full md:w-48 shrink-0 rounded-xl border border-border bg-surface-alt p-3 flex flex-col gap-2.5 text-xs">
+            <div className="flex items-center justify-between font-bold text-text">
+              <span className="inline-flex items-center gap-1.5"><Filter size={13} /> Filtres Carte</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-surface border border-border text-[11px] text-muted">
+                {filteredPresentWorkers.length}/{presentWorkers.length}
+              </span>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted">Zone</label>
+              <select className="select w-full text-xs" value={filterZoneId} onChange={(e) => setFilterZoneId(e.target.value)}>
+                <option value="">Toutes les zones</option>
+                {zones.map((z) => (
+                  <option key={z.id} value={z.id}>{z.nom}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted">Poste</label>
+              <select className="select w-full text-xs" value={filterPoste} onChange={(e) => setFilterPoste(e.target.value)}>
+                <option value="">Tous les postes</option>
+                {posteOptions.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-muted">Statut</label>
+              <select className="select w-full text-xs" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+                <option value="all">Présents ({presentWorkers.length})</option>
+                <option value="alerts">Alertes HSE / Batterie</option>
+              </select>
+            </div>
+
+            {(filterZoneId || filterPoste || filterStatus !== 'all') && (
+              <button
+                type="button"
+                className="btn btn-outline text-xs py-1 mt-1"
+                onClick={() => { setFilterZoneId(''); setFilterPoste(''); setFilterStatus('all'); }}
+              >
+                Réinitialiser
+              </button>
+            )}
+          </aside>
+        )}
+
       <div
         ref={viewportRef}
-        className={`map-viewport ${expanded ? 'flex-1 min-h-[72vh]' : ''}`}
+        className={`map-viewport flex-1 min-w-0 ${expanded ? 'min-h-[72vh]' : ''}`}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
@@ -582,6 +656,20 @@ export default function FactoryMap({
                     </defs>
 
                     <rect width={MAP_W} height={MAP_H} fill="var(--surface)" />
+
+                    {/* Portes & liaisons architecturales Couloir ↔ Ateliers */}
+                    {!bgImage && (
+                      <g style={{ pointerEvents: 'none' }} stroke="#94a3b8" strokeWidth="1.3" fill="none" opacity="0.7">
+                        {/* Porte Entrée Usine -> Couloir */}
+                        <path d="M 165 246 L 179 246 A 14 14 0 0 1 165 260" />
+                        {/* Portes Ateliers Nord -> Couloir (y = 220..230) */}
+                        <path d="M 220 220 L 220 234 A 14 14 0 0 0 234 220" />
+                        <path d="M 660 220 L 660 234 A 14 14 0 0 0 674 220" />
+                        {/* Portes Ateliers Sud -> Couloir (y = 280..290) */}
+                        <path d="M 220 290 L 220 276 A 14 14 0 0 1 234 290" />
+                        <path d="M 660 290 L 660 276 A 14 14 0 0 1 674 290" />
+                      </g>
+                    )}
 
                     {/* Plan d'usine épuré (équipements discrets sur les 4 ateliers) */}
                     {!bgImage && showEquipment && (
@@ -888,6 +976,7 @@ export default function FactoryMap({
             </>
           )}
         </TransformWrapper>
+      </div>
       </div>
 
       {/* Légende compacte */}
