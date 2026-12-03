@@ -25,6 +25,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
   const [nowMs, setNowMs] = useState(Date.now());
   const [focusedWorkerId, setFocusedWorkerId] = useState(null);
   const [popupWorker, setPopupWorker] = useState(null);
+  const [trajectoryWorker, setTrajectoryWorker] = useState(null);
   const [ruleAlerts, setRuleAlerts] = useState([]);
 
   useEffect(() => {
@@ -44,6 +45,8 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
   function locateOnMap(e, worker) {
     e.stopPropagation();
     setFocusedWorkerId(worker.ouvrier_id);
+    setTrajectoryWorker(worker);
+    fetchWorkerDayTrajectory(worker, trajectoryDate);
     setTimeout(() => {
       setFocusedWorkerId((prev) => (prev === worker.ouvrier_id ? null : prev));
     }, 4500);
@@ -135,6 +138,7 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
 
   async function openWorkerPopup(worker) {
     setPopupWorker(worker);
+    setTrajectoryWorker(worker);
     await fetchWorkerDayTrajectory(worker, trajectoryDate);
   }
 
@@ -246,14 +250,14 @@ export default function LiveView({ stats, zones, nodes = [], liveWorkers, wsConn
           isAdmin={isAdmin && !replayMode}
           floorplanImage={floorplanImage}
           focusedWorkerId={focusedWorkerId}
-          selectedWorker={popupWorker}
+          selectedWorker={trajectoryWorker}
           trajectoryMoves={recentMoves}
           trajectoryDate={trajectoryDate}
           onTrajectoryDateChange={(nextDate) => {
             setTrajectoryDate(nextDate);
-            if (popupWorker) fetchWorkerDayTrajectory(popupWorker, nextDate);
+            if (trajectoryWorker) fetchWorkerDayTrajectory(trajectoryWorker, nextDate);
           }}
-          onClearTrajectory={() => { setPopupWorker(null); setRecentMoves([]); }}
+          onClearTrajectory={() => { setTrajectoryWorker(null); setRecentMoves([]); }}
           onRefresh={onRefresh}
           onSelectWorker={openWorkerPopup}
         />

@@ -22,12 +22,12 @@ import Pagination, { usePagination } from './Pagination';
 
 function SettingRow({ title, description, children }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+    <div className="flex flex-col items-stretch lg:flex-row lg:items-center lg:justify-between gap-3 px-4 py-3.5">
       <div className="min-w-0 flex-1">
         <div className="text-[13px] font-semibold text-text">{title}</div>
         {description && <div className="text-xs text-muted mt-0.5">{description}</div>}
       </div>
-      <div className="shrink-0 flex flex-wrap items-center gap-2">{children}</div>
+      <div className="w-full lg:w-auto lg:max-w-[62%] flex flex-wrap items-center gap-2 min-w-0">{children}</div>
     </div>
   );
 }
@@ -300,7 +300,7 @@ export default function AdminView({
               <div className="rounded-xl border border-border divide-y divide-border bg-surface">
                 <SettingRow title="Ajouter une Zone" description="Crée un nouvel espace sur le plan 2D de l'usine.">
                   <form
-                    className="flex flex-wrap items-center gap-2"
+                    className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
                     onSubmit={(e) => {
                       e.preventDefault();
                       handleAction(async () => {
@@ -310,13 +310,13 @@ export default function AdminView({
                       });
                     }}
                   >
-                    <input className="input text-xs" placeholder="Nom de la zone" value={zoneName} onChange={(e) => setZoneName(e.target.value)} required />
-                    <select className="select text-xs" value={zoneType} onChange={(e) => setZoneType(e.target.value)}>
+                    <input className="input text-xs w-full sm:w-auto" placeholder="Nom de la zone" value={zoneName} onChange={(e) => setZoneName(e.target.value)} required />
+                    <select className="select text-xs w-full sm:w-auto" value={zoneType} onChange={(e) => setZoneType(e.target.value)}>
                       <option value="normale">Normale</option>
                       <option value="restreinte">Restreinte</option>
                       <option value="danger">Danger</option>
                     </select>
-                    <button className="btn text-xs" type="submit">Ajouter</button>
+                    <button className="btn text-xs w-full sm:w-auto" type="submit">Ajouter</button>
                   </form>
                 </SettingRow>
                 {zones.map((z) => (
@@ -398,7 +398,7 @@ export default function AdminView({
                 <div className="rounded-xl border border-border divide-y divide-border bg-surface">
                   <SettingRow title="Nouveau poste métier" description="Disponible immédiatement dans la liste déroulante des ouvriers.">
                     <form
-                      className="flex flex-wrap items-center gap-2"
+                      className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
                       onSubmit={(e) => {
                         e.preventDefault();
                         handleAction(async () => {
@@ -412,13 +412,13 @@ export default function AdminView({
                       }}
                     >
                       <input
-                        className="input text-xs"
+                        className="input text-xs w-full sm:w-auto"
                         placeholder="Nom du poste (ex: Cariste)"
                         value={newPosteNom}
                         onChange={(e) => setNewPosteNom(e.target.value)}
                         required
                       />
-                      <button className="btn text-xs" type="submit">Ajouter</button>
+                      <button className="btn text-xs w-full sm:w-auto" type="submit">Ajouter</button>
                     </form>
                   </SettingRow>
                   {postes.length > 0 && (
@@ -776,7 +776,7 @@ export default function AdminView({
                 <div className="rounded-xl border border-border divide-y divide-border bg-surface">
                   <SettingRow title={<span className="inline-flex items-center gap-1.5"><Mail size={14} color="#2563eb" /> Notifications Email</span>} description="Destinataires séparés par des virgules.">
                     <input
-                      className="input text-xs w-56"
+                      className="input text-xs w-full sm:w-56"
                       placeholder="hse@usine.ma, chef@usine.ma"
                       value={alertRules.emailRecipients}
                       onChange={(e) => setAlertRules((r) => ({ ...r, emailRecipients: e.target.value }))}
@@ -789,13 +789,13 @@ export default function AdminView({
                   </SettingRow>
                   <SettingRow title={<span className="inline-flex items-center gap-1.5"><MessageSquare size={14} color="#059669" /> Notifications WhatsApp</span>} description="Numéros et URL webhook optionnelle.">
                     <input
-                      className="input text-xs w-36"
+                      className="input text-xs w-full sm:w-36"
                       placeholder="+212600000000"
                       value={alertRules.whatsappRecipients}
                       onChange={(e) => setAlertRules((r) => ({ ...r, whatsappRecipients: e.target.value }))}
                     />
                     <input
-                      className="input text-xs w-44"
+                      className="input text-xs w-full sm:w-44"
                       placeholder="Webhook WhatsApp"
                       value={alertRules.whatsappWebhookUrl}
                       onChange={(e) => setAlertRules((r) => ({ ...r, whatsappWebhookUrl: e.target.value }))}
@@ -958,7 +958,7 @@ export default function AdminView({
                   </SettingRow>
                   <SettingRow title="Destinataires" description="Adresses email séparées par des virgules.">
                     <input
-                      className="input text-xs w-64"
+                      className="input text-xs w-full sm:w-64"
                       placeholder="dg@usine.ma, dt@usine.ma"
                       value={scheduledReport.recipients}
                       onChange={(e) => setScheduledReport((s) => ({ ...s, recipients: e.target.value }))}
@@ -1034,7 +1034,7 @@ export default function AdminView({
               <div className="rounded-xl border border-border divide-y divide-border bg-surface">
                 <SettingRow title="Personnalisation (Marque Blanche)" description="Sigle et nom affichés dans la barre supérieure.">
                   <form
-                    className="flex flex-wrap items-center gap-2"
+                    className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
                     onSubmit={(e) => {
                       e.preventDefault();
                       handleAction(() =>
@@ -1045,15 +1045,15 @@ export default function AdminView({
                       );
                     }}
                   >
-                    <input className="input text-xs w-24" placeholder="Sigle" maxLength={6} value={brandBadge} onChange={(e) => setBrandBadge(e.target.value)} />
-                    <input className="input text-xs w-52" placeholder="Nom entreprise / usine" maxLength={40} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
-                    <button className="btn text-xs" type="submit">Enregistrer</button>
+                    <input className="input text-xs w-full sm:w-24" placeholder="Sigle" maxLength={6} value={brandBadge} onChange={(e) => setBrandBadge(e.target.value)} />
+                    <input className="input text-xs w-full sm:w-52" placeholder="Nom entreprise / usine" maxLength={40} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                    <button className="btn text-xs w-full sm:w-auto" type="submit">Enregistrer</button>
                   </form>
                 </SettingRow>
 
                 <SettingRow title="Créer un compte utilisateur" description="Attribuez un rôle métier (et une zone pour un Chef d'équipe).">
                   <form
-                    className="flex flex-wrap items-center gap-2"
+                    className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
                     onSubmit={(e) => {
                       e.preventDefault();
                       handleAction(async () => {
@@ -1072,9 +1072,9 @@ export default function AdminView({
                       });
                     }}
                   >
-                    <input className="input text-xs w-28" placeholder="Identifiant" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required />
-                    <input className="input text-xs w-32" type="password" placeholder="Mot de passe" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} />
-                    <select className="select text-xs" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
+                    <input className="input text-xs w-full sm:w-28" placeholder="Identifiant" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required />
+                    <input className="input text-xs w-full sm:w-32" type="password" placeholder="Mot de passe" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} />
+                    <select className="select text-xs w-full sm:w-auto" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
                       <option value="chef_equipe">Chef d&apos;équipe</option>
                       <option value="ingenieur">Ingénieur</option>
                       <option value="directeur_technique">Directeur Technique</option>
@@ -1084,14 +1084,14 @@ export default function AdminView({
                       <option value="admin">Admin</option>
                     </select>
                     {newRole === 'chef_equipe' && (
-                      <select className="select text-xs" value={assignedZoneId} onChange={(e) => setAssignedZoneId(e.target.value)}>
+                      <select className="select text-xs w-full sm:w-auto" value={assignedZoneId} onChange={(e) => setAssignedZoneId(e.target.value)}>
                         <option value="">Toutes les zones</option>
                         {zones.map((z) => (
                           <option key={z.id} value={z.id}>{z.nom}</option>
                         ))}
                       </select>
                     )}
-                    <button className="btn text-xs" type="submit">Créer</button>
+                    <button className="btn text-xs w-full sm:w-auto" type="submit">Créer</button>
                   </form>
                 </SettingRow>
               </div>

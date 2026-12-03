@@ -167,7 +167,7 @@
   }
 
   .input, .select {
-    @apply bg-surface-alt text-main border border-theme rounded-[0.65rem] px-3 py-2 text-sm outline-none placeholder:text-muted placeholder:opacity-100 focus:border-primary focus:bg-surface;
+    @apply min-w-0 max-w-full bg-surface-alt text-main border border-theme rounded-[0.65rem] px-3 py-2 text-sm outline-none placeholder:text-muted placeholder:opacity-100 focus:border-primary focus:bg-surface;
   }
 
   .btn {
