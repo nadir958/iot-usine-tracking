@@ -42,6 +42,11 @@ export default function LiveView({ stats, zones, nodes = [], equipments = [], li
     };
   }, [liveWorkers, zones]);
 
+  const [recentMoves, setRecentMoves] = useState([]);
+  const [loadingMoves, setLoadingMoves] = useState(false);
+  const [trajectoryDate, setTrajectoryDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [autoSim, setAutoSim] = useState(false);
+
   function locateOnMap(e, worker) {
     e.stopPropagation();
     setFocusedWorkerId(worker.ouvrier_id);
@@ -51,10 +56,6 @@ export default function LiveView({ stats, zones, nodes = [], equipments = [], li
       setFocusedWorkerId((prev) => (prev === worker.ouvrier_id ? null : prev));
     }, 4500);
   }
-  const [recentMoves, setRecentMoves] = useState([]);
-  const [loadingMoves, setLoadingMoves] = useState(false);
-  const [trajectoryDate, setTrajectoryDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [autoSim, setAutoSim] = useState(false);
 
   // Point 9 : Replay Historique (Time-Scrubber)
   const [replayMode, setReplayMode] = useState(false);

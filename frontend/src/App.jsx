@@ -404,8 +404,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Barre de statut & urgence en bas (masquée pour le moment) */}
-      {false && (
+      {/* Barre de statut & urgence en bas (masquée pour le moment)
       <footer className="status-footer">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <span className={`badge ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
@@ -432,7 +431,7 @@ export default function App() {
           <ShieldAlert size={14} /> <span>Urgence</span>
         </button>
       </footer>
-      )}
+      */}
 
       {/* Toasts temps réel */}
       <div className="toast-stack">
