@@ -22,6 +22,10 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Identifiants invalides' });
     }
 
+    const { rows: roleRows } = await pool.query(
+      'SELECT code, label, layout_mode, default_tab, allowed_tabs, can_edit_map, can_manage_tech, can_manage_users, show_tech_diag, executive_only FROM roles WHERE code = $1',
+      [user.role]
+    );
     const tokenPayload = {
       id: user.id,
       username: user.username,
@@ -35,7 +39,10 @@ router.post('/login', async (req, res) => {
     );
     return res.json({
       token,
-      user: tokenPayload,
+      user: {
+        ...tokenPayload,
+        role_config: roleRows[0] || null,
+      },
     });
   } catch (err) {
     console.error('[AUTH] Erreur login:', err);

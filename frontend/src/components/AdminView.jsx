@@ -5,6 +5,7 @@ import {
   Building2,
   Clock,
   Cpu,
+  Edit3,
   FileText,
   Mail,
   MapPin,
@@ -17,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '../api';
-import { ROLE_LABELS } from '../roleConfig';
+import { LAYOUT_MODES, ROLE_LABELS } from '../roleConfig';
 import Pagination, { usePagination } from './Pagination';
 
 function SettingRow({ title, description, children }) {
@@ -38,6 +39,7 @@ export default function AdminView({
   badges,
   nodes,
   users = [],
+  roles = [],
   currentUser,
   roleCfg = { canManageUsers: true },
   notificationsEnabled = true,
@@ -48,6 +50,18 @@ export default function AdminView({
 }) {
   const [activeTab, setActiveTab] = useState('zones');
   const [zoneName, setZoneName] = useState('');
+  const [editingRoleCode, setEditingRoleCode] = useState(null);
+  const [roleForm, setRoleForm] = useState({
+    code: '',
+    label: '',
+    layout_mode: 'cockpit',
+    default_tab: 'live',
+    allowed_tabs: ['live', 'analytics', 'history'],
+    can_edit_map: false,
+    can_manage_tech: false,
+    can_manage_users: false,
+    show_tech_diag: false,
+  });
   const [zoneType, setZoneType] = useState('normale');
   const [matricule, setMatricule] = useState('');
   const [nomComplet, setNomComplet] = useState('');
@@ -1095,13 +1109,12 @@ export default function AdminView({
                     <input className="input text-xs w-full sm:w-28" placeholder="Identifiant" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} required />
                     <input className="input text-xs w-full sm:w-32" type="password" placeholder="Mot de passe" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} />
                     <select className="select text-xs w-full sm:w-auto" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
-                      <option value="chef_equipe">Chef d&apos;équipe</option>
-                      <option value="ingenieur">Ingénieur</option>
-                      <option value="directeur_technique">Directeur Technique</option>
-                      <option value="dg">Directeur Général</option>
-                      <option value="superviseur">Superviseur</option>
-                      <option value="securite">Sécurité</option>
-                      <option value="admin">Admin</option>
+                      {(roles.length > 0
+                        ? roles
+                        : Object.entries(ROLE_LABELS).map(([code, label]) => ({ code, label }))
+                      ).map((r) => (
+                        <option key={r.code} value={r.code}>{r.label}</option>
+                      ))}
                     </select>
                     {newRole === 'chef_equipe' && (
                       <select className="select text-xs w-full sm:w-auto" value={assignedZoneId} onChange={(e) => setAssignedZoneId(e.target.value)}>
@@ -1144,6 +1157,220 @@ export default function AdminView({
                   </tbody>
                 </table>
                 <Pagination page={usersPage.page} totalPages={usersPage.totalPages} totalItems={usersPage.totalItems} onPageChange={usersPage.setPage} />
+              </div>
+
+              {/* Rôles & Dispositions visuelles */}
+              <div className="space-y-3 pt-2">
+                <div>
+                  <h3 className="text-sm font-bold m-0">Rôles &amp; Dispositions visuelles</h3>
+                  <p className="text-xs text-muted mt-0.5 m-0">
+                    Créez ou modifiez les rôles et choisissez la disposition d&apos;interface adaptée à chaque métier.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border bg-surface p-4 space-y-3">
+                  <form
+                    className="space-y-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleAction(async () => {
+                        if (editingRoleCode) {
+                          await apiFetch(`/roles/${editingRoleCode}`, {
+                            method: 'PATCH',
+                            body: JSON.stringify(roleForm),
+                          });
+                        } else {
+                          await apiFetch('/roles', {
+                            method: 'POST',
+                            body: JSON.stringify(roleForm),
+                          });
+                        }
+                        setEditingRoleCode(null);
+                        setRoleForm({
+                          code: '',
+                          label: '',
+                          layout_mode: 'cockpit',
+                          default_tab: 'live',
+                          allowed_tabs: ['live', 'analytics', 'history'],
+                          can_edit_map: false,
+                          can_manage_tech: false,
+                          can_manage_users: false,
+                          show_tech_diag: false,
+                        });
+                      });
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        className="input text-xs w-full sm:w-36"
+                        placeholder="Code (ex: hse_manager)"
+                        value={roleForm.code}
+                        disabled={Boolean(editingRoleCode)}
+                        onChange={(e) => setRoleForm((f) => ({ ...f, code: e.target.value }))}
+                        required
+                      />
+                      <input
+                        className="input text-xs w-full sm:w-44"
+                        placeholder="Libellé (ex: Responsable HSE)"
+                        value={roleForm.label}
+                        onChange={(e) => setRoleForm((f) => ({ ...f, label: e.target.value }))}
+                        required
+                      />
+                      <select
+                        className="select text-xs w-full sm:w-auto"
+                        value={roleForm.layout_mode}
+                        onChange={(e) => setRoleForm((f) => ({ ...f, layout_mode: e.target.value }))}
+                      >
+                        {LAYOUT_MODES.map((m) => (
+                          <option key={m.id} value={m.id}>{m.label}</option>
+                        ))}
+                      </select>
+                      <select
+                        className="select text-xs w-full sm:w-auto"
+                        value={roleForm.default_tab}
+                        onChange={(e) => setRoleForm((f) => ({ ...f, default_tab: e.target.value }))}
+                      >
+                        <option value="live">Accueil : Temps Réel</option>
+                        <option value="analytics">Accueil : Analytics</option>
+                        <option value="history">Accueil : Historique</option>
+                        <option value="map_editor">Accueil : Éditeur Plan</option>
+                        <option value="admin">Accueil : Administration</option>
+                      </select>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                      <span className="text-muted font-semibold">Onglets :</span>
+                      {[
+                        ['live', 'Temps Réel'],
+                        ['map_editor', 'Éditeur Plan'],
+                        ['analytics', 'Analytics'],
+                        ['history', 'Historique'],
+                        ['admin', 'Admin'],
+                      ].map(([tKey, tLabel]) => (
+                        <label key={tKey} className="inline-flex items-center gap-1 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={roleForm.allowed_tabs.includes(tKey)}
+                            onChange={(e) =>
+                              setRoleForm((f) => ({
+                                ...f,
+                                allowed_tabs: e.target.checked
+                                  ? [...f.allowed_tabs, tKey]
+                                  : f.allowed_tabs.filter((x) => x !== tKey),
+                              }))
+                            }
+                          />
+                          {tLabel}
+                        </label>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-3 text-xs">
+                        <label className="inline-flex items-center gap-1 cursor-pointer">
+                          <input type="checkbox" checked={roleForm.can_edit_map} onChange={(e) => setRoleForm((f) => ({ ...f, can_edit_map: e.target.checked }))} />
+                          Éditer plan
+                        </label>
+                        <label className="inline-flex items-center gap-1 cursor-pointer">
+                          <input type="checkbox" checked={roleForm.can_manage_tech} onChange={(e) => setRoleForm((f) => ({ ...f, can_manage_tech: e.target.checked }))} />
+                          Gérer IoT
+                        </label>
+                        <label className="inline-flex items-center gap-1 cursor-pointer">
+                          <input type="checkbox" checked={roleForm.show_tech_diag} onChange={(e) => setRoleForm((f) => ({ ...f, show_tech_diag: e.target.checked }))} />
+                          Diag RSSI/MAC
+                        </label>
+                        <label className="inline-flex items-center gap-1 cursor-pointer">
+                          <input type="checkbox" checked={roleForm.can_manage_users} onChange={(e) => setRoleForm((f) => ({ ...f, can_manage_users: e.target.checked }))} />
+                          Gérer comptes
+                        </label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {editingRoleCode && (
+                          <button
+                            type="button"
+                            className="btn btn-outline text-xs"
+                            onClick={() => {
+                              setEditingRoleCode(null);
+                              setRoleForm({
+                                code: '',
+                                label: '',
+                                layout_mode: 'cockpit',
+                                default_tab: 'live',
+                                allowed_tabs: ['live', 'analytics', 'history'],
+                                can_edit_map: false,
+                                can_manage_tech: false,
+                                can_manage_users: false,
+                                show_tech_diag: false,
+                              });
+                            }}
+                          >
+                            Annuler
+                          </button>
+                        )}
+                        <button className="btn text-xs" type="submit">
+                          {editingRoleCode ? 'Mettre à jour le rôle' : 'Ajouter le rôle'}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+
+                <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
+                  <table>
+                    <thead>
+                      <tr><th>Rôle</th><th>Disposition</th><th>Accueil</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      {roles.map((r) => (
+                        <tr key={r.code}>
+                          <td>
+                            <strong>{r.label}</strong>
+                            <div className="text-[11px] text-muted mono-num">{r.code}</div>
+                          </td>
+                          <td>
+                            <span className="badge badge-primary">
+                              {LAYOUT_MODES.find((m) => m.id === r.layout_mode)?.label || r.layout_mode}
+                            </span>
+                          </td>
+                          <td className="text-xs text-muted">{r.default_tab}</td>
+                          <td className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              className="btn btn-outline p-1.5"
+                              title="Éditer"
+                              onClick={() => {
+                                setEditingRoleCode(r.code);
+                                setRoleForm({
+                                  code: r.code,
+                                  label: r.label,
+                                  layout_mode: r.layout_mode || 'cockpit',
+                                  default_tab: r.default_tab || 'live',
+                                  allowed_tabs: Array.isArray(r.allowed_tabs) ? r.allowed_tabs : ['live'],
+                                  can_edit_map: Boolean(r.can_edit_map),
+                                  can_manage_tech: Boolean(r.can_manage_tech),
+                                  can_manage_users: Boolean(r.can_manage_users),
+                                  show_tech_diag: Boolean(r.show_tech_diag),
+                                });
+                              }}
+                            >
+                              <Edit3 size={14} />
+                            </button>
+                            {!r.is_system && (
+                              <button
+                                type="button"
+                                className="btn btn-outline p-1.5 text-danger"
+                                title="Supprimer"
+                                onClick={() => handleAction(() => apiFetch(`/roles/${r.code}`, { method: 'DELETE' }))}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}

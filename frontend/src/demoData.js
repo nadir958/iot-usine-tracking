@@ -732,5 +732,35 @@ export async function handleDemoRequest(path, options = {}) {
     state.users = state.users.filter((u) => u.id !== id);
     return { deleted: true };
   }
+  if (cleanPath === '/roles' || cleanPath.startsWith('/roles/')) {
+    if (!state.roles) {
+      state.roles = [
+        { code: 'admin', label: 'Administrateur', layout_mode: 'sidebar', default_tab: 'live', allowed_tabs: ['live', 'map_editor', 'analytics', 'history', 'admin'], can_edit_map: true, can_manage_tech: true, can_manage_users: true, show_tech_diag: true, executive_only: false, is_system: true },
+        { code: 'dg', label: 'Directeur Général', layout_mode: 'editorial', default_tab: 'analytics', allowed_tabs: ['analytics'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: true, is_system: true },
+        { code: 'directeur_technique', label: 'Directeur Technique', layout_mode: 'editorial', default_tab: 'analytics', allowed_tabs: ['analytics', 'live', 'map_editor', 'history'], can_edit_map: true, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
+        { code: 'ingenieur', label: 'Ingénieur', layout_mode: 'scada', default_tab: 'live', allowed_tabs: ['live', 'map_editor', 'history', 'admin'], can_edit_map: true, can_manage_tech: true, can_manage_users: false, show_tech_diag: true, executive_only: false, is_system: true },
+        { code: 'chef_equipe', label: "Chef d'équipe", layout_mode: 'cockpit', default_tab: 'live', allowed_tabs: ['live', 'analytics', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
+        { code: 'superviseur', label: 'Superviseur', layout_mode: 'cockpit', default_tab: 'live', allowed_tabs: ['live', 'analytics', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
+        { code: 'securite', label: 'Sécurité', layout_mode: 'map_first', default_tab: 'live', allowed_tabs: ['live', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
+      ];
+    }
+    if (cleanPath === '/roles' && method === 'POST') {
+      const code = String(body.code || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      const created = { ...body, code, is_system: false };
+      state.roles.push(created);
+      return created;
+    }
+    if (cleanPath.startsWith('/roles/') && method === 'PATCH') {
+      const code = cleanPath.split('/')[2];
+      state.roles = state.roles.map((r) => (r.code === code ? { ...r, ...body, code } : r));
+      return state.roles.find((r) => r.code === code) || {};
+    }
+    if (cleanPath.startsWith('/roles/') && method === 'DELETE') {
+      const code = cleanPath.split('/')[2];
+      state.roles = state.roles.filter((r) => r.code !== code || r.is_system);
+      return { deleted: true };
+    }
+    return [...state.roles];
+  }
   return {};
 }

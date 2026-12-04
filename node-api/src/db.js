@@ -29,10 +29,38 @@ async function ensureDefaultAdmin() {
   `);
   await pool.query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check`);
   await pool.query(`
-    ALTER TABLE users
-    ADD CONSTRAINT users_role_check
-    CHECK (role IN ('admin', 'dg', 'directeur_technique', 'ingenieur', 'chef_equipe', 'superviseur', 'securite'))
+    CREATE TABLE IF NOT EXISTS roles (
+      code VARCHAR(40) PRIMARY KEY,
+      label VARCHAR(80) NOT NULL,
+      layout_mode VARCHAR(30) NOT NULL DEFAULT 'cockpit',
+      default_tab VARCHAR(30) NOT NULL DEFAULT 'live',
+      allowed_tabs JSONB NOT NULL DEFAULT '["live","analytics","history"]'::jsonb,
+      can_edit_map BOOLEAN NOT NULL DEFAULT FALSE,
+      can_manage_tech BOOLEAN NOT NULL DEFAULT FALSE,
+      can_manage_users BOOLEAN NOT NULL DEFAULT FALSE,
+      show_tech_diag BOOLEAN NOT NULL DEFAULT FALSE,
+      executive_only BOOLEAN NOT NULL DEFAULT FALSE,
+      is_system BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
   `);
+  const defaultRoles = [
+    ['admin', 'Administrateur', 'sidebar', 'live', ['live', 'map_editor', 'analytics', 'history', 'admin'], true, true, true, true, false, true],
+    ['dg', 'Directeur Général', 'editorial', 'analytics', ['analytics'], false, false, false, false, true, true],
+    ['directeur_technique', 'Directeur Technique', 'editorial', 'analytics', ['analytics', 'live', 'map_editor', 'history'], true, false, false, false, false, true],
+    ['ingenieur', 'Ingénieur', 'scada', 'live', ['live', 'map_editor', 'history', 'admin'], true, true, false, true, false, true],
+    ['chef_equipe', "Chef d'équipe", 'cockpit', 'live', ['live', 'analytics', 'history'], false, false, false, false, false, true],
+    ['superviseur', 'Superviseur', 'cockpit', 'live', ['live', 'analytics', 'history'], false, false, false, false, false, true],
+    ['securite', 'Sécurité', 'map_first', 'live', ['live', 'history'], false, false, false, false, false, true],
+  ];
+  for (const r of defaultRoles) {
+    await pool.query(
+      `INSERT INTO roles (code, label, layout_mode, default_tab, allowed_tabs, can_edit_map, can_manage_tech, can_manage_users, show_tech_diag, executive_only, is_system)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (code) DO NOTHING`,
+      [r[0], r[1], r[2], r[3], JSON.stringify(r[4]), r[5], r[6], r[7], r[8], r[9], r[10]]
+    );
+  }
   await pool.query(`
     CREATE TABLE IF NOT EXISTS zone_habilitations (
       ouvrier_id INTEGER NOT NULL REFERENCES ouvriers(id) ON DELETE CASCADE,

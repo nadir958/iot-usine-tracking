@@ -11,7 +11,7 @@ import AdminView from './components/AdminView';
 import WorkerProfileView from './components/WorkerProfileView';
 import AndonTvView from './components/AndonTvView';
 import WorkerAvatar from './components/WorkerAvatar';
-import { getRoleConfig } from './roleConfig';
+import { getRoleConfig, resolveRoleConfig } from './roleConfig';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -26,6 +26,7 @@ export default function App() {
   const [badges, setBadges] = useState([]);
   const [nodes, setNodes] = useState([]);
   const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
   const [liveWorkers, setLiveWorkers] = useState([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [schedulerInterval, setSchedulerInterval] = useState(300);
@@ -37,7 +38,8 @@ export default function App() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
-  const [theme, setTheme] = useState(() => localStorage.getItem('iot_usine_theme') || 'light');
+  const DARK_MODE_ENABLED = false;
+  const [theme, setTheme] = useState(() => (DARK_MODE_ENABLED ? localStorage.getItem('iot_usine_theme') || 'light' : 'light'));
   const [musteringOpen, setMusteringOpen] = useState(false);
   const [evacuatedIds, setEvacuatedIds] = useState({});
   const notifEnabledRef = useRef(true);
@@ -88,11 +90,12 @@ export default function App() {
       apiFetch('/settings/branding'),
       apiFetch('/habilitations'),
       apiFetch('/map/equipments'),
+      apiFetch('/roles').catch(() => []),
     ];
     if (user?.role === 'admin') {
       requests.push(apiFetch('/users'));
     }
-    const [s, z, o, b, n, l, notifCfg, schedCfg, floorCfg, brandCfg, habs, eqs, u] = await Promise.all(requests);
+    const [s, z, o, b, n, l, notifCfg, schedCfg, floorCfg, brandCfg, habs, eqs, rList, u] = await Promise.all(requests);
     setStats(s);
     setZones(z);
     setOuvriers(o);
@@ -105,6 +108,7 @@ export default function App() {
     setBranding({ companyName: brandCfg?.companyName || '', brandBadge: brandCfg?.brandBadge || 'IoT' });
     setHabilitations(Array.isArray(habs) ? habs : []);
     setEquipments(Array.isArray(eqs) ? eqs : []);
+    if (Array.isArray(rList)) setRoles(rList);
     if (u) setUsers(u);
   }, [user?.role]);
 
@@ -173,11 +177,11 @@ export default function App() {
     );
   }
 
-  const roleCfg = getRoleConfig(user.role);
+  const roleCfg = resolveRoleConfig(user, roles);
   const lowBatteryWorkers = liveWorkers.filter((w) => w.niveau_batterie != null && w.niveau_batterie < 20);
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-layout={roleCfg.layoutMode}>
       {andonMode && (
         <AndonTvView
           stats={stats}
@@ -249,18 +253,20 @@ export default function App() {
             onClick={() => setAndonMode(true)}
             title="Mode Écran TV Atelier (Andon)"
           >
-            <Tv size={15} color="#2563eb" /> <span className="hidden xl:inline">TV Andon</span>
+            <Tv size={15} color="var(--primary)" /> <span className="hidden xl:inline">TV Andon</span>
           </button>
 
-          {/* Bouton Thème Clair / Sombre */}
-          <button
-            className="btn btn-outline"
-            style={{ padding: '0.42rem 0.6rem', display: 'flex', alignItems: 'center' }}
-            onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-            title={theme === 'light' ? 'Passer en mode Control Room Sombre' : 'Passer en mode Bento Clair'}
-          >
-            {theme === 'light' ? <Moon size={15} /> : <Sun size={15} color="#f59e0b" />}
-          </button>
+          {/* Bouton Thème Clair / Sombre (désactivé temporairement) */}
+          {DARK_MODE_ENABLED && (
+            <button
+              className="btn btn-outline"
+              style={{ padding: '0.42rem 0.6rem', display: 'flex', alignItems: 'center' }}
+              onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+              title={theme === 'light' ? 'Passer en mode Control Room Sombre' : 'Passer en mode Bento Clair'}
+            >
+              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} color="#f59e0b" />}
+            </button>
+          )}
 
           {/* Cloche de notifications */}
           <div className="notif-wrap">
@@ -391,6 +397,7 @@ export default function App() {
                 badges={badges}
                 nodes={nodes}
                 users={users}
+                roles={roles}
                 currentUser={user}
                 roleCfg={roleCfg}
                 notificationsEnabled={notificationsEnabled}

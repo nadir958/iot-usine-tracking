@@ -683,6 +683,96 @@ router.put('/ouvriers/:id/habilitations', requireRole('admin', 'ingenieur'), asy
 });
 
 // --- UTILISATEURS & ROLES ---
+const VALID_LAYOUT_MODES = ['cockpit', 'sidebar', 'scada', 'map_first', 'editorial'];
+const VALID_TABS = ['live', 'map_editor', 'analytics', 'history', 'admin'];
+
+function normalizeRolePayload(body = {}) {
+  const layoutMode = VALID_LAYOUT_MODES.includes(body.layout_mode) ? body.layout_mode : 'cockpit';
+  const allowedTabs = Array.isArray(body.allowed_tabs)
+    ? body.allowed_tabs.filter((t) => VALID_TABS.includes(t))
+    : ['live', 'analytics', 'history'];
+  const safeTabs = allowedTabs.length > 0 ? allowedTabs : ['live'];
+  const defaultTab = safeTabs.includes(body.default_tab) ? body.default_tab : safeTabs[0];
+  return {
+    label: String(body.label || '').trim().slice(0, 80),
+    layout_mode: layoutMode,
+    default_tab: defaultTab,
+    allowed_tabs: safeTabs,
+    can_edit_map: Boolean(body.can_edit_map),
+    can_manage_tech: Boolean(body.can_manage_tech),
+    can_manage_users: Boolean(body.can_manage_users),
+    show_tech_diag: Boolean(body.show_tech_diag),
+    executive_only: Boolean(body.executive_only),
+  };
+}
+
+router.get('/roles', async (req, res) => {
+  const { rows } = await pool.query('SELECT * FROM roles ORDER BY is_system DESC, created_at ASC');
+  res.json(rows);
+});
+
+router.post('/roles', requireRole('admin'), async (req, res) => {
+  const rawCode = String(req.body?.code || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  if (!/^[a-z0-9_]{2,40}$/.test(rawCode)) {
+    return res.status(400).json({ error: 'Code rôle invalide (2-40 caractères a-z, 0-9, _)' });
+  }
+  const data = normalizeRolePayload(req.body);
+  if (!data.label) {
+    return res.status(400).json({ error: 'Libellé du rôle requis' });
+  }
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO roles (code, label, layout_mode, default_tab, allowed_tabs, can_edit_map, can_manage_tech, can_manage_users, show_tech_diag, executive_only, is_system)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, FALSE)
+       RETURNING *`,
+      [
+        rawCode, data.label, data.layout_mode, data.default_tab, JSON.stringify(data.allowed_tabs),
+        data.can_edit_map, data.can_manage_tech, data.can_manage_users, data.show_tech_diag, data.executive_only,
+      ]
+    );
+    return res.status(201).json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.patch('/roles/:code', requireRole('admin'), async (req, res) => {
+  const code = String(req.params.code || '').trim();
+  const data = normalizeRolePayload(req.body);
+  if (!data.label) {
+    return res.status(400).json({ error: 'Libellé du rôle requis' });
+  }
+  try {
+    const { rows } = await pool.query(
+      `UPDATE roles
+       SET label = $2, layout_mode = $3, default_tab = $4, allowed_tabs = $5::jsonb,
+           can_edit_map = $6, can_manage_tech = $7, can_manage_users = $8,
+           show_tech_diag = $9, executive_only = $10
+       WHERE code = $1
+       RETURNING *`,
+      [
+        code, data.label, data.layout_mode, data.default_tab, JSON.stringify(data.allowed_tabs),
+        data.can_edit_map, data.can_manage_tech, data.can_manage_users, data.show_tech_diag, data.executive_only,
+      ]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Rôle introuvable' });
+    return res.json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/roles/:code', requireRole('admin'), async (req, res) => {
+  const code = String(req.params.code || '').trim();
+  const { rows: existing } = await pool.query('SELECT is_system FROM roles WHERE code = $1', [code]);
+  if (!existing[0]) return res.status(404).json({ error: 'Rôle introuvable' });
+  if (existing[0].is_system) return res.status(400).json({ error: 'Impossible de supprimer un rôle système' });
+  const { rows: used } = await pool.query('SELECT 1 FROM users WHERE role = $1 LIMIT 1', [code]);
+  if (used[0]) return res.status(400).json({ error: 'Rôle attribué à au moins un utilisateur' });
+  await pool.query('DELETE FROM roles WHERE code = $1', [code]);
+  return res.json({ deleted: true });
+});
+
 router.get('/users', requireRole('admin'), async (req, res) => {
   const { rows } = await pool.query(`
     SELECT u.id, u.username, u.role, u.assigned_zone_id, z.nom AS assigned_zone_nom, u.created_at
@@ -698,8 +788,8 @@ router.post('/users', requireRole('admin'), async (req, res) => {
   if (!username || !password || String(password).length < 6) {
     return res.status(400).json({ error: 'username et password (min 6 caractères) requis' });
   }
-  const allowedRoles = ['admin', 'dg', 'directeur_technique', 'ingenieur', 'chef_equipe', 'superviseur', 'securite'];
-  if (!allowedRoles.includes(role)) {
+  const { rows: roleRows } = await pool.query('SELECT code FROM roles WHERE code = $1', [role]);
+  if (!roleRows[0]) {
     return res.status(400).json({ error: 'Rôle invalide' });
   }
   const zoneIdVal = role === 'chef_equipe' && assigned_zone_id ? Number(assigned_zone_id) : null;
