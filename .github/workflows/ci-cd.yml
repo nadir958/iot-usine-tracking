@@ -25,10 +25,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Build Frontend (Production)
+      - name: Lint & Build Frontend (Production)
         working-directory: frontend
         run: |
           npm ci
+          npm run lint
           npm run build
 
       - name: Vérifier syntaxe Node API

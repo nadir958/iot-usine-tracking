@@ -26,13 +26,14 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Install and build frontend (Demo mode)
+      - name: Install, lint and build frontend (Demo mode)
         working-directory: frontend
         env:
           VITE_DEMO_MODE: "true"
           VITE_BASE_PATH: "/iot-usine-tracking/"
         run: |
           npm install
+          npm run lint
           npm run build
 
       - name: Setup Pages

@@ -82,3 +82,24 @@ Ouvre ensuite **`http://<IP_PUBLIQUE_ORACLE>`** dans ton navigateur.
    docker logs -f iot-python-worker
    ```
 3. *(Astuce de test rapide)* : Tu peux mettre `SAVE_INTERVAL_SECONDS=30` dans `.env` pendant tes tests pour voir l'historique s'enregistrer toutes les 30 secondes au lieu d'attendre 5 minutes, puis remettre `300` en production.
+
+---
+
+## 4. Workflow de déploiement (Local + CI/CD)
+
+### A. Script local (`scripts/push.ps1`)
+Avant chaque push sur `main`, exécuter `.\scripts\push.ps1 -Message "..."` lance automatiquement :
+1. **Python Worker** : vérification syntaxique (`python -m py_compile` sur `main.py`, `db.py`, `rssi_filter.py`).
+2. **Node API** : vérification syntaxique (`node -c` sur `index.js`, `db.js`, `middleware/auth.js`, `routes/*.js`).
+3. **Frontend** : lint ESLint (`npm run lint`) suivi du build de production (`npm run build`). En cas d'erreur, le push est bloqué.
+4. **Git** : `git add -A`, `git commit`, puis `git push` vers `main`.
+
+### B. Production Oracle Cloud VM (`.github/workflows/ci-cd.yml`)
+Déclenché sur `push` / `pull_request` vers `main` :
+1. **Job `verify`** : exécute `npm ci && npm run lint && npm run build` (Frontend), `node -c` (Node API) et `py_compile` (Python Worker).
+2. **Job `deploy-oracle`** *(sur `push` vers `main` si `ORACLE_SSH_KEY` est configuré)* : se connecte en SSH sur la VM Oracle (`/home/ubuntu/iot-usine-tracking`), exécute `git pull origin main`, `docker compose up -d --build`, puis vérifie `curl -sf http://127.0.0.1:8080/api/health`.
+
+### C. Démo GitHub Pages (`.github/workflows/deploy-pages.yml`)
+Déclenché en parallèle sur `push` vers `main` :
+1. **Job `build`** : exécute `npm install && npm run lint && npm run build` avec `VITE_DEMO_MODE="true"` et `VITE_BASE_PATH="/iot-usine-tracking/"`.
+2. **Job `deploy`** : publie `frontend/dist` sur GitHub Pages.
