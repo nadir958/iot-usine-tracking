@@ -92,7 +92,7 @@ export default function App() {
       apiFetch('/map/equipments'),
       apiFetch('/roles').catch(() => []),
     ];
-    if (user?.role === 'admin') {
+    if (user?.role === 'admin' || user?.role === 'super_admin') {
       requests.push(apiFetch('/users'));
     }
     const [s, z, o, b, n, l, notifCfg, schedCfg, floorCfg, brandCfg, habs, eqs, rList, u] = await Promise.all(requests);
@@ -195,6 +195,11 @@ export default function App() {
         <div className="brand">
           <div className="brand-icon">{branding.brandBadge || 'IoT'}</div>
           {branding.companyName && <span>{branding.companyName}</span>}
+          {user.role === 'super_admin' && (
+            <span className="mono-num text-[10px] font-bold px-2 py-0.5 rounded" style={{ background: 'var(--primary)', color: '#fff' }}>
+              SUPER ADMIN
+            </span>
+          )}
         </div>
 
         <nav className="nav-tabs">

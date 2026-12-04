@@ -45,6 +45,7 @@ async function ensureDefaultAdmin() {
     )
   `);
   const defaultRoles = [
+    ['super_admin', 'Super Administrateur', 'command_center', 'live', ['live', 'map_editor', 'analytics', 'history', 'admin'], true, true, true, true, false, true],
     ['admin', 'Administrateur', 'sidebar', 'live', ['live', 'map_editor', 'analytics', 'history', 'admin'], true, true, true, true, false, true],
     ['dg', 'Directeur Général', 'editorial', 'analytics', ['analytics'], false, false, false, false, true, true],
     ['directeur_technique', 'Directeur Technique', 'editorial', 'analytics', ['analytics', 'live', 'map_editor', 'history'], true, false, false, false, false, true],
@@ -142,9 +143,31 @@ async function ensureDefaultAdmin() {
       ON CONFLICT (nom) DO NOTHING
     `);
   }
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id BIGSERIAL PRIMARY KEY,
+      user_id INTEGER,
+      username VARCHAR(80),
+      role VARCHAR(40),
+      action VARCHAR(80) NOT NULL,
+      target VARCHAR(120) DEFAULT '',
+      details TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS app_logs (
+      id BIGSERIAL PRIMARY KEY,
+      source VARCHAR(40) NOT NULL DEFAULT 'node-api',
+      level VARCHAR(16) NOT NULL DEFAULT 'error',
+      message TEXT NOT NULL,
+      stack TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || 'Admin123!';
   const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM users');
   if (rows[0].count === 0) {
-    const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || 'Admin123!';
     const hash = await bcrypt.hash(defaultPass, 10);
     await pool.query(
       'INSERT INTO users (username, password_hash, role) VALUES ($1, $2, $3) ON CONFLICT (username) DO NOTHING',
@@ -152,6 +175,11 @@ async function ensureDefaultAdmin() {
     );
     console.log('[DB] Compte admin par défaut créé (username: admin).');
   }
+  const superHash = await bcrypt.hash(defaultPass, 10);
+  await pool.query(
+    'INSERT INTO users (username, password_hash, role) VALUES ($1, $2, $3) ON CONFLICT (username) DO NOTHING',
+    ['superadmin', superHash, 'super_admin']
+  );
 }
 
 module.exports = { pool, ensureDefaultAdmin };

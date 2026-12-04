@@ -362,3 +362,15 @@
   border-bottom: 2px solid var(--primary);
   border-radius: 6px 6px 0 0;
 }
+[data-layout="command_center"] .navbar {
+  background: #1c1917;
+  color: #fafaf9;
+  border-bottom: 2px solid var(--primary);
+}
+[data-layout="command_center"] .navbar .tab-btn {
+  color: #a8a29e;
+}
+[data-layout="command_center"] .navbar .tab-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+}

@@ -183,7 +183,7 @@ const state = {
   ],
 };
 
-const DEMO_ROLES = ['admin', 'dg', 'directeur_technique', 'ingenieur', 'chef_equipe', 'superviseur', 'securite'];
+const DEMO_ROLES = ['super_admin', 'admin', 'dg', 'directeur_technique', 'ingenieur', 'chef_equipe', 'superviseur', 'securite'];
 let currentDemoUser = { id: 1, username: 'admin', role: 'admin', assigned_zone_id: null };
 
 export async function handleDemoRequest(path, options = {}) {
@@ -761,6 +761,22 @@ export async function handleDemoRequest(path, options = {}) {
       return { deleted: true };
     }
     return [...state.roles];
+  }
+  if (cleanPath === '/super-admin/audit-logs') {
+    return [
+      { id: 1, username: 'admin', role: 'admin', action: 'PATCH', target: '/settings/alert-rules', details: 'stationaryMinutes=15', created_at: minsAgo(4) },
+      { id: 2, username: 'ingenieur', role: 'ingenieur', action: 'POST', target: '/map/versions', details: 'Plan Atelier v2', created_at: minsAgo(22) },
+      { id: 3, username: 'chef_equipe', role: 'chef_equipe', action: 'LOGIN', target: 'auth', details: 'Connexion réussie', created_at: minsAgo(48) },
+    ];
+  }
+  if (cleanPath === '/super-admin/app-logs') {
+    return [
+      { id: 1, source: 'mqtt', level: 'warn', message: 'Reconnexion temporaire au broker Mosquitto', created_at: minsAgo(18) },
+      { id: 2, source: 'node-api', level: 'error', message: 'Timeout ponctuel lecture RSSI sur esp32_03', created_at: minsAgo(65) },
+    ];
+  }
+  if (cleanPath === '/system/client-error') {
+    return { logged: true };
   }
   return {};
 }

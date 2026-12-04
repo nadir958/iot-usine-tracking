@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../db');
 const { authenticateToken, getJwtSecret } = require('../middleware/auth');
+const { logAudit } = require('../services/systemLogger');
 
 const router = express.Router();
 
@@ -37,6 +38,7 @@ router.post('/login', async (req, res) => {
       getJwtSecret(),
       { expiresIn: '12h' }
     );
+    logAudit(user, 'LOGIN', 'auth', 'Connexion réussie');
     return res.json({
       token,
       user: {

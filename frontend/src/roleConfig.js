@@ -1,4 +1,5 @@
 export const ROLE_LABELS = {
+  super_admin: 'Super Administrateur',
   admin: 'Administrateur',
   dg: 'Directeur Général',
   directeur_technique: 'Directeur Technique',
@@ -14,9 +15,21 @@ export const LAYOUT_MODES = [
   { id: 'scada', label: 'Terminal SCADA', description: 'Haute densité, angles nets et télémétrie monospace' },
   { id: 'map_first', label: 'Map-First (SIG)', description: 'Plan prioritaire plein écran et tiroir latéral' },
   { id: 'editorial', label: 'Éditorial Industriel', description: 'Vue aérée sans ombres, orientée KPI & Direction' },
+  { id: 'command_center', label: 'Centre de Commandement (NOC)', description: 'Bandeau Super Admin, santé système et console Audit & Logs' },
 ];
 
 export const ROLE_CONFIG = {
+  super_admin: {
+    layoutMode: 'command_center',
+    defaultTab: 'live',
+    allowedTabs: ['live', 'map_editor', 'analytics', 'history', 'admin'],
+    canEditMap: true,
+    canManageTech: true,
+    canManageUsers: true,
+    canViewLogs: true,
+    executiveOnly: false,
+    showTechDiag: true,
+  },
   admin: {
     layoutMode: 'sidebar',
     defaultTab: 'live',
@@ -104,6 +117,7 @@ export function resolveRoleConfig(user, rolesList = []) {
       canEditMap: Boolean(src.can_edit_map),
       canManageTech: Boolean(src.can_manage_tech),
       canManageUsers: Boolean(src.can_manage_users),
+      canViewLogs: Boolean(src.can_view_logs) || user?.role === 'super_admin',
       executiveOnly: Boolean(src.executive_only),
       showTechDiag: Boolean(src.show_tech_diag),
       label: src.label || ROLE_LABELS[user?.role] || user?.role,

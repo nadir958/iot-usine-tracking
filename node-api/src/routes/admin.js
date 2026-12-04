@@ -6,9 +6,20 @@ const { pool } = require('../db');
 const { authenticateToken, requireRole } = require('../middleware/auth');
 const { getAlertRulesConfig, saveAlertRulesConfig, dispatchNotifications } = require('../services/alertEngine');
 const { getScheduledReportConfig, saveScheduledReportConfig, generateAndSendReport } = require('../services/reportScheduler');
+const { logAudit, logAppError } = require('../services/systemLogger');
 
 const router = express.Router();
 router.use(authenticateToken);
+router.use((req, res, next) => {
+  if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method) && !req.path.startsWith('/system/')) {
+    res.on('finish', () => {
+      if (res.statusCode < 400) {
+        logAudit(req.user, req.method, req.path, req.body?.nom || req.body?.username || req.body?.label || '');
+      }
+    });
+  }
+  next();
+});
 
 // --- ZONES ---
 router.get('/zones', async (req, res) => {
@@ -816,6 +827,32 @@ router.delete('/users/:id', requireRole('admin'), async (req, res) => {
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }
+});
+
+// --- SUPERVISION SUPER ADMIN (AUDIT & LOGS) ---
+router.post('/system/client-error', async (req, res) => {
+  const { message, stack = '' } = req.body || {};
+  if (!message) return res.status(400).json({ error: 'message requis' });
+  await logAppError('frontend', 'error', message, stack);
+  return res.status(201).json({ logged: true });
+});
+
+router.get('/super-admin/audit-logs', requireRole('super_admin'), async (req, res) => {
+  const limit = Math.min(300, Math.max(10, Number(req.query.limit || 100)));
+  const { rows } = await pool.query(
+    'SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT $1',
+    [limit]
+  );
+  res.json(rows);
+});
+
+router.get('/super-admin/app-logs', requireRole('super_admin'), async (req, res) => {
+  const limit = Math.min(300, Math.max(10, Number(req.query.limit || 100)));
+  const { rows } = await pool.query(
+    'SELECT * FROM app_logs ORDER BY created_at DESC LIMIT $1',
+    [limit]
+  );
+  res.json(rows);
 });
 
 module.exports = router;

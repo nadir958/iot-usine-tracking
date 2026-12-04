@@ -151,8 +151,15 @@ function startMqttBridge() {
 
   client.on('error', (err) => {
     console.error('[MQTT] Erreur:', err.message);
+    require('./services/systemLogger').logAppError('mqtt', 'error', err.message, err.stack || '');
   });
 }
+
+process.on('unhandledRejection', (reason) => {
+  const msg = reason instanceof Error ? reason.message : String(reason);
+  const stack = reason instanceof Error ? reason.stack : '';
+  require('./services/systemLogger').logAppError('node-api', 'error', `UnhandledRejection: ${msg}`, stack);
+});
 
 async function start() {
   for (let i = 0; i < 10; i++) {

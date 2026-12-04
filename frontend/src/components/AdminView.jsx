@@ -49,6 +49,9 @@ export default function AdminView({
   onRefresh,
 }) {
   const [activeTab, setActiveTab] = useState('zones');
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [appLogs, setAppLogs] = useState([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
   const [zoneName, setZoneName] = useState('');
   const [editingRoleCode, setEditingRoleCode] = useState(null);
   const [roleForm, setRoleForm] = useState({
@@ -223,11 +226,32 @@ export default function AdminView({
         ...(roleCfg.canManageUsers
           ? [{ id: 'comptes', label: 'Utilisateurs & Marque', icon: Building2, count: users.length }]
           : []),
+        ...(currentUser?.role === 'super_admin' || roleCfg.canViewLogs
+          ? [{ id: 'audit_logs', label: 'Audit & Logs', icon: ShieldCheck }]
+          : []),
       ],
     },
   ];
 
   const restrictedZones = zones.filter((z) => z.zone_type === 'restreinte' || z.zone_type === 'danger');
+
+  useEffect(() => {
+    if (activeTab !== 'audit_logs') return;
+    let cancelled = false;
+    setLoadingLogs(true);
+    Promise.all([
+      apiFetch('/super-admin/audit-logs?limit=100').catch(() => []),
+      apiFetch('/super-admin/app-logs?limit=100').catch(() => []),
+    ]).then(([aLogs, eLogs]) => {
+      if (cancelled) return;
+      setAuditLogs(Array.isArray(aLogs) ? aLogs : []);
+      setAppLogs(Array.isArray(eLogs) ? eLogs : []);
+      setLoadingLogs(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
 
   return (
     <div className="rounded-2xl border border-border bg-surface shadow-sm overflow-hidden">
@@ -1368,6 +1392,102 @@ export default function AdminView({
                           </td>
                         </tr>
                       ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 10. AUDIT & LOGS SUPER ADMIN */}
+          {activeTab === 'audit_logs' && (currentUser?.role === 'super_admin' || roleCfg.canViewLogs) && (
+            <div className="space-y-5 max-w-5xl">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold m-0">Supervision Super Admin — Audit &amp; Logs</h2>
+                  <p className="text-xs text-muted mt-1 m-0">
+                    Activités de tous les comptes et erreurs applicatives (Node API, MQTT, Frontend).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-outline text-xs"
+                  onClick={() => {
+                    setLoadingLogs(true);
+                    Promise.all([
+                      apiFetch('/super-admin/audit-logs?limit=100').catch(() => []),
+                      apiFetch('/super-admin/app-logs?limit=100').catch(() => []),
+                    ]).then(([aLogs, eLogs]) => {
+                      setAuditLogs(Array.isArray(aLogs) ? aLogs : []);
+                      setAppLogs(Array.isArray(eLogs) ? eLogs : []);
+                      setLoadingLogs(false);
+                    });
+                  }}
+                >
+                  {loadingLogs ? 'Actualisation...' : 'Actualiser'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="rounded-xl border border-border bg-surface p-3">
+                  <div className="text-xs text-muted">Activités récentes</div>
+                  <div className="text-xl font-bold mono-num mt-0.5">{auditLogs.length}</div>
+                </div>
+                <div className="rounded-xl border border-border bg-surface p-3">
+                  <div className="text-xs text-muted">Erreurs / Logs</div>
+                  <div className="text-xl font-bold mono-num mt-0.5 text-danger">{appLogs.length}</div>
+                </div>
+                <div className="rounded-xl border border-border bg-surface p-3">
+                  <div className="text-xs text-muted">Comptes actifs</div>
+                  <div className="text-xl font-bold mono-num mt-0.5">{users.length}</div>
+                </div>
+                <div className="rounded-xl border border-border bg-surface p-3">
+                  <div className="text-xs text-muted">Nœuds ESP32</div>
+                  <div className="text-xl font-bold mono-num mt-0.5">{nodes.length}</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
+                  <h3 className="text-sm font-bold m-0 mb-2">Activités des comptes</h3>
+                  <table>
+                    <thead>
+                      <tr><th>Compte</th><th>Action</th><th>Cible</th><th>Date</th></tr>
+                    </thead>
+                    <tbody>
+                      {auditLogs.slice(0, 25).map((log) => (
+                        <tr key={log.id}>
+                          <td><strong>{log.username}</strong> <span className="text-[11px] text-muted">({log.role})</span></td>
+                          <td><span className="badge badge-primary mono-num">{log.action}</span></td>
+                          <td className="text-xs mono-num">{log.target}</td>
+                          <td className="text-xs text-muted mono-num">{log.created_at ? new Date(log.created_at).toLocaleString('fr-FR') : '—'}</td>
+                        </tr>
+                      ))}
+                      {auditLogs.length === 0 && (
+                        <tr><td colSpan={4} className="text-center text-xs text-muted">Aucune activité enregistrée.</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
+                  <h3 className="text-sm font-bold m-0 mb-2">Erreurs &amp; Logs système</h3>
+                  <table>
+                    <thead>
+                      <tr><th>Source</th><th>Niveau</th><th>Message</th><th>Date</th></tr>
+                    </thead>
+                    <tbody>
+                      {appLogs.slice(0, 25).map((err) => (
+                        <tr key={err.id}>
+                          <td className="mono-num text-xs">{err.source}</td>
+                          <td><span className={`badge ${err.level === 'error' ? 'badge-danger' : 'badge-warning'}`}>{err.level}</span></td>
+                          <td className="text-xs">{err.message}</td>
+                          <td className="text-xs text-muted mono-num">{err.created_at ? new Date(err.created_at).toLocaleString('fr-FR') : '—'}</td>
+                        </tr>
+                      ))}
+                      {appLogs.length === 0 && (
+                        <tr><td colSpan={4} className="text-center text-xs text-muted">Aucune erreur enregistrée.</td></tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
