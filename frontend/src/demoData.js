@@ -712,6 +712,9 @@ export async function handleDemoRequest(path, options = {}) {
   }
   if (cleanPath === '/users') {
     if (method === 'POST') {
+      if (body.role === 'super_admin' && currentDemoUser.role !== 'super_admin') {
+        throw new Error('Seul un Super Administrateur peut créer un compte super_admin');
+      }
       const zoneObj = body.assigned_zone_id ? state.zones.find((z) => z.id === Number(body.assigned_zone_id)) : null;
       const u = {
         id: state.users.length + 1,

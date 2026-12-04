@@ -799,6 +799,9 @@ router.post('/users', requireRole('admin'), async (req, res) => {
   if (!username || !password || String(password).length < 6) {
     return res.status(400).json({ error: 'username et password (min 6 caractères) requis' });
   }
+  if (role === 'super_admin' && req.user.role !== 'super_admin') {
+    return res.status(403).json({ error: 'Seul un Super Administrateur peut créer un compte super_admin' });
+  }
   const { rows: roleRows } = await pool.query('SELECT code FROM roles WHERE code = $1', [role]);
   if (!roleRows[0]) {
     return res.status(400).json({ error: 'Rôle invalide' });

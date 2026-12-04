@@ -1136,9 +1136,11 @@ export default function AdminView({
                       {(roles.length > 0
                         ? roles
                         : Object.entries(ROLE_LABELS).map(([code, label]) => ({ code, label }))
-                      ).map((r) => (
-                        <option key={r.code} value={r.code}>{r.label}</option>
-                      ))}
+                      )
+                        .filter((r) => r.code !== 'super_admin' || currentUser?.role === 'super_admin')
+                        .map((r) => (
+                          <option key={r.code} value={r.code}>{r.label}</option>
+                        ))}
                     </select>
                     {newRole === 'chef_equipe' && (
                       <select className="select text-xs w-full sm:w-auto" value={assignedZoneId} onChange={(e) => setAssignedZoneId(e.target.value)}>
