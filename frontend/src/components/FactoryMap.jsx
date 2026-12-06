@@ -329,11 +329,14 @@ export default function FactoryMap({
   const initialScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 0.38 : 1;
 
   // Trajectoire de l'ouvrier sélectionné (ordre chronologique, avec coordonnées (x, y) intra-zone si disponibles)
+  const liveSelectedWorker = selectedWorker
+    ? (liveWorkers.find((w) => w.ouvrier_id === selectedWorker.ouvrier_id) || selectedWorker)
+    : null;
   const trajectoryWaypoints = [];
-  if (selectedWorker && !editMode) {
+  if (liveSelectedWorker && !editMode) {
     const chrono = [...(trajectoryMoves || [])]
       .filter((m) => m.zone_id)
-      .sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
+      .sort((a, b) => (new Date(a.recorded_at) - new Date(b.recorded_at)) || ((a.id || 0) - (b.id || 0)));
     const pointSequence = [];
     chrono.forEach((m) => {
       const hasCoords = Number.isFinite(m.pos_x) && Number.isFinite(m.pos_y);
@@ -346,16 +349,16 @@ export default function FactoryMap({
         pointSequence.push({ zone_id: Number(m.zone_id), pos_x: null, pos_y: null, recorded_at: m.recorded_at, zone_nom: m.zone_nom });
       }
     });
-    if (selectedWorker.zone_id) {
-      const hasLiveCoords = Number.isFinite(selectedWorker.pos_x) && Number.isFinite(selectedWorker.pos_y);
+    if (liveSelectedWorker.zone_id) {
+      const hasLiveCoords = Number.isFinite(liveSelectedWorker.pos_x) && Number.isFinite(liveSelectedWorker.pos_y);
       const last = pointSequence[pointSequence.length - 1];
-      if (!last || Number(last.zone_id) !== Number(selectedWorker.zone_id) || (hasLiveCoords && Math.hypot((last.pos_x ?? 0) - selectedWorker.pos_x, (last.pos_y ?? 0) - selectedWorker.pos_y) >= 12)) {
+      if (!last || Number(last.zone_id) !== Number(liveSelectedWorker.zone_id) || (hasLiveCoords && Math.hypot((last.pos_x ?? 0) - liveSelectedWorker.pos_x, (last.pos_y ?? 0) - liveSelectedWorker.pos_y) >= 12)) {
         pointSequence.push({
-          zone_id: Number(selectedWorker.zone_id),
-          pos_x: hasLiveCoords ? selectedWorker.pos_x : null,
-          pos_y: hasLiveCoords ? selectedWorker.pos_y : null,
-          recorded_at: selectedWorker.derniere_detection || new Date().toISOString(),
-          zone_nom: selectedWorker.zone_nom,
+          zone_id: Number(liveSelectedWorker.zone_id),
+          pos_x: hasLiveCoords ? liveSelectedWorker.pos_x : null,
+          pos_y: hasLiveCoords ? liveSelectedWorker.pos_y : null,
+          recorded_at: liveSelectedWorker.derniere_detection || new Date().toISOString(),
+          zone_nom: liveSelectedWorker.zone_nom,
         });
       }
     }
