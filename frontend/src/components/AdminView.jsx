@@ -158,6 +158,8 @@ export default function AdminView({
     }
   }
 
+  const ouvriersPage = usePagination(ouvriers, 8);
+
   async function handlePhotoUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -536,7 +538,7 @@ export default function AdminView({
                       <tr><th>Matricule</th><th>Nom complet</th><th>Poste</th><th>Actions</th></tr>
                     </thead>
                     <tbody>
-                      {ouvriers.map((o) => (
+                      {ouvriersPage.pagedItems.map((o) => (
                         <tr key={o.id}>
                           <td className="mono-num text-xs">{o.matricule}</td>
                           <td><strong>{o.nom_complet}</strong></td>
@@ -571,6 +573,7 @@ export default function AdminView({
                       ))}
                     </tbody>
                   </table>
+                  <Pagination page={ouvriersPage.page} totalPages={ouvriersPage.totalPages} totalItems={ouvriersPage.totalItems} onPageChange={ouvriersPage.setPage} />
                 </div>
               </div>
             </div>
@@ -1516,6 +1519,7 @@ export default function AdminView({
                       ))}
                     </tbody>
                   </table>
+                  <Pagination page={ouvriersPage.page} totalPages={ouvriersPage.totalPages} totalItems={ouvriersPage.totalItems} onPageChange={ouvriersPage.setPage} />
                 </div>
               </div>
             </div>
@@ -1590,6 +1594,7 @@ export default function AdminView({
                       )}
                     </tbody>
                   </table>
+                  <Pagination page={ouvriersPage.page} totalPages={ouvriersPage.totalPages} totalItems={ouvriersPage.totalItems} onPageChange={ouvriersPage.setPage} />
                 </div>
 
                 <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
@@ -1612,6 +1617,7 @@ export default function AdminView({
                       )}
                     </tbody>
                   </table>
+                  <Pagination page={ouvriersPage.page} totalPages={ouvriersPage.totalPages} totalItems={ouvriersPage.totalItems} onPageChange={ouvriersPage.setPage} />
                 </div>
               </div>
             </div>
