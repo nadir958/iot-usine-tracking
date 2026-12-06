@@ -103,3 +103,18 @@ Déclenché sur `push` / `pull_request` vers `main` :
 Déclenché en parallèle sur `push` vers `main` :
 1. **Job `build`** : exécute `npm install && npm run lint && npm run build` avec `VITE_DEMO_MODE="true"` et `VITE_BASE_PATH="/iot-usine-tracking/"`.
 2. **Job `deploy`** : publie `frontend/dist` sur GitHub Pages.
+
+---
+
+## 5. Matériel recommandé & Certifications industrielles
+
+### A. Liste du matériel
+* **Passerelles de détection (ESP32)** : 1 à 4 par zone (1 pour présence par zone, 3–4 pour positionnement `x, y`), alimentées en 5V et reliées au Wi-Fi atelier.
+* **Badges BLE** : 1 badge par ouvrier à **adresse MAC fixe** émettant son identifiant et son niveau de batterie.
+* **Infrastructure existante** : serveur/VM Docker, réseau Wi-Fi atelier (MQTT port `1883`), écran TV pour le mode **TV Andon**.
+
+### B. Exigences de certification (client industriel)
+* **Conformité radio & sécurité** : **CE** *(obligatoire Europe/Maroc)*, **FCC**, **RoHS** et **Bluetooth SIG** — privilégier des passerelles BLE-to-MQTT ou boîtiers ESP32 industriels certifiés plutôt que des cartes DevKit nues.
+* **Protection atelier** : indice **IP65 / IP67** (étanchéité poussière, sueur, projections) pour les badges et boîtiers.
+* **Zones explosives (si applicable)** : certification **ATEX** uniquement en présence de solvants, gaz ou poussières inflammables.
+* **Références courantes** : passerelles et badges industriels **Minew**, **MokoSmart**, **Kontakt.io** (avec Datasheet + certificat CE fournis).
