@@ -892,23 +892,16 @@ export default function FactoryMap({
                       );
                     })}
 
-                    {/* Trajectoire en courbes de Bézier de l'ouvrier sélectionné (Breadcrumbs) */}
-                    {trajectoryWaypoints.length >= 2 && (
+                    {/* Trajectoire par les portes et le couloir de l'ouvrier sélectionné */}
+                    {trajectoryPathPoints.length >= 2 && (
                       <g style={{ pointerEvents: 'none' }}>
-                        <path
-                          d={trajectoryWaypoints
-                            .map((wp, idx) => {
-                              if (idx === 0) return `M ${wp.x} ${wp.y}`;
-                              const prev = trajectoryWaypoints[idx - 1];
-                              const mx = (prev.x + wp.x) / 2;
-                              const my = (prev.y + wp.y) / 2 - 18;
-                              return `Q ${mx} ${my} ${wp.x} ${wp.y}`;
-                            })
-                            .join(' ')}
+                        <polyline
+                          points={trajectoryPathPoints.join(' ')}
                           fill="none"
                           stroke="#ea580c"
                           strokeWidth="3"
                           strokeLinecap="round"
+                          strokeLinejoin="round"
                           strokeDasharray="6 5"
                         />
                         {trajectoryWaypoints.map((wp, idx) => {
