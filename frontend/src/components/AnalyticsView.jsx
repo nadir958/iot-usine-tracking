@@ -176,30 +176,54 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card p-4">
-          <div className="flex justify-between items-center text-xs text-muted">
-            <span>Taux de Présence</span>
-            <Users size={15} color="#059669" />
-          </div>
-          <div className="text-2xl font-bold my-1.5">{presencePct}%</div>
-          <div className="progress-track mt-0">
-            <div className="progress-fill bg-success" style={{ width: `${presencePct}%` }} />
-          </div>
-          {trends && (
-            <div className="flex items-center justify-between gap-2 mt-2">
-              <TrendBadge value={trends.deltaVsYesterday} unit="%" label="vs hier" />
-              <TrendBadge value={trends.deltaVsLastWeek} unit="%" label="vs J-7" />
+        <div className="card p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-xs text-muted">
+              <Users size={14} color="#059669" />
+              <span>Taux de Présence</span>
             </div>
-          )}
+            <div className="text-2xl font-bold mono-num my-1">{presencePct}%</div>
+            {trends && (
+              <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                <TrendBadge value={trends.deltaVsYesterday} unit="%" label="vs hier" />
+                <TrendBadge value={trends.deltaVsLastWeek} unit="%" label="vs J-7" />
+              </div>
+            )}
+          </div>
+          <svg width="56" height="56" viewBox="0 0 36 36" className="shrink-0">
+            <circle cx="18" cy="18" r="15" fill="none" stroke="#ebe9e2" strokeWidth="3.5" />
+            <circle
+              cx="18"
+              cy="18"
+              r="15"
+              fill="none"
+              stroke="#ea580c"
+              strokeWidth="3.5"
+              strokeDasharray={`${Math.round((presencePct / 100) * 94.2)} 94.2`}
+              strokeLinecap="round"
+              transform="rotate(-90 18 18)"
+            />
+          </svg>
         </div>
 
         <div className="card p-4">
           <div className="flex justify-between items-center text-xs text-muted">
             <span>Ouvriers Présents</span>
-            <Activity size={15} color="#2563eb" />
+            <Activity size={15} color="var(--primary)" />
           </div>
-          <div className="text-2xl font-bold text-primary my-1.5">
-            {presentsCount} <span className="text-sm text-muted font-medium">/ {totalWorkers}</span>
+          <div className="flex items-end justify-between gap-2 my-1.5">
+            <div className="text-2xl font-bold text-primary mono-num">
+              {presentsCount} <span className="text-sm text-muted font-medium">/ {totalWorkers}</span>
+            </div>
+            <svg width="72" height="24" viewBox="0 0 72 24" className="shrink-0">
+              <path
+                d="M2 20 Q 14 14, 24 16 T 46 10 T 70 4"
+                fill="none"
+                stroke="#ea580c"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
           </div>
           <div className="flex items-center justify-between gap-2 text-xs text-muted">
             <span>{Math.max(0, totalWorkers - presentsCount)} absent(s)</span>
