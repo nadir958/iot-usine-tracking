@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 :root {
-  --bg: #f5f5f4;
+  --bg: #f6f5f1;
   --surface: #ffffff;
-  --surface-alt: #fafaf9;
-  --border: #e7e5e4;
+  --surface-alt: #faf9f6;
+  --border: #ebe9e2;
   --text: #1c1917;
   --muted: #78716c;
   --primary: #ea580c;
@@ -126,7 +126,8 @@
   .col-12 { grid-column: span 12; }
 
   .card {
-    @apply bg-surface border border-theme rounded-2xl p-5 shadow-sm;
+    @apply bg-surface border border-theme rounded-2xl p-5;
+    box-shadow: 0 4px 20px rgba(28, 25, 23, 0.04);
   }
 
   .kpi-label {

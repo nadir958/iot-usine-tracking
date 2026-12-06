@@ -892,26 +892,36 @@ export default function FactoryMap({
                       );
                     })}
 
-                    {/* Trajectoire en pointillés de l'ouvrier sélectionné (Breadcrumbs) */}
-                    {trajectoryPathPoints.length >= 2 && (
+                    {/* Trajectoire en courbes de Bézier de l'ouvrier sélectionné (Breadcrumbs) */}
+                    {trajectoryWaypoints.length >= 2 && (
                       <g style={{ pointerEvents: 'none' }}>
-                        <polyline
-                          points={trajectoryPathPoints.join(' ')}
+                        <path
+                          d={trajectoryWaypoints
+                            .map((wp, idx) => {
+                              if (idx === 0) return `M ${wp.x} ${wp.y}`;
+                              const prev = trajectoryWaypoints[idx - 1];
+                              const mx = (prev.x + wp.x) / 2;
+                              const my = (prev.y + wp.y) / 2 - 18;
+                              return `Q ${mx} ${my} ${wp.x} ${wp.y}`;
+                            })
+                            .join(' ')}
                           fill="none"
-                          stroke="#ef4444"
+                          stroke="#ea580c"
                           strokeWidth="3"
                           strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeDasharray="6 6"
+                          strokeDasharray="6 5"
                         />
                         {trajectoryWaypoints.map((wp, idx) => (
                           <g key={`wp-${idx}`}>
+                            {idx === trajectoryWaypoints.length - 1 && (
+                              <circle cx={wp.x} cy={wp.y} r="14" fill="rgba(234, 88, 12, 0.18)" />
+                            )}
                             <circle
                               cx={wp.x}
                               cy={wp.y}
-                              r={idx === trajectoryWaypoints.length - 1 ? 8 : 6}
-                              fill={idx === trajectoryWaypoints.length - 1 ? '#ef4444' : '#ffffff'}
-                              stroke="#ef4444"
+                              r={idx === trajectoryWaypoints.length - 1 ? 7 : 5.5}
+                              fill={idx === trajectoryWaypoints.length - 1 ? '#ea580c' : '#ffffff'}
+                              stroke="#ea580c"
                               strokeWidth="2.5"
                             />
                             <text

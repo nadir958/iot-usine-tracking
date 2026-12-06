@@ -325,6 +325,23 @@ export default function App() {
       </header>
 
       <main>
+        {!profileWorker && (
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight m-0 text-text">
+                Bonjour, <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{user.username}.</span>
+              </h1>
+              <p className="text-xs text-muted mt-1 m-0">
+                {stats.presents_maintenant ?? liveWorkers.filter((w) => w.statut === 'present').length} ouvriers en poste · {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32 actives
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="px-3 py-1 rounded-full font-semibold" style={{ background: '#18181b', color: '#ffffff' }}>
+                {roleCfg.label || user.role}
+              </span>
+            </div>
+          </div>
+        )}
         {profileWorker ? (
           <WorkerProfileView worker={profileWorker} onBack={() => setProfileWorker(null)} />
         ) : (
