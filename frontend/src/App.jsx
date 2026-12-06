@@ -329,7 +329,7 @@ export default function App() {
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight m-0 text-text">
-                Bonjour, <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{user.username}.</span>
+                {new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'Bonsoir' : 'Bonjour'}, <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{user.username}.</span>
               </h1>
               <p className="text-xs text-muted mt-1 m-0">
                 {stats.presents_maintenant ?? liveWorkers.filter((w) => w.statut === 'present').length} ouvriers en poste · {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32 actives
