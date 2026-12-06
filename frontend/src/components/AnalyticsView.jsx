@@ -428,7 +428,7 @@ export default function AnalyticsView({ stats, zones, ouvriers, liveWorkers, exe
       </div>
 
       {!executiveOnly && (
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="card lg:col-span-7">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
             <h3 style={{ fontSize: '0.95rem', fontWeight: 600 }}>Pointage du jour (Check-in / Check-out)</h3>

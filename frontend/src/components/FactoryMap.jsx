@@ -901,11 +901,15 @@ export default function FactoryMap({
                             />
                             <text
                               x={wp.x}
-                              y={wp.y - 12}
+                              y={wp.y - 13}
                               fontSize="10"
                               fontWeight="700"
                               textAnchor="middle"
                               fill="#dc2626"
+                              stroke="#ffffff"
+                              strokeWidth="3.5"
+                              strokeLinejoin="round"
+                              style={{ paintOrder: 'stroke' }}
                             >
                               {wp.step}. {wp.time}
                             </text>
@@ -1021,7 +1025,7 @@ export default function FactoryMap({
       </div>
 
       {/* Légende compacte */}
-      <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted mt-2 px-1">
+      <div className="shrink-0 flex flex-wrap items-center gap-3 text-[11px] text-muted mt-2 px-1">
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm border border-slate-400 bg-white inline-block" /> Zone normale</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm border border-amber-500 bg-amber-100 inline-block" /> Zone restreinte</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm border border-red-500 bg-red-100 inline-block" /> Zone danger</span>
@@ -1030,7 +1034,7 @@ export default function FactoryMap({
       </div>
 
       {absentWorkers.length > 0 && (
-        <div className="map-offline-bar">
+        <div className="map-offline-bar shrink-0">
           <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--danger)' }}>
             Hors zone / Hors ligne ({absentWorkers.length}) :
           </div>
