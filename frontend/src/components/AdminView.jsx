@@ -1359,7 +1359,8 @@ export default function AdminView({
                             </span>
                           </td>
                           <td className="text-xs text-muted">{r.default_tab}</td>
-                          <td className="flex items-center gap-1.5">
+                          <td>
+                            <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               className="btn btn-outline p-1.5"
@@ -1391,6 +1392,7 @@ export default function AdminView({
                                 <Trash2 size={14} />
                               </button>
                             )}
+                            </div>
                           </td>
                         </tr>
                       ))}
