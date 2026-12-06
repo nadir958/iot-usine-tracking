@@ -350,13 +350,15 @@ export default function FactoryMap({
       }
     });
     if (liveSelectedWorker.zone_id) {
-      const hasLiveCoords = Number.isFinite(liveSelectedWorker.pos_x) && Number.isFinite(liveSelectedWorker.pos_y);
+      const liveAvatar = positionedWorkers.find((p) => p.worker.ouvrier_id === liveSelectedWorker.ouvrier_id);
+      const lx = liveAvatar ? liveAvatar.x : (Number.isFinite(liveSelectedWorker.pos_x) ? liveSelectedWorker.pos_x : null);
+      const ly = liveAvatar ? liveAvatar.y : (Number.isFinite(liveSelectedWorker.pos_y) ? liveSelectedWorker.pos_y : null);
       const last = pointSequence[pointSequence.length - 1];
-      if (!last || Number(last.zone_id) !== Number(liveSelectedWorker.zone_id) || (hasLiveCoords && Math.hypot((last.pos_x ?? 0) - liveSelectedWorker.pos_x, (last.pos_y ?? 0) - liveSelectedWorker.pos_y) >= 12)) {
+      if (!last || Number(last.zone_id) !== Number(liveSelectedWorker.zone_id) || (lx != null && Math.hypot((last.pos_x ?? 0) - lx, (last.pos_y ?? 0) - ly) >= 12)) {
         pointSequence.push({
           zone_id: Number(liveSelectedWorker.zone_id),
-          pos_x: hasLiveCoords ? liveSelectedWorker.pos_x : null,
-          pos_y: hasLiveCoords ? liveSelectedWorker.pos_y : null,
+          pos_x: lx,
+          pos_y: ly,
           recorded_at: liveSelectedWorker.derniere_detection || new Date().toISOString(),
           zone_nom: liveSelectedWorker.zone_nom,
         });
