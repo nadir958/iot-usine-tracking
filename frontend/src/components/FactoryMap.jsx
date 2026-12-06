@@ -911,35 +911,47 @@ export default function FactoryMap({
                           strokeLinecap="round"
                           strokeDasharray="6 5"
                         />
-                        {trajectoryWaypoints.map((wp, idx) => (
-                          <g key={`wp-${idx}`}>
-                            {idx === trajectoryWaypoints.length - 1 && (
-                              <circle cx={wp.x} cy={wp.y} r="14" fill="rgba(234, 88, 12, 0.18)" />
-                            )}
-                            <circle
-                              cx={wp.x}
-                              cy={wp.y}
-                              r={idx === trajectoryWaypoints.length - 1 ? 7 : 5.5}
-                              fill={idx === trajectoryWaypoints.length - 1 ? '#ea580c' : '#ffffff'}
-                              stroke="#ea580c"
-                              strokeWidth="2.5"
-                            />
-                            <text
-                              x={wp.x}
-                              y={wp.y - 13}
-                              fontSize="10"
-                              fontWeight="700"
-                              textAnchor="middle"
-                              fill="#dc2626"
-                              stroke="#ffffff"
-                              strokeWidth="3.5"
-                              strokeLinejoin="round"
-                              style={{ paintOrder: 'stroke' }}
-                            >
-                              {wp.step}. {wp.time}
-                            </text>
-                          </g>
-                        ))}
+                        {trajectoryWaypoints.map((wp, idx) => {
+                          const isLast = idx === trajectoryWaypoints.length - 1;
+                          return (
+                            <g key={`wp-${idx}`}>
+                              {isLast && (
+                                <circle cx={wp.x} cy={wp.y} r="18" fill="rgba(234, 88, 12, 0.22)" />
+                              )}
+                              <circle
+                                cx={wp.x}
+                                cy={wp.y}
+                                r={isLast ? 9 : 4.5}
+                                fill={isLast ? '#ea580c' : '#ffffff'}
+                                stroke={isLast ? '#ffffff' : '#ea580c'}
+                                strokeWidth={isLast ? 2.5 : 2}
+                              />
+                              {isLast ? (
+                                <g transform={`translate(${wp.x}, ${wp.y - 22})`}>
+                                  <rect x="-56" y="-11" width="112" height="18" rx="9" fill="#ea580c" stroke="#ffffff" strokeWidth="1.5" />
+                                  <text x="0" y="1.5" fontSize="9.5" fontWeight="700" textAnchor="middle" fill="#ffffff">
+                                    Position actuelle · {wp.time}
+                                  </text>
+                                </g>
+                              ) : (
+                                <text
+                                  x={wp.x}
+                                  y={wp.y - 11}
+                                  fontSize="9.5"
+                                  fontWeight="700"
+                                  textAnchor="middle"
+                                  fill="#c2410c"
+                                  stroke="#ffffff"
+                                  strokeWidth="3"
+                                  strokeLinejoin="round"
+                                  style={{ paintOrder: 'stroke' }}
+                                >
+                                  {wp.step}. {wp.time}
+                                </text>
+                              )}
+                            </g>
+                          );
+                        })}
                       </g>
                     )}
                   </svg>
