@@ -69,6 +69,7 @@ export default function AdminView({
   const [matricule, setMatricule] = useState('');
   const [nomComplet, setNomComplet] = useState('');
   const [poste, setPoste] = useState('');
+  const [editingOuvrierId, setEditingOuvrierId] = useState(null);
   const [postes, setPostes] = useState([]);
   const [newPosteNom, setNewPosteNom] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
@@ -385,17 +386,25 @@ export default function AdminView({
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-sm font-bold m-0">Ajouter un Ouvrier</h3>
+                <h3 className="text-sm font-bold m-0">{editingOuvrierId ? 'Modifier un Ouvrier' : 'Ajouter un Ouvrier'}</h3>
                 <div className="rounded-xl border border-border bg-surface p-4">
                   <form
                     className="flex flex-wrap items-center gap-2.5"
                     onSubmit={(e) => {
                       e.preventDefault();
                       handleAction(async () => {
-                        await apiFetch('/ouvriers', {
-                          method: 'POST',
-                          body: JSON.stringify({ matricule, nom_complet: nomComplet, poste, photo_url: photoUrl || null }),
-                        });
+                        if (editingOuvrierId) {
+                          await apiFetch(`/ouvriers/${editingOuvrierId}`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ matricule, nom_complet: nomComplet, poste, photo_url: photoUrl || null }),
+                          });
+                        } else {
+                          await apiFetch('/ouvriers', {
+                            method: 'POST',
+                            body: JSON.stringify({ matricule, nom_complet: nomComplet, poste, photo_url: photoUrl || null }),
+                          });
+                        }
+                        setEditingOuvrierId(null);
                         setMatricule('');
                         setNomComplet('');
                         setPoste('');
@@ -428,7 +437,22 @@ export default function AdminView({
                         </button>
                       </div>
                     )}
-                    <button className="btn text-xs" type="submit">Ajouter</button>
+                    <button className="btn text-xs" type="submit">{editingOuvrierId ? 'Enregistrer' : 'Ajouter'}</button>
+                    {editingOuvrierId && (
+                      <button
+                        type="button"
+                        className="btn btn-outline text-xs"
+                        onClick={() => {
+                          setEditingOuvrierId(null);
+                          setMatricule('');
+                          setNomComplet('');
+                          setPoste('');
+                          setPhotoUrl('');
+                        }}
+                      >
+                        Annuler
+                      </button>
+                    )}
                   </form>
                 </div>
               </div>
@@ -464,8 +488,26 @@ export default function AdminView({
                   {postes.length > 0 && (
                     <div className="p-3.5 flex flex-wrap gap-1.5">
                       {postes.map((p) => (
-                        <span key={p.id} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-alt border border-border text-xs">
+                        <span key={p.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-alt border border-border text-xs">
                           <span>{p.nom}</span>
+                          <button
+                            type="button"
+                            className="text-muted hover:text-primary cursor-pointer"
+                            onClick={() => {
+                              const nextNom = window.prompt('Nouveau nom du poste :', p.nom);
+                              if (!nextNom || !nextNom.trim() || nextNom.trim() === p.nom) return;
+                              handleAction(async () => {
+                                const updated = await apiFetch(`/postes/${p.id}`, {
+                                  method: 'PATCH',
+                                  body: JSON.stringify({ nom: nextNom.trim() }),
+                                });
+                                setPostes((prev) => prev.map((item) => (item.id === p.id ? updated : item)));
+                              });
+                            }}
+                            title="Modifier ce poste"
+                          >
+                            <Edit3 size={11} />
+                          </button>
                           <button
                             type="button"
                             className="text-danger hover:opacity-75 cursor-pointer"
@@ -483,6 +525,52 @@ export default function AdminView({
                       ))}
                     </div>
                   )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-sm font-bold m-0">Liste des Ouvriers ({ouvriers.length})</h3>
+                <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
+                  <table>
+                    <thead>
+                      <tr><th>Matricule</th><th>Nom complet</th><th>Poste</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      {ouvriers.map((o) => (
+                        <tr key={o.id}>
+                          <td className="mono-num text-xs">{o.matricule}</td>
+                          <td><strong>{o.nom_complet}</strong></td>
+                          <td className="text-xs text-muted">{o.poste || '—'}</td>
+                          <td>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                className="btn btn-outline p-1.5"
+                                title="Modifier"
+                                onClick={() => {
+                                  setEditingOuvrierId(o.id);
+                                  setMatricule(o.matricule || '');
+                                  setNomComplet(o.nom_complet || '');
+                                  setPoste(o.poste || '');
+                                  setPhotoUrl(o.photo_url || '');
+                                }}
+                              >
+                                <Edit3 size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-outline p-1.5 text-danger"
+                                title="Supprimer"
+                                onClick={() => handleAction(() => apiFetch(`/ouvriers/${o.id}`, { method: 'DELETE' }))}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -516,7 +604,22 @@ export default function AdminView({
                         <option key={z.id} value={z.id}>{z.nom}</option>
                       ))}
                     </select>
-                    <button className="btn text-xs" type="submit">Ajouter</button>
+                    <button className="btn text-xs" type="submit">{editingOuvrierId ? 'Enregistrer' : 'Ajouter'}</button>
+                    {editingOuvrierId && (
+                      <button
+                        type="button"
+                        className="btn btn-outline text-xs"
+                        onClick={() => {
+                          setEditingOuvrierId(null);
+                          setMatricule('');
+                          setNomComplet('');
+                          setPoste('');
+                          setPhotoUrl('');
+                        }}
+                      >
+                        Annuler
+                      </button>
+                    )}
                   </form>
                 </SettingRow>
               </div>
@@ -589,7 +692,22 @@ export default function AdminView({
                         <option key={o.id} value={o.id}>{o.nom_complet}</option>
                       ))}
                     </select>
-                    <button className="btn text-xs" type="submit">Ajouter</button>
+                    <button className="btn text-xs" type="submit">{editingOuvrierId ? 'Enregistrer' : 'Ajouter'}</button>
+                    {editingOuvrierId && (
+                      <button
+                        type="button"
+                        className="btn btn-outline text-xs"
+                        onClick={() => {
+                          setEditingOuvrierId(null);
+                          setMatricule('');
+                          setNomComplet('');
+                          setPoste('');
+                          setPhotoUrl('');
+                        }}
+                      >
+                        Annuler
+                      </button>
+                    )}
                   </form>
                 </SettingRow>
               </div>

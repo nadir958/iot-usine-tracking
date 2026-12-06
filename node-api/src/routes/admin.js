@@ -47,6 +47,18 @@ router.post('/zones', requireRole('admin', 'ingenieur', 'directeur_technique'), 
   }
 });
 
+router.patch('/postes/:id', requireRole('admin', 'ingenieur'), async (req, res) => {
+  const nom = String(req.body?.nom || '').trim();
+  if (!nom) return res.status(400).json({ error: 'nom du poste requis' });
+  try {
+    const { rows } = await pool.query('UPDATE postes SET nom = $1 WHERE id = $2 RETURNING *', [nom, Number(req.params.id)]);
+    if (!rows[0]) return res.status(404).json({ error: 'Poste introuvable' });
+    return res.json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 router.patch('/zones/:id', requireRole('admin', 'ingenieur', 'directeur_technique'), async (req, res) => {
   const { nom, description, plan_x, plan_y, plan_w, plan_h, zone_type } = req.body || {};
   try {
@@ -98,6 +110,18 @@ router.post('/postes', requireRole('admin', 'ingenieur'), async (req, res) => {
       [nom]
     );
     return res.status(201).json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.patch('/postes/:id', requireRole('admin', 'ingenieur'), async (req, res) => {
+  const nom = String(req.body?.nom || '').trim();
+  if (!nom) return res.status(400).json({ error: 'nom du poste requis' });
+  try {
+    const { rows } = await pool.query('UPDATE postes SET nom = $1 WHERE id = $2 RETURNING *', [nom, Number(req.params.id)]);
+    if (!rows[0]) return res.status(404).json({ error: 'Poste introuvable' });
+    return res.json(rows[0]);
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }
@@ -162,6 +186,18 @@ router.post('/ouvriers', requireRole('admin'), async (req, res) => {
   }
 });
 
+router.patch('/postes/:id', requireRole('admin', 'ingenieur'), async (req, res) => {
+  const nom = String(req.body?.nom || '').trim();
+  if (!nom) return res.status(400).json({ error: 'nom du poste requis' });
+  try {
+    const { rows } = await pool.query('UPDATE postes SET nom = $1 WHERE id = $2 RETURNING *', [nom, Number(req.params.id)]);
+    if (!rows[0]) return res.status(404).json({ error: 'Poste introuvable' });
+    return res.json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 // --- BADGES ---
 router.get('/badges', async (req, res) => {
   const { rows } = await pool.query(`
@@ -182,6 +218,18 @@ router.post('/badges', requireRole('admin'), async (req, res) => {
       [mac_address.trim().toUpperCase(), ouvrier_id ? Number(ouvrier_id) : null]
     );
     return res.status(201).json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.patch('/postes/:id', requireRole('admin', 'ingenieur'), async (req, res) => {
+  const nom = String(req.body?.nom || '').trim();
+  if (!nom) return res.status(400).json({ error: 'nom du poste requis' });
+  try {
+    const { rows } = await pool.query('UPDATE postes SET nom = $1 WHERE id = $2 RETURNING *', [nom, Number(req.params.id)]);
+    if (!rows[0]) return res.status(404).json({ error: 'Poste introuvable' });
+    return res.json(rows[0]);
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }
@@ -258,6 +306,18 @@ router.post('/nodes', requireRole('admin', 'ingenieur'), async (req, res) => {
       ]
     );
     return res.status(201).json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.patch('/postes/:id', requireRole('admin', 'ingenieur'), async (req, res) => {
+  const nom = String(req.body?.nom || '').trim();
+  if (!nom) return res.status(400).json({ error: 'nom du poste requis' });
+  try {
+    const { rows } = await pool.query('UPDATE postes SET nom = $1 WHERE id = $2 RETURNING *', [nom, Number(req.params.id)]);
+    if (!rows[0]) return res.status(404).json({ error: 'Poste introuvable' });
+    return res.json(rows[0]);
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }
@@ -747,6 +807,18 @@ router.post('/roles', requireRole('admin'), async (req, res) => {
   }
 });
 
+router.patch('/postes/:id', requireRole('admin', 'ingenieur'), async (req, res) => {
+  const nom = String(req.body?.nom || '').trim();
+  if (!nom) return res.status(400).json({ error: 'nom du poste requis' });
+  try {
+    const { rows } = await pool.query('UPDATE postes SET nom = $1 WHERE id = $2 RETURNING *', [nom, Number(req.params.id)]);
+    if (!rows[0]) return res.status(404).json({ error: 'Poste introuvable' });
+    return res.json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 router.patch('/roles/:code', requireRole('admin'), async (req, res) => {
   const code = String(req.params.code || '').trim();
   const data = normalizeRolePayload(req.body);
@@ -814,6 +886,18 @@ router.post('/users', requireRole('admin'), async (req, res) => {
       [String(username).trim(), hash, role, zoneIdVal]
     );
     return res.status(201).json(rows[0]);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+router.patch('/postes/:id', requireRole('admin', 'ingenieur'), async (req, res) => {
+  const nom = String(req.body?.nom || '').trim();
+  if (!nom) return res.status(400).json({ error: 'nom du poste requis' });
+  try {
+    const { rows } = await pool.query('UPDATE postes SET nom = $1 WHERE id = $2 RETURNING *', [nom, Number(req.params.id)]);
+    if (!rows[0]) return res.status(404).json({ error: 'Poste introuvable' });
+    return res.json(rows[0]);
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }
