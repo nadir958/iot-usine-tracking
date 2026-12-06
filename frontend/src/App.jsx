@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { io } from 'socket.io-client';
 import { BarChart3, BatteryWarning, Bell, CheckCircle2, History, Layers, LogOut, Moon, Radio, Settings, ShieldAlert, Sun, Tv, X } from 'lucide-react';
 import { apiFetch, getToken, IS_DEMO, setToken } from './api';
@@ -447,26 +448,32 @@ export default function App() {
 
       {/* Toasts temps réel */}
       <div className="toast-stack">
-        {toasts.map((t) => (
-          <div
-            className="toast-item"
-            key={t.id}
-            style={t.critical ? { background: '#991b1b', border: '1px solid #ef4444' } : undefined}
-          >
-            <div>
-              <div style={{ fontWeight: 600 }}>{t.title}</div>
-              <div style={{ color: '#a1a1aa', fontSize: '0.75rem', marginTop: '0.15rem' }}>
-                {t.detail} • {t.time}
-              </div>
-            </div>
-            <button
-              style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer' }}
-              onClick={() => setToasts((prev) => prev.filter((item) => item.id !== t.id))}
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div
+              className="toast-item"
+              key={t.id}
+              initial={{ opacity: 0, y: 12, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.97 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              style={t.critical ? { background: '#991b1b', border: '1px solid #ef4444' } : undefined}
             >
-              <X size={14} />
-            </button>
-          </div>
-        ))}
+              <div>
+                <div style={{ fontWeight: 600 }}>{t.title}</div>
+                <div style={{ color: '#a1a1aa', fontSize: '0.75rem', marginTop: '0.15rem' }}>
+                  {t.detail} • {t.time}
+                </div>
+              </div>
+              <button
+                style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer' }}
+                onClick={() => setToasts((prev) => prev.filter((item) => item.id !== t.id))}
+              >
+                <X size={14} />
+              </button>
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
 
       {/* Modal Mode Évacuation / Urgence (Mustering) */}

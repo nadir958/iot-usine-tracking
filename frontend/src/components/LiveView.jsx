@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowRight, Clock, Crosshair, History, Pause, Play, Radio, Search, X } from 'lucide-react';
 import { apiFetch, IS_DEMO } from '../api';
 import WorkerAvatar from './WorkerAvatar';
