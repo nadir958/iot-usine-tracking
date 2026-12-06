@@ -90,6 +90,8 @@ export default function FactoryMap({
   const [filterZoneId, setFilterZoneId] = useState('');
   const [filterPoste, setFilterPoste] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [showWorkerNames, setShowWorkerNames] = useState(true);
+  const [showEspNodes, setShowEspNodes] = useState(true);
   const [saving, setSaving] = useState(false);
   const [zoneRects, setZoneRects] = useState(() => getInitialRects(zones));
   const [nodePositions, setNodePositions] = useState(() => getInitialNodePositions(nodes, getInitialRects(zones)));
@@ -269,6 +271,7 @@ export default function FactoryMap({
     if (filterZoneId && String(w.zone_id) !== String(filterZoneId)) return false;
     if (filterPoste && w.poste !== filterPoste) return false;
     if (filterStatus === 'alerts' && !w.non_habilite && !(w.niveau_batterie != null && w.niveau_batterie < 20)) return false;
+    if (filterStatus === 'stationary' && !w.badge_stationary) return false;
     return true;
   });
 
@@ -550,7 +553,19 @@ export default function FactoryMap({
               <select className="select w-full text-xs" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
                 <option value="all">Présents ({presentWorkers.length})</option>
                 <option value="alerts">Alertes HSE / Batterie</option>
+                <option value="stationary">Badges posés (RSSI stable)</option>
               </select>
+            </div>
+
+            <div className="space-y-1.5 pt-1 border-t border-border">
+              <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <input type="checkbox" checked={showWorkerNames} onChange={(e) => setShowWorkerNames(e.target.checked)} />
+                <span>Afficher les noms</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <input type="checkbox" checked={showEspNodes} onChange={(e) => setShowEspNodes(e.target.checked)} />
+                <span>Passerelles ESP32</span>
+              </label>
             </div>
 
             {(filterZoneId || filterPoste || filterStatus !== 'all') && (
@@ -830,7 +845,7 @@ export default function FactoryMap({
                     })}
 
                     {/* Ancres ESP32 (3-4 par zone) avec halo BLE et déplacement en mode édition */}
-                    {nodePositions.map((n) => {
+                    {showEspNodes && nodePositions.map((n) => {
                       const online = n.statut === 'online';
                       return (
                         <g
@@ -969,21 +984,23 @@ export default function FactoryMap({
                                 {worker.niveau_batterie}%
                               </span>
                             )}
-                            <div
-                              style={{
-                                marginTop: '2px',
-                                fontSize: '0.68rem',
-                                fontWeight: 600,
-                                whiteSpace: 'nowrap',
-                                padding: worker.non_habilite ? '1px 5px' : '0 2px',
-                                borderRadius: '4px',
-                                color: worker.non_habilite ? '#b91c1c' : 'var(--text)',
-                                background: worker.non_habilite ? '#fef2f2' : 'rgba(255,255,255,0.75)',
-                                border: worker.non_habilite ? '1px solid #ef4444' : 'none',
-                              }}
-                            >
-                              {worker.non_habilite ? `⚠ ${worker.nom_complet}` : worker.nom_complet}
-                            </div>
+                            {showWorkerNames && (
+                              <div
+                                style={{
+                                  marginTop: '2px',
+                                  fontSize: '0.68rem',
+                                  fontWeight: 600,
+                                  whiteSpace: 'nowrap',
+                                  padding: worker.non_habilite ? '1px 5px' : '0 2px',
+                                  borderRadius: '4px',
+                                  color: worker.non_habilite ? '#b91c1c' : 'var(--text)',
+                                  background: worker.non_habilite ? '#fef2f2' : 'rgba(255,255,255,0.75)',
+                                  border: worker.non_habilite ? '1px solid #ef4444' : 'none',
+                                }}
+                              >
+                                {worker.non_habilite ? `⚠ ${worker.nom_complet}` : worker.nom_complet}
+                              </div>
+                            )}
                           </motion.div>
                         );
                       })}
