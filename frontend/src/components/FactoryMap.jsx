@@ -562,15 +562,29 @@ export default function FactoryMap({
               </select>
             </div>
 
-            <div className="space-y-1.5 pt-1 border-t border-border">
-              <label className="flex items-center gap-2 text-xs cursor-pointer">
-                <input type="checkbox" checked={showWorkerNames} onChange={(e) => setShowWorkerNames(e.target.checked)} />
-                <span>Afficher les noms</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs cursor-pointer">
-                <input type="checkbox" checked={showEspNodes} onChange={(e) => setShowEspNodes(e.target.checked)} />
-                <span>Passerelles ESP32</span>
-              </label>
+            <div className="space-y-2 pt-2 border-t border-border">
+              {[
+                { label: 'Afficher les noms', checked: showWorkerNames, onToggle: () => setShowWorkerNames((v) => !v) },
+                { label: 'Passerelles ESP32', checked: showEspNodes, onToggle: () => setShowEspNodes((v) => !v) },
+              ].map((item) => (
+                <div key={item.label} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-text">{item.label}</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={item.checked}
+                    onClick={item.onToggle}
+                    className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none"
+                    style={{ backgroundColor: item.checked ? 'var(--primary)' : '#d6d3d1' }}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ${
+                        item.checked ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              ))}
             </div>
 
             {(filterZoneId || filterPoste || filterStatus !== 'all') && (
