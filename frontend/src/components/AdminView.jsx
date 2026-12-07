@@ -86,6 +86,7 @@ export default function AdminView({
   const [intervalSeconds, setIntervalSeconds] = useState(schedulerInterval);
   const [companyName, setCompanyName] = useState(branding.companyName || '');
   const [brandBadge, setBrandBadge] = useState(branding.brandBadge || 'IoT');
+  const [primaryColor, setPrimaryColor] = useState(branding.primaryColor || '#ea580c');
   const [alertRules, setAlertRules] = useState({
     loneWorkerEnabled: true,
     loneWorkerMinutes: 15,
@@ -1211,7 +1212,7 @@ export default function AdminView({
               </div>
 
               <div className="rounded-xl border border-border divide-y divide-border bg-surface">
-                <SettingRow title="Personnalisation (Marque Blanche)" description="Sigle et nom affichés dans la barre supérieure.">
+                <SettingRow title="Personnalisation (Marque Blanche)" description="Sigle, nom et couleur principale de l'application.">
                   <form
                     className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
                     onSubmit={(e) => {
@@ -1219,13 +1220,32 @@ export default function AdminView({
                       handleAction(() =>
                         apiFetch('/settings/branding', {
                           method: 'PATCH',
-                          body: JSON.stringify({ companyName, brandBadge }),
+                          body: JSON.stringify({ companyName, brandBadge, primaryColor }),
                         })
                       );
                     }}
                   >
                     <input className="input text-xs w-full sm:w-24" placeholder="Sigle" maxLength={6} value={brandBadge} onChange={(e) => setBrandBadge(e.target.value)} />
-                    <input className="input text-xs w-full sm:w-52" placeholder="Nom entreprise / usine" maxLength={40} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                    <input className="input text-xs w-full sm:w-48" placeholder="Nom entreprise / usine" maxLength={40} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                    <div className="flex items-center gap-1.5">
+                      {['#ea580c', '#2563eb', '#059669', '#4f46e5', '#dc2626'].map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setPrimaryColor(c)}
+                          className="w-5 h-5 rounded-full cursor-pointer border-2"
+                          style={{ backgroundColor: c, borderColor: primaryColor === c ? '#1c1917' : 'transparent' }}
+                          title={`Couleur ${c}`}
+                        />
+                      ))}
+                      <input
+                        type="color"
+                        value={primaryColor}
+                        onChange={(e) => setPrimaryColor(e.target.value)}
+                        className="w-7 h-7 p-0 border border-border rounded cursor-pointer"
+                        title="Couleur personnalisée"
+                      />
+                    </div>
                     <button className="btn text-xs w-full sm:w-auto" type="submit">Enregistrer</button>
                   </form>
                 </SettingRow>

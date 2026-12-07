@@ -477,6 +477,7 @@ router.get('/settings/branding', async (req, res) => {
     return res.json({
       companyName: parsed.companyName || '',
       brandBadge: parsed.brandBadge || 'IoT',
+      primaryColor: /^#[0-9a-fA-F]{6}$/.test(parsed.primaryColor) ? parsed.primaryColor : '#ea580c',
     });
   } catch (err) {
     return res.status(500).json({ error: err.message });
@@ -486,14 +487,16 @@ router.get('/settings/branding', async (req, res) => {
 router.patch('/settings/branding', requireRole('admin'), async (req, res) => {
   const companyName = String(req.body?.companyName || '').trim().slice(0, 40);
   const brandBadge = String(req.body?.brandBadge || 'IoT').trim().slice(0, 6) || 'IoT';
+  const rawColor = String(req.body?.primaryColor || '').trim();
+  const primaryColor = /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : '#ea580c';
   try {
-    const payload = JSON.stringify({ companyName, brandBadge });
+    const payload = JSON.stringify({ companyName, brandBadge, primaryColor });
     await pool.query(
       `INSERT INTO app_settings (key, value) VALUES ('branding_config', $1)
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
       [payload]
     );
-    return res.json({ companyName, brandBadge });
+    return res.json({ companyName, brandBadge, primaryColor });
   } catch (err) {
     return res.status(400).json({ error: err.message });
   }

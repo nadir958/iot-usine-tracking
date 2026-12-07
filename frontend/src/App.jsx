@@ -51,6 +51,13 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    const color = branding?.primaryColor || '#ea580c';
+    document.documentElement.style.setProperty('--primary', color);
+    document.documentElement.style.setProperty('--primary-hover', color);
+    document.documentElement.style.setProperty('--primary-soft', `${color}22`);
+  }, [branding?.primaryColor]);
+
+  useEffect(() => {
     notifEnabledRef.current = notificationsEnabled;
   }, [notificationsEnabled]);
 
@@ -106,7 +113,11 @@ export default function App() {
     setNotificationsEnabled(notifCfg?.enabled ?? true);
     setSchedulerInterval(schedCfg?.interval_seconds ?? 300);
     setFloorplanImage(floorCfg?.image ?? '');
-    setBranding({ companyName: brandCfg?.companyName || '', brandBadge: brandCfg?.brandBadge || 'IoT' });
+    setBranding({
+      companyName: brandCfg?.companyName || '',
+      brandBadge: brandCfg?.brandBadge || 'IoT',
+      primaryColor: brandCfg?.primaryColor || '#ea580c',
+    });
     setHabilitations(Array.isArray(habs) ? habs : []);
     setEquipments(Array.isArray(eqs) ? eqs : []);
     if (Array.isArray(rList)) setRoles(rList);
