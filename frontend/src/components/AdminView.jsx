@@ -1212,6 +1212,7 @@ export default function AdminView({
               </div>
 
               <div className="rounded-xl border border-border divide-y divide-border bg-surface">
+                {['admin', 'super_admin'].includes(currentUser?.role) && (
                 <SettingRow title="Personnalisation (Marque Blanche)" description="Sigle, nom et couleur principale de l'application.">
                   <form
                     className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
@@ -1249,6 +1250,7 @@ export default function AdminView({
                     <button className="btn text-xs w-full sm:w-auto" type="submit">Enregistrer</button>
                   </form>
                 </SettingRow>
+                )}
 
                 <SettingRow title="Créer un compte utilisateur" description="Attribuez un rôle métier (et une zone pour un Chef d'équipe).">
                   <form
