@@ -193,7 +193,7 @@ export default function AdminView({
         body: JSON.stringify({ image: dataUrl }),
       });
       setPhotoUrl(res.url || '');
-      setMessage('Photo upload�e sur le serveur.');
+      setMessage('Photo envoy�e sur le serveur.');
     } catch (err) {
       setMessage(`Erreur upload photo : ${err.message}`);
     } finally {
@@ -344,7 +344,7 @@ export default function AdminView({
                 </p>
               </div>
               <div className="rounded-xl border border-border divide-y divide-border bg-surface">
-                <SettingRow title="Ajouter une Zone" description="Cr�e un nouvel espace sur le plan 2D de l'usine.">
+                <SettingRow title="Ajouter une zone" description="Cr�e un nouvel espace sur le plan 2D de l'usine.">
                   <form
                     className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
                     onSubmit={(e) => {
@@ -384,7 +384,7 @@ export default function AdminView({
           {activeTab === 'ouvriers' && (
             <div className="space-y-6 max-w-3xl">
               <div>
-                <h2 className="text-lg font-bold m-0">Ouvriers &amp; R�f�rentiel des Postes</h2>
+                <h2 className="text-lg font-bold m-0">Ouvriers &amp; r�f�rentiel des Postes</h2>
                 <p className="text-xs text-muted mt-1 m-0">
                   Enregistrez les ouvriers avec photo sur serveur et g�rez la liste des postes m�tiers.
                 </p>
@@ -592,7 +592,7 @@ export default function AdminView({
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-surface">
-                <SettingRow title="Ajouter un Noud ESP32" description="Lie un code bo�tier � une zone de d�tection.">
+                <SettingRow title="Ajouter un noud ESP32" description="Associez un identifiant de passerelle � une zone de d�tection.">
                   <form
                     className="flex flex-wrap items-center gap-2"
                     onSubmit={(e) => {
@@ -749,7 +749,7 @@ export default function AdminView({
               <div>
                 <h2 className="text-lg font-bold m-0">Habilitations par Zone (S�curit� HSE)</h2>
                 <p className="text-xs text-muted mt-1 m-0">
-                  D�finissez les ouvriers autoris�s dans les zones Restreintes ou Danger (alerte imm�diate si non habilit�).
+                  D�finissez les ouvriers autoris�s dans les zones restreintes ou dangereuses (alerte imm�diate si les habilitations requises manquent).
                 </p>
               </div>
               {restrictedZones.length === 0 ? (
@@ -861,7 +861,7 @@ export default function AdminView({
               <div className="space-y-2">
                 <h3 className="text-sm font-bold m-0">R�gles intelligentes</h3>
                 <div className="rounded-xl border border-border divide-y divide-border bg-surface">
-                  <SettingRow title="Travailleur isol�" description="Alerte si 1 seul ouvrier reste en zone Restreinte/Danger.">
+                  <SettingRow title="Travailleur isol�" description="Alerte si un seul ouvrier reste dans une zone restreinte ou dangereuse.">
                     <div className="flex items-center gap-2 text-xs">
                       <input
                         className="input w-20 text-xs"
@@ -879,7 +879,7 @@ export default function AdminView({
                       />
                     </div>
                   </SettingRow>
-                  <SettingRow title="Acc�s hors horaires" description="Alerte en dehors de la plage ouvr�e ou le week-end.">
+                  <SettingRow title="Acc�s hors horaires" description="Alerte hors des plages de travail ou le week-end.">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <input
                         className="input w-16 text-xs"
@@ -932,7 +932,7 @@ export default function AdminView({
                       />
                     </div>
                   </SettingRow>
-                  <SettingRow title="Badge pos� (RSSI stable)" description="D�tecte un signal anormalement plat (badge pos� sur une table).">
+                  <SettingRow title="Badge pos� (RSSI stable)" description="D�tecte un signal anormalement stable, par exemple un badge pos� sur une table.">
                     <div className="flex items-center gap-2 text-xs">
                       <input
                         className="input w-20 text-xs"
@@ -1075,7 +1075,7 @@ export default function AdminView({
               <div>
                 <h2 className="text-lg font-bold m-0">Rapports PDF &amp; Planificateur</h2>
                 <p className="text-xs text-muted mt-1 m-0">
-                  Automatisez les synth�ses direction et r�glez la fr�quence de sauvegarde en base.
+                  Automatisez les synth�ses de la direction et r�glez la fr�quence de sauvegarde en base.
                 </p>
               </div>
 
@@ -1089,7 +1089,7 @@ export default function AdminView({
                       onClick={() =>
                         handleAction(async () => {
                           const res = await apiFetch('/settings/scheduled-report/send-now', { method: 'POST' });
-                          setMessage(res?.sent ? `Rapport envoy� � : ${res.recipients}` : (res?.reason || 'Veuillez renseigner un destinataire.'));
+                        setMessage(res?.sent ? `Rapport envoy� � : ${res.recipients}` : (res?.reason || 'Veuillez renseigner un destinataire.'));
                         })
                       }
                     >
@@ -1119,7 +1119,7 @@ export default function AdminView({
                       onChange={(e) => setScheduledReport((s) => ({ ...s, enabled: e.target.checked }))}
                     />
                   </SettingRow>
-                  <SettingRow title="Fr�quence &amp; Heure" description="Quotidien chaque soir ou hebdomadaire le lundi.">
+                  <SettingRow title="Fr�quence &amp; heure" description="Quotidien chaque soir ou hebdomadaire le lundi.">
                     <select
                       className="select text-xs"
                       value={scheduledReport.frequency}
@@ -1342,7 +1342,7 @@ export default function AdminView({
                 <div>
                   <h3 className="text-sm font-bold m-0">R�les &amp; Dispositions visuelles</h3>
                   <p className="text-xs text-muted mt-0.5 m-0">
-                    Cr�ez ou modifiez les r�les et choisissez la disposition d&apos;interface adapt�e � chaque m�tier.
+              Cr�ez ou modifiez les r�les et choisissez la disposition d&apos;interface adapt�e � chaque m�tier.
                   </p>
                 </div>
 
@@ -1587,7 +1587,7 @@ export default function AdminView({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="rounded-xl border border-border bg-surface p-3">
-                  <div className="text-xs text-muted">Activit�s r�centes</div>
+                <div className="text-xs text-muted">Activit�s r�centes</div>
                   <div className="text-xl font-bold mono-num mt-0.5">{auditLogs.length}</div>
                 </div>
                 <div className="rounded-xl border border-border bg-surface p-3">
@@ -1621,7 +1621,7 @@ export default function AdminView({
                         </tr>
                       ))}
                       {auditLogs.length === 0 && (
-                        <tr><td colSpan={4} className="text-center text-xs text-muted">Aucune activit� enregistr�e.</td></tr>
+                      <tr><td colSpan={4} className="text-center text-xs text-muted">Aucune activit� enregistr�e.</td></tr>
                       )}
                     </tbody>
                   </table>
@@ -1644,7 +1644,7 @@ export default function AdminView({
                         </tr>
                       ))}
                       {appLogs.length === 0 && (
-                        <tr><td colSpan={4} className="text-center text-xs text-muted">Aucune erreur enregistr�e.</td></tr>
+                      <tr><td colSpan={4} className="text-center text-xs text-muted">Aucune erreur enregistr�e.</td></tr>
                       )}
                     </tbody>
                   </table>
@@ -1658,4 +1658,5 @@ export default function AdminView({
     </div>
   );
 }
+
 
