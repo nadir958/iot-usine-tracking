@@ -86,7 +86,7 @@ export default function FactoryMap({
   const [expanded, setExpanded] = useState(false);
   const [showBleHalo, setShowBleHalo] = useState(false);
   const [showEquipment, setShowEquipment] = useState(false);
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
   const [filterZoneId, setFilterZoneId] = useState('');
   const [filterPoste, setFilterPoste] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');

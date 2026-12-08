@@ -1380,7 +1380,7 @@ export default function AdminView({
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <input
-                        className="input text-xs w-full sm:w-36"
+                        className="input text-xs w-full sm:w-44"
                         placeholder="Code (ex: hse_manager)"
                         value={roleForm.code}
                         disabled={Boolean(editingRoleCode)}
@@ -1388,7 +1388,7 @@ export default function AdminView({
                         required
                       />
                       <input
-                        className="input text-xs w-full sm:w-44"
+                        className="input text-xs w-full sm:w-52"
                         placeholder="Libellé (ex: Responsable HSE)"
                         value={roleForm.label}
                         onChange={(e) => setRoleForm((f) => ({ ...f, label: e.target.value }))}
