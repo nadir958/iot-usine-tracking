@@ -78,7 +78,7 @@ jobs:
             git pull origin main
             docker compose up -d --build
             for attempt in $(seq 1 30); do
-              if curl -fsS http://127.0.0.1:8080/api/health; then
+              if curl -fsS http://127.0.0.1:4000/api/health; then
                 echo
                 exit 0
               fi
@@ -86,5 +86,8 @@ jobs:
               sleep 2
             done
             echo "Échec du healthcheck API après 60 secondes" >&2
+            echo "État des services Docker :" >&2
+            docker compose ps >&2
+            docker inspect --format='node-api status={{.State.Status}} exit={{.State.ExitCode}} restart={{.RestartCount}}' iot-node-api >&2 || true
             exit 1
           '
