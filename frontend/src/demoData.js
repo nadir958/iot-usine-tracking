@@ -240,9 +240,9 @@ export async function handleDemoRequest(path, options = {}) {
       deltaVsLastWeek: todayRate - weekRate,
       deltaWorkersYesterday: presents - yesterdayWorkers,
       shifts: [
-        { key: 'matin', label: 'ï¿½quipe Matin', hours: '06h - 14h', workers: presents, yesterdayWorkers, deltaWorkers: presents - yesterdayWorkers, rate: todayRate, events: 4, topZone: state.zones[0]?.nom || '-' },
-        { key: 'apres_midi', label: 'ï¿½quipe Aprï¿½s-midi', hours: '14h - 22h', workers: Math.max(0, presents - 1), yesterdayWorkers: Math.max(0, presents - 1), deltaWorkers: 0, rate: Math.round((Math.max(0, presents - 1) / total) * 100), events: 2, topZone: state.zones[1]?.nom || '-' },
-        { key: 'nuit', label: 'ï¿½quipe Nuit', hours: '22h - 06h', workers: 0, yesterdayWorkers: 1, deltaWorkers: -1, rate: 0, events: 0, topZone: '-' },
+        { key: 'matin', label: 'Équipe Matin', hours: '06h - 14h', workers: presents, yesterdayWorkers, deltaWorkers: presents - yesterdayWorkers, rate: todayRate, events: 4, topZone: state.zones[0]?.nom || '-' },
+        { key: 'apres_midi', label: 'Équipe Après-midi', hours: '14h - 22h', workers: Math.max(0, presents - 1), yesterdayWorkers: Math.max(0, presents - 1), deltaWorkers: 0, rate: Math.round((Math.max(0, presents - 1) / total) * 100), events: 2, topZone: state.zones[1]?.nom || '-' },
+        { key: 'nuit', label: 'Équipe Nuit', hours: '22h - 06h', workers: 0, yesterdayWorkers: 1, deltaWorkers: -1, rate: 0, events: 0, topZone: '-' },
       ],
     };
   }
