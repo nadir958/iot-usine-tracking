@@ -26,6 +26,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [tab, setTab] = useState('live');
   const [andonMode, setAndonMode] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileWorker, setProfileWorker] = useState(null);
   const [wsConnected, setWsConnected] = useState(false);
 
@@ -206,7 +207,7 @@ export default function App() {
     : PAGE_META[tab] || PAGE_META.live;
 
   return (
-    <div className="app-shell" data-layout={roleCfg.layoutMode} data-nav-open={mobileNavOpen}>
+    <div className="app-shell" data-layout={roleCfg.layoutMode} data-nav-open={mobileNavOpen} data-sidebar-open={sidebarOpen}>
       {andonMode && (
         <AndonTvView
           stats={stats}

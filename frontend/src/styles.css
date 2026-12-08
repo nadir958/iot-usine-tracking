@@ -375,6 +375,12 @@
   background: var(--primary);
   color: #ffffff;
 }
+.app-shell[data-sidebar-open="false"] {
+  grid-template-columns: 1fr !important;
+}
+.app-shell[data-sidebar-open="false"] .navbar {
+  display: none !important;
+}
 
 @layer components {
   .andon-screen {
