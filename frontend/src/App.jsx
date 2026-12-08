@@ -234,6 +234,17 @@ export default function App() {
           )}
         </div>
 
+        <button
+          type="button"
+          className="btn btn-outline hidden lg:inline-flex items-center justify-center gap-1.5 w-full mb-2"
+          style={{ padding: '0.45rem 0.65rem', fontSize: '0.78rem' }}
+          onClick={() => setSidebarOpen((v) => !v)}
+          title={sidebarOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+        >
+          <Menu size={16} />
+          {sidebarOpen && <span>Menu</span>}
+        </button>
+
         <nav className="nav-tabs" aria-label="Sections principales" onClick={() => setMobileNavOpen(false)}>
           <div className="nav-section-label">ESPACE DE TRAVAIL</div>
           {roleCfg.allowedTabs.includes('live') && (
@@ -375,16 +386,6 @@ export default function App() {
         {!profileWorker && (
           <div className="page-heading mb-5 flex flex-wrap items-end justify-between gap-3">
             <div className="flex items-start gap-3">
-              <button
-                type="button"
-                className="btn btn-outline mt-1"
-                style={{ padding: '0.45rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem' }}
-                onClick={() => setSidebarOpen((v) => !v)}
-                title={sidebarOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-              >
-                <Menu size={16} />
-                <span className="hidden sm:inline">Menu</span>
-              </button>
               <div>
                 <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight m-0 text-text">
                   {pageMeta.title}

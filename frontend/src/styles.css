@@ -413,6 +413,7 @@
   .app-shell[data-sidebar-open="false"] .navbar .tab-btn.active,
   .app-shell[data-sidebar-open="false"] .navbar .tab-btn.active svg {
     color: #ffffff !important;
+    stroke: #ffffff !important;
   }
   .app-shell[data-sidebar-open="false"] .navbar .brand {
     justify-content: center !important;
