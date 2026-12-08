@@ -77,6 +77,14 @@ jobs:
             cd /home/ubuntu/iot-usine-tracking
             git pull origin main
             docker compose up -d --build
-            sleep 3
-            curl -sf http://127.0.0.1:8080/api/health
+            for attempt in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8080/api/health; then
+                echo
+                exit 0
+              fi
+              echo "Healthcheck API en attente ($attempt/30)"
+              sleep 2
+            done
+            echo "Échec du healthcheck API après 60 secondes" >&2
+            exit 1
           '
