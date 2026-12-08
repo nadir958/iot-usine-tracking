@@ -83,7 +83,7 @@ export default function App() {
         : isCritical
         ? `? ALERTE ZONE DANGER : ${worker.nom_complet}`
         : `${worker.nom_complet} a changé de salle`,
-      detail: `${worker.zone_nom || 'Hors zone'}  ${newZoneName}`,
+      detail: `${worker.zone_nom || 'Hors zone'} → ${newZoneName}`,
       time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
     };
     setNotifications((prev) => [entry, ...prev].slice(0, 30));
@@ -345,7 +345,7 @@ export default function App() {
                     {notifications.map((n) => (
                       <div key={n.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: '0.45rem', fontSize: '0.78rem' }}>
                         <div style={{ fontWeight: 600 }}>{n.title}</div>
-                        <div style={{ color: 'var(--muted)' }}>{n.detail}  {n.time}</div>
+                        <div style={{ color: 'var(--muted)' }}>{n.detail} • {n.time}</div>
                       </div>
                     ))}
                   </div>
@@ -525,7 +525,7 @@ export default function App() {
               <div>
                 <div style={{ fontWeight: 600 }}>{t.title}</div>
                 <div style={{ color: '#a1a1aa', fontSize: '0.75rem', marginTop: '0.15rem' }}>
-                  {t.detail}  {t.time}
+                  {t.detail} • {t.time}
                 </div>
               </div>
               <button
@@ -560,7 +560,7 @@ export default function App() {
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', background: 'var(--danger-soft)', padding: '0.75rem 1rem', borderRadius: '0.75rem' }}>
                     <div style={{ fontSize: '0.85rem' }}>
-                      <strong>{insideWorkers.length}</strong> personne(s) détectée(s) à l'intérieur {' '}
+                      <strong>{insideWorkers.length}</strong> personne(s) détectée(s) à l'intérieur •{' '}
                       <strong style={{ color: 'var(--success)' }}>{checkedCount}</strong> évacuée(s) / pointée(s)
                     </div>
                     <button className="btn btn-outline" style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem' }} onClick={() => setEvacuatedIds({})}>
