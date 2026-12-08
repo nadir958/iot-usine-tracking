@@ -7,7 +7,7 @@ const state = {
   zones: [
     { id: 1, nom: 'Atelier Assemblage', description: 'Zone principale de montage', zone_type: 'normale', plan_x: 20, plan_y: 20, plan_w: 420, plan_h: 200 },
     { id: 2, nom: 'Entrepï¿½t Logistique', description: 'Zone de stockage et expï¿½dition', zone_type: 'restreinte', plan_x: 460, plan_y: 20, plan_w: 420, plan_h: 200 },
-    { id: 3, nom: 'Entrï¿½e Usine', description: 'Pointeuse et portail d'accï¿½s principal', zone_type: 'normale', plan_x: 20, plan_y: 230, plan_w: 145, plan_h: 50 },
+    { id: 3, nom: 'Entrï¿½e Usine', description: 'Pointeuse et portail d\'accès principal', zone_type: 'normale', plan_x: 20, plan_y: 230, plan_w: 145, plan_h: 50 },
     { id: 4, nom: 'Couloir / Piste', description: 'Piste principale reliant les ateliers', zone_type: 'normale', plan_x: 175, plan_y: 230, plan_w: 705, plan_h: 50 },
     { id: 5, nom: 'Atelier Soudure & Usinage', description: 'Zone haute tempï¿½rature & soudage', zone_type: 'danger', plan_x: 20, plan_y: 290, plan_w: 420, plan_h: 205 },
     { id: 6, nom: 'Contrï¿½le Qualitï¿½ & Maintenance', description: 'Bancs de test et maintenance', zone_type: 'normale', plan_x: 460, plan_y: 290, plan_w: 420, plan_h: 205 },
