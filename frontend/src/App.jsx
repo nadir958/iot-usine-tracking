@@ -381,7 +381,7 @@ export default function App() {
               </p>
             </div>
             <div className="flex items-center gap-1.5 text-xs">
-              <span className="px-3 py-1 rounded-full font-semibold" style={{ background: '#18181b', color: '#ffffff' }}>
+              <span className="role-badge">
                 {roleCfg.label || user.role}
               </span>
             </div>
