@@ -83,8 +83,10 @@ Chaque étape réutilise les composants partagés et conserve les API/actions ac
 - Vérifier que les contrastes et textes restent lisibles à distance en mode Andon.
 - Lancer le build Vite et suivre le workflow GitHub Pages. Le déploiement Oracle est suivi séparément.
 
-## État d’avancement
+## Progression de la refonte
 
-- Sources Stitch et correspondance des écrans : inventoriées.
-- Adaptation visuelle du mode Andon : première passe réalisée ; validation en cours.
-- Autres vues et navigation commune : à intégrer selon l’ordre des phases ci-dessus.
+- Le design system Stitch est integre au shell commun : palette claire chaude, accent personnalisable, typographies, cartes, controles et tableaux.
+- La navigation est reorganisee en barre laterale sur desktop et menu repliable sur les petits ecrans, en conservant les onglets autorises selon le role.
+- La direction visuelle est appliquee aux vues Temps reel, Analytics, Historique, Editeur de plan, Fiche ouvrier, Administration et Andon.
+- Les actions, API, flux WebSocket, filtres, exports, edition du plan et permissions restent relies aux composants existants.
+- Etat de cette passe : modifications locales en cours de build et de verification visuelle multi-ecrans.

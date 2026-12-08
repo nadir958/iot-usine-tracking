@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { io } from 'socket.io-client';
-import { BarChart3, BatteryWarning, Bell, CheckCircle2, History, Layers, LogOut, Moon, Radio, Settings, ShieldAlert, Sun, Tv, X } from 'lucide-react';
+import { BarChart3, BatteryWarning, Bell, CheckCircle2, History, Layers, LogOut, Menu, Moon, Radio, Settings, ShieldAlert, Sun, Tv, X } from 'lucide-react';
 import { apiFetch, getToken, IS_DEMO, setToken } from './api';
 import Login from './components/Login';
 import LiveView from './components/LiveView';
@@ -13,6 +13,14 @@ import WorkerProfileView from './components/WorkerProfileView';
 import AndonTvView from './components/AndonTvView';
 import WorkerAvatar from './components/WorkerAvatar';
 import { getRoleConfig, resolveRoleConfig } from './roleConfig';
+
+const PAGE_META = {
+  live: { title: 'Supervision en temps r\u00e9el', description: 'Suivez la pr\u00e9sence des \u00e9quipes, les d\u00e9placements et les alertes de l\u2019usine.' },
+  map_editor: { title: '\u00c9diteur du plan d\u2019usine', description: 'Configurez les zones, les \u00e9quipements et les versions du plan.' },
+  analytics: { title: 'Analytics & performance', description: 'Comparez les \u00e9quipes et analysez l\u2019activit\u00e9 de l\u2019usine.' },
+  history: { title: 'Historique des d\u00e9placements', description: 'Retrouvez les d\u00e9tections et les d\u00e9placements enregistr\u00e9s.' },
+  admin: { title: 'Administration & marque', description: 'G\u00e9rez les \u00e9quipes, les acc\u00e8s, les alertes et la personnalisation.' },
+};
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -44,6 +52,7 @@ export default function App() {
   const [theme, setTheme] = useState(() => (DARK_MODE_ENABLED ? localStorage.getItem('iot_usine_theme') || 'light' : 'light'));
   const [musteringOpen, setMusteringOpen] = useState(false);
   const [evacuatedIds, setEvacuatedIds] = useState({});
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const notifEnabledRef = useRef(true);
 
   useEffect(() => {
@@ -192,9 +201,12 @@ export default function App() {
 
   const roleCfg = resolveRoleConfig(user, roles);
   const lowBatteryWorkers = liveWorkers.filter((w) => w.niveau_batterie != null && w.niveau_batterie < 20);
+  const pageMeta = profileWorker
+    ? { title: profileWorker.nom_complet, description: 'Fiche ouvrier - ' + (profileWorker.matricule || 'Ouvrier') }
+    : PAGE_META[tab] || PAGE_META.live;
 
   return (
-    <div className="app-shell" data-layout={roleCfg.layoutMode}>
+    <div className="app-shell" data-layout={roleCfg.layoutMode} data-nav-open={mobileNavOpen}>
       {andonMode && (
         <AndonTvView
           stats={stats}
@@ -206,8 +218,14 @@ export default function App() {
       )}
       <header className="navbar">
         <div className="brand">
+          <button type="button" className="mobile-nav-toggle" onClick={() => setMobileNavOpen((open) => !open)} aria-label={mobileNavOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={mobileNavOpen}>
+            <Menu size={19} />
+          </button>
           <div className="brand-icon">{branding.brandBadge || 'IoT'}</div>
-          {branding.companyName && <span>{branding.companyName}</span>}
+          <div className="brand-copy">
+            <strong>{branding.companyName || 'IoT Usine Tracking'}</strong>
+            <span>Supervision industrielle</span>
+          </div>
           {user.role === 'super_admin' && (
             <span className="mono-num text-[10px] font-bold px-2 py-0.5 rounded" style={{ background: 'var(--primary)', color: '#fff' }}>
               SUPER ADMIN
@@ -215,23 +233,24 @@ export default function App() {
           )}
         </div>
 
-        <nav className="nav-tabs">
+        <nav className="nav-tabs" aria-label="Sections principales" onClick={() => setMobileNavOpen(false)}>
+          <div className="nav-section-label">ESPACE DE TRAVAIL</div>
           {roleCfg.allowedTabs.includes('live') && (
             <button
               className={`tab-btn ${tab === 'live' && !profileWorker ? 'active' : ''}`}
               onClick={() => { setProfileWorker(null); setTab('live'); }}
-              title="Temps Réel"
+              title="Temps R&#xE9;el"
             >
-              <Radio size={17} /> <span className="tab-text">Temps Réel</span>
+              <Radio size={17} /> <span className="tab-text">Temps R&#xE9;el</span>
             </button>
           )}
           {roleCfg.allowedTabs.includes('map_editor') && (
             <button
               className={`tab-btn ${tab === 'map_editor' && !profileWorker ? 'active' : ''}`}
               onClick={() => { setProfileWorker(null); setTab('map_editor'); }}
-              title="Éditeur de Plan & Versions"
+              title="&#xC9;diteur de Plan & Versions"
             >
-              <Layers size={17} /> <span className="tab-text">Éditeur Plan</span>
+              <Layers size={17} /> <span className="tab-text">&#xC9;diteur Plan</span>
             </button>
           )}
           {roleCfg.allowedTabs.includes('analytics') && (
@@ -262,6 +281,19 @@ export default function App() {
             </button>
           )}
         </nav>
+
+        <div className="sidebar-footer">
+          <span className={`connection-indicator ${wsConnected ? 'is-connected' : ''}`} />
+          <div className="sidebar-connection-copy">
+            <strong>{wsConnected ? 'Connexion active' : 'Connexion interrompue'}</strong>
+            <span>{stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32</span>
+          </div>
+          <div className="sidebar-user-avatar" aria-hidden="true">{(user.username || 'A').slice(0, 1).toUpperCase()}</div>
+          <div className="sidebar-user-copy">
+            <strong>{user.username}</strong>
+            <span>{roleCfg.label || user.role}</span>
+          </div>
+        </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
           {/* Bouton Mode �cran TV Atelier (Andon) */}
@@ -338,11 +370,12 @@ export default function App() {
 
       <main>
         {!profileWorker && (
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div className="page-heading mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight m-0 text-text">
-                {new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'Bonsoir' : 'Bonjour'}, <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{user.username}.</span>
+                {pageMeta.title}
               </h1>
+                <p className="page-description">{pageMeta.description}</p>
               <p className="text-xs text-muted mt-1 m-0">
                 {stats.presents_maintenant ?? liveWorkers.filter((w) => w.statut === 'present').length} ouvriers en poste • {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32 actives
               </p>
