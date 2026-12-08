@@ -89,6 +89,36 @@ export default function WorkerProfileView({ worker, onBack }) {
     })
     .sort((a, b) => b.totalMin - a.totalMin);
 
+  // Rapport journalier : temps passé dans chaque zone par jour
+  const formatMins = (totalMin) => {
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return h > 0 ? `${h}h ${m.toString().padStart(2, '0')}m` : `${m} min`;
+  };
+  const dailyMap = {};
+  rows.forEach((r) => {
+    if (r.statut !== 'present' || !r.zone_nom || !r.recorded_at) return;
+    const dayKey = new Date(r.recorded_at).toISOString().slice(0, 10);
+    if (!dailyMap[dayKey]) dailyMap[dayKey] = { totalSteps: 0, zones: {} };
+    dailyMap[dayKey].totalSteps += 1;
+    dailyMap[dayKey].zones[r.zone_nom] = (dailyMap[dayKey].zones[r.zone_nom] || 0) + 1;
+  });
+  const dailyZoneReport = Object.entries(dailyMap)
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([day, info]) => ({
+      day,
+      dayLabel: new Date(`${day}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }),
+      totalLabel: formatMins(info.totalSteps * 5),
+      zones: Object.entries(info.zones)
+        .map(([zoneNom, steps]) => ({
+          zoneNom,
+          mins: steps * 5,
+          label: formatMins(steps * 5),
+          pct: info.totalSteps > 0 ? Math.round((steps / info.totalSteps) * 100) : 0,
+        }))
+        .sort((a, b) => b.mins - a.mins),
+    }));
+
   return (
     <div className="bento-grid">
       {/* En-tête fiche ouvrier */}
@@ -169,6 +199,35 @@ export default function WorkerProfileView({ worker, onBack }) {
                     className="progress-fill"
                     style={{ width: `${d.pct}%`, background: idx === 0 ? '#2563eb' : '#10b981' }}
                   />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Rapport journalier : temps passé dans chaque zone par jour */}
+      <div className="card col-12">
+        <h3 style={{ fontSize: '0.98rem', fontWeight: 600, marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+          <Clock size={16} color="var(--primary)" /> Rapport journalier par zone
+        </h3>
+        {dailyZoneReport.length === 0 ? (
+          <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucune donnée journalière sur cette période.</p>
+        ) : (
+          <div className="space-y-3">
+            {dailyZoneReport.map((dayItem) => (
+              <div key={dayItem.day} className="rounded-xl border border-border bg-surface-alt p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <strong className="capitalize">{dayItem.dayLabel}</strong>
+                  <span className="badge badge-primary mono-num">Total : {dayItem.totalLabel}</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {dayItem.zones.map((z) => (
+                    <div key={z.zoneNom} className="rounded-lg border border-border bg-surface px-3 py-2 text-xs flex items-center justify-between gap-2">
+                      <span className="font-medium truncate">{z.zoneNom}</span>
+                      <span className="mono-num font-semibold text-primary shrink-0">{z.label} ({z.pct}%)</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}
