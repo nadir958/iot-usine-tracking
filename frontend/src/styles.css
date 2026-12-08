@@ -375,41 +375,43 @@
   background: var(--primary);
   color: #ffffff;
 }
-.app-shell[data-sidebar-open="false"] {
-  grid-template-columns: 76px minmax(0, 1fr) !important;
-}
-.app-shell[data-sidebar-open="false"] .navbar {
-  width: 76px !important;
-  padding: 0.75rem 0.5rem !important;
-  align-items: center !important;
-  overflow-x: hidden !important;
-}
-.app-shell[data-sidebar-open="false"] .navbar .tab-text,
-.app-shell[data-sidebar-open="false"] .navbar .brand > :not(.brand-icon),
-.app-shell[data-sidebar-open="false"] .navbar .sidebar-connection-copy,
-.app-shell[data-sidebar-open="false"] .navbar .sidebar-user-copy,
-.app-shell[data-sidebar-open="false"] .navbar .nav-section-label,
-.app-shell[data-sidebar-open="false"] .navbar .sidebar-section-title,
-.app-shell[data-sidebar-open="false"] .navbar .btn span,
-.app-shell[data-sidebar-open="false"] .navbar p,
-.app-shell[data-sidebar-open="false"] .navbar small {
-  display: none !important;
-}
-.app-shell[data-sidebar-open="false"] .navbar .tab-btn,
-.app-shell[data-sidebar-open="false"] .navbar .btn {
-  justify-content: center !important;
-  padding: 0.55rem !important;
-  font-size: 0 !important;
-  gap: 0 !important;
-}
-.app-shell[data-sidebar-open="false"] .navbar .brand {
-  justify-content: center !important;
-  width: 100% !important;
-}
-.app-shell[data-sidebar-open="false"] .navbar .sidebar-footer {
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 0.5rem !important;
+@media (min-width: 1024px) {
+  .app-shell[data-sidebar-open="false"] {
+    grid-template-columns: 76px minmax(0, 1fr) !important;
+  }
+  .app-shell[data-sidebar-open="false"] .navbar {
+    width: 76px !important;
+    padding: 0.75rem 0.5rem !important;
+    align-items: center !important;
+    overflow-x: hidden !important;
+  }
+  .app-shell[data-sidebar-open="false"] .navbar .tab-text,
+  .app-shell[data-sidebar-open="false"] .navbar .brand > :not(.brand-icon),
+  .app-shell[data-sidebar-open="false"] .navbar .sidebar-connection-copy,
+  .app-shell[data-sidebar-open="false"] .navbar .sidebar-user-copy,
+  .app-shell[data-sidebar-open="false"] .navbar .nav-section-label,
+  .app-shell[data-sidebar-open="false"] .navbar .sidebar-section-title,
+  .app-shell[data-sidebar-open="false"] .navbar .btn span,
+  .app-shell[data-sidebar-open="false"] .navbar p,
+  .app-shell[data-sidebar-open="false"] .navbar small {
+    display: none !important;
+  }
+  .app-shell[data-sidebar-open="false"] .navbar .tab-btn,
+  .app-shell[data-sidebar-open="false"] .navbar .btn {
+    justify-content: center !important;
+    padding: 0.55rem !important;
+    font-size: 0 !important;
+    gap: 0 !important;
+  }
+  .app-shell[data-sidebar-open="false"] .navbar .brand {
+    justify-content: center !important;
+    width: 100% !important;
+  }
+  .app-shell[data-sidebar-open="false"] .navbar .sidebar-footer {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+  }
 }
 
 @layer components {
