@@ -10,7 +10,7 @@ const state = {
     { id: 3, nom: 'Entr\u00e9e Usine', description: 'Pointeuse et portail d\'accès principal', zone_type: 'normale', plan_x: 20, plan_y: 230, plan_w: 145, plan_h: 50 },
     { id: 4, nom: 'Couloir / Piste', description: 'Piste principale reliant les ateliers', zone_type: 'normale', plan_x: 175, plan_y: 230, plan_w: 705, plan_h: 50 },
     { id: 5, nom: 'Atelier Soudure & Usinage', description: 'Zone haute température & soudage', zone_type: 'danger', plan_x: 20, plan_y: 290, plan_w: 420, plan_h: 205 },
-    { id: 6, nom: 'Contrôle QualitÉ & Maintenance', description: 'Bancs de test et maintenance', zone_type: 'normale', plan_x: 460, plan_y: 290, plan_w: 420, plan_h: 205 },
+    { id: 6, nom: 'Contrôle Qualité & Maintenance', description: 'Bancs de test et maintenance', zone_type: 'normale', plan_x: 460, plan_y: 290, plan_w: 420, plan_h: 205 },
   ],
   nodes: [
     { id: 1, esp_code: 'esp32_01', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 52, plan_y: 52, uptime_pct: 99.6, offline_minutes: 0, outage_alert: false },
@@ -25,9 +25,9 @@ const state = {
     { id: 10, esp_code: 'esp32_07', zone_id: 5, zone_nom: 'Atelier Soudure & Usinage', statut: 'online', plan_x: 52, plan_y: 325, uptime_pct: 99.3, offline_minutes: 0, outage_alert: false },
     { id: 11, esp_code: 'esp32_08', zone_id: 5, zone_nom: 'Atelier Soudure & Usinage', statut: 'online', plan_x: 410, plan_y: 325, uptime_pct: 98.7, offline_minutes: 0, outage_alert: false },
     { id: 12, esp_code: 'esp32_09', zone_id: 5, zone_nom: 'Atelier Soudure & Usinage', statut: 'online', plan_x: 230, plan_y: 472, uptime_pct: 99.0, offline_minutes: 0, outage_alert: false },
-    { id: 13, esp_code: 'esp32_10', zone_id: 6, zone_nom: 'Contrôle QualitÉ & Maintenance', statut: 'online', plan_x: 492, plan_y: 325, uptime_pct: 99.7, offline_minutes: 0, outage_alert: false },
-    { id: 14, esp_code: 'esp32_11', zone_id: 6, zone_nom: 'Contrôle QualitÉ & Maintenance', statut: 'online', plan_x: 848, plan_y: 325, uptime_pct: 99.2, offline_minutes: 0, outage_alert: false },
-    { id: 15, esp_code: 'esp32_12', zone_id: 6, zone_nom: 'Contrôle QualitÉ & Maintenance', statut: 'online', plan_x: 670, plan_y: 472, uptime_pct: 98.8, offline_minutes: 0, outage_alert: false },
+    { id: 13, esp_code: 'esp32_10', zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', statut: 'online', plan_x: 492, plan_y: 325, uptime_pct: 99.7, offline_minutes: 0, outage_alert: false },
+    { id: 14, esp_code: 'esp32_11', zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', statut: 'online', plan_x: 848, plan_y: 325, uptime_pct: 99.2, offline_minutes: 0, outage_alert: false },
+    { id: 15, esp_code: 'esp32_12', zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', statut: 'online', plan_x: 670, plan_y: 472, uptime_pct: 98.8, offline_minutes: 0, outage_alert: false },
   ],
   ouvriers: [
     { id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Op\u00e9rateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
@@ -154,13 +154,13 @@ const state = {
     {
       ouvrier_id: 13, matricule: 'OUV-013', nom_complet: 'Samir El Amri', poste: 'Contr\u00f4leur Qualit\u00e9',
       photo_url: null, notify_on_move: true, mac_address: 'EE:FF:11:22:33:04', niveau_batterie: 76,
-      derniere_detection: minsAgo(0.4), zone_id: 6, zone_nom: 'Contrôle QualitÉ & Maintenance', zone_type: 'normale',
+      derniere_detection: minsAgo(0.4), zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', zone_type: 'normale',
       non_habilite: false, rssi: -59, pos_x: 535, pos_y: 355, statut: 'present', recorded_at: minsAgo(2),
     },
     {
       ouvrier_id: 14, matricule: 'OUV-014', nom_complet: 'Imane Chahid', poste: 'Technicien Maintenance',
       photo_url: null, notify_on_move: true, mac_address: 'EE:FF:11:22:33:05', niveau_batterie: 89,
-      derniere_detection: minsAgo(0.6), zone_id: 6, zone_nom: 'Contrôle QualitÉ & Maintenance', zone_type: 'normale',
+      derniere_detection: minsAgo(0.6), zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', zone_type: 'normale',
       non_habilite: false, rssi: -62, pos_x: 710, pos_y: 365, statut: 'present', recorded_at: minsAgo(3),
     },
     {
@@ -173,7 +173,7 @@ const state = {
   historique: [
     { id: 110, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -57, pos_x: 100, pos_y: 90, statut: 'present', recorded_at: minsAgo(5) },
     { id: 109, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -60, pos_x: 335, pos_y: 255, statut: 'present', recorded_at: minsAgo(12) },
-    { id: 108, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 6, zone_nom: 'Contrôle QualitÉ & Maintenance', rssi: -63, pos_x: 560, pos_y: 360, statut: 'present', recorded_at: minsAgo(25) },
+    { id: 108, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', rssi: -63, pos_x: 560, pos_y: 360, statut: 'present', recorded_at: minsAgo(25) },
     { id: 107, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -61, pos_x: 520, pos_y: 255, statut: 'present', recorded_at: minsAgo(35) },
     { id: 106, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -59, pos_x: 245, pos_y: 135, statut: 'present', recorded_at: minsAgo(90) },
     { id: 105, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -62, pos_x: 245, pos_y: 255, statut: 'present', recorded_at: minsAgo(115) },
