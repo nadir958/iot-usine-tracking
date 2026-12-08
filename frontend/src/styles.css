@@ -861,8 +861,7 @@ code {
 }
 .navbar .topbar-andon-button { border-color: #f2d5c7; background: #fff8f5; color: var(--primary); }
 .navbar .notif-wrap { width: 100%; }
-.navbar .notif-wrap > .btn { width: 100%; justify-content: flex-start; }
-.navbar .notif-wrap > .btn::after { content: 'Notifications'; margin-left: 9px; color: var(--text); font-size: 12px; font-weight: 600; }
+.navbar .notif-wrap > .btn { width: 100%; justify-content: center; }
 .navbar .notif-count { top: 0; left: 25px; right: auto; }
 .navbar .notif-dropdown { right: auto; bottom: 0; left: calc(100% + 12px); top: auto; z-index: 100; }
 .navbar .hidden.xl\:inline { display: inline !important; }
