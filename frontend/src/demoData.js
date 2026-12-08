@@ -1,4 +1,4 @@
-// Donn�es simul�es pour le mode D�mo (GitHub Pages)
+// Données simulées pour le mode Démo (GitHub Pages)
 
 const now = Date.now();
 const minsAgo = (m) => new Date(now - m * 60_000).toISOString();
@@ -6,10 +6,10 @@ const minsAgo = (m) => new Date(now - m * 60_000).toISOString();
 const state = {
   zones: [
     { id: 1, nom: 'Atelier Assemblage', description: 'Zone principale de montage', zone_type: 'normale', plan_x: 20, plan_y: 20, plan_w: 420, plan_h: 200 },
-    { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expÉdition', zone_type: 'restreinte', plan_x: 460, plan_y: 20, plan_w: 420, plan_h: 200 },
-    { id: 3, nom: 'Entr\u00e9e Usine', description: 'Pointeuse et portail d\'acc�s principal', zone_type: 'normale', plan_x: 20, plan_y: 230, plan_w: 145, plan_h: 50 },
+    { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', zone_type: 'restreinte', plan_x: 460, plan_y: 20, plan_w: 420, plan_h: 200 },
+    { id: 3, nom: 'Entr\u00e9e Usine', description: 'Pointeuse et portail d\'accès principal', zone_type: 'normale', plan_x: 20, plan_y: 230, plan_w: 145, plan_h: 50 },
     { id: 4, nom: 'Couloir / Piste', description: 'Piste principale reliant les ateliers', zone_type: 'normale', plan_x: 175, plan_y: 230, plan_w: 705, plan_h: 50 },
-    { id: 5, nom: 'Atelier Soudure & Usinage', description: 'Zone haute tempÉrature & soudage', zone_type: 'danger', plan_x: 20, plan_y: 290, plan_w: 420, plan_h: 205 },
+    { id: 5, nom: 'Atelier Soudure & Usinage', description: 'Zone haute température & soudage', zone_type: 'danger', plan_x: 20, plan_y: 290, plan_w: 420, plan_h: 205 },
     { id: 6, nom: 'Contrôle QualitÉ & Maintenance', description: 'Bancs de test et maintenance', zone_type: 'normale', plan_x: 460, plan_y: 290, plan_w: 420, plan_h: 205 },
   ],
   nodes: [
@@ -240,9 +240,9 @@ export async function handleDemoRequest(path, options = {}) {
       deltaVsLastWeek: todayRate - weekRate,
       deltaWorkersYesterday: presents - yesterdayWorkers,
       shifts: [
-        { key: 'matin', label: '�quipe Matin', hours: '06h - 14h', workers: presents, yesterdayWorkers, deltaWorkers: presents - yesterdayWorkers, rate: todayRate, events: 4, topZone: state.zones[0]?.nom || '-' },
-        { key: 'apres_midi', label: '�quipe Apr�s-midi', hours: '14h - 22h', workers: Math.max(0, presents - 1), yesterdayWorkers: Math.max(0, presents - 1), deltaWorkers: 0, rate: Math.round((Math.max(0, presents - 1) / total) * 100), events: 2, topZone: state.zones[1]?.nom || '-' },
-        { key: 'nuit', label: '�quipe Nuit', hours: '22h - 06h', workers: 0, yesterdayWorkers: 1, deltaWorkers: -1, rate: 0, events: 0, topZone: '-' },
+        { key: 'matin', label: 'Équipe Matin', hours: '06h - 14h', workers: presents, yesterdayWorkers, deltaWorkers: presents - yesterdayWorkers, rate: todayRate, events: 4, topZone: state.zones[0]?.nom || '-' },
+        { key: 'apres_midi', label: 'Équipe Après-midi', hours: '14h - 22h', workers: Math.max(0, presents - 1), yesterdayWorkers: Math.max(0, presents - 1), deltaWorkers: 0, rate: Math.round((Math.max(0, presents - 1) / total) * 100), events: 2, topZone: state.zones[1]?.nom || '-' },
+        { key: 'nuit', label: 'Équipe Nuit', hours: '22h - 06h', workers: 0, yesterdayWorkers: 1, deltaWorkers: -1, rate: 0, events: 0, topZone: '-' },
       ],
     };
   }
@@ -654,7 +654,7 @@ export async function handleDemoRequest(path, options = {}) {
             severity: 'danger',
             zone_id: z.id,
             ouvrier_id: inZone[0].ouvrier_id,
-            message: `Travailleur isol� : ${inZone[0].nom_complet} seul en ${z.nom}`,
+            message: `Travailleur isolé : ${inZone[0].nom_complet} seul en ${z.nom}`,
           });
         }
       });
@@ -669,7 +669,7 @@ export async function handleDemoRequest(path, options = {}) {
             rule_type: 'max_capacity',
             severity: 'warning',
             zone_id: z.id,
-            message: `Seuil Max d�pass� en ${z.nom} : ${inZone.length}/${cap} ouvriers`,
+            message: `Seuil Max dépassé en ${z.nom} : ${inZone.length}/${cap} ouvriers`,
           });
         }
       });
@@ -716,7 +716,7 @@ export async function handleDemoRequest(path, options = {}) {
   if (cleanPath === '/users') {
     if (method === 'POST') {
       if (body.role === 'super_admin' && currentDemoUser.role !== 'super_admin') {
-        throw new Error('Seul un Super Administrateur peut cr�er un compte super_admin');
+        throw new Error('Seul un Super Administrateur peut créer un compte super_admin');
       }
       const zoneObj = body.assigned_zone_id ? state.zones.find((z) => z.id === Number(body.assigned_zone_id)) : null;
       const u = {
@@ -734,7 +734,7 @@ export async function handleDemoRequest(path, options = {}) {
   }
   if (cleanPath.startsWith('/users/') && method === 'DELETE') {
     const id = Number(cleanPath.split('/')[2]);
-    if (id === 1) throw new Error('Impossible de supprimer votre propre compte connect�');
+    if (id === 1) throw new Error('Impossible de supprimer votre propre compte connecté');
     state.users = state.users.filter((u) => u.id !== id);
     return { deleted: true };
   }
@@ -742,9 +742,9 @@ export async function handleDemoRequest(path, options = {}) {
     if (!state.roles) {
       state.roles = [
         { code: 'admin', label: 'Administrateur', layout_mode: 'sidebar', default_tab: 'live', allowed_tabs: ['live', 'map_editor', 'analytics', 'history', 'admin'], can_edit_map: true, can_manage_tech: true, can_manage_users: true, show_tech_diag: true, executive_only: false, is_system: true },
-        { code: 'dg', label: 'Directeur G�n�ral', layout_mode: 'editorial', default_tab: 'analytics', allowed_tabs: ['analytics'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: true, is_system: true },
+        { code: 'dg', label: 'Directeur Général', layout_mode: 'editorial', default_tab: 'analytics', allowed_tabs: ['analytics'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: true, is_system: true },
         { code: 'directeur_technique', label: 'Directeur Technique', layout_mode: 'editorial', default_tab: 'analytics', allowed_tabs: ['analytics', 'live', 'map_editor', 'history'], can_edit_map: true, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
-        { code: 'ingenieur', label: 'Ing�nieur', layout_mode: 'scada', default_tab: 'live', allowed_tabs: ['live', 'map_editor', 'history', 'admin'], can_edit_map: true, can_manage_tech: true, can_manage_users: false, show_tech_diag: true, executive_only: false, is_system: true },
+        { code: 'ingenieur', label: 'Ingénieur', layout_mode: 'scada', default_tab: 'live', allowed_tabs: ['live', 'map_editor', 'history', 'admin'], can_edit_map: true, can_manage_tech: true, can_manage_users: false, show_tech_diag: true, executive_only: false, is_system: true },
         { code: 'chef_equipe', label: "Chef d'\u00e9quipe", layout_mode: 'cockpit', default_tab: 'live', allowed_tabs: ['live', 'analytics', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
         { code: 'superviseur', label: 'Superviseur', layout_mode: 'cockpit', default_tab: 'live', allowed_tabs: ['live', 'analytics', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
         { code: 'securite', label: 'S\u00e9curit\u00e9', layout_mode: 'map_first', default_tab: 'live', allowed_tabs: ['live', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
@@ -772,7 +772,7 @@ export async function handleDemoRequest(path, options = {}) {
     return [
       { id: 1, username: 'admin', role: 'admin', action: 'PATCH', target: '/settings/alert-rules', details: 'stationaryMinutes=15', created_at: minsAgo(4) },
       { id: 2, username: 'ingenieur', role: 'ingenieur', action: 'POST', target: '/map/versions', details: 'Plan Atelier v2', created_at: minsAgo(22) },
-      { id: 3, username: 'chef_equipe', role: 'chef_equipe', action: 'LOGIN', target: 'auth', details: 'Connexion r�ussie', created_at: minsAgo(48) },
+      { id: 3, username: 'chef_equipe', role: 'chef_equipe', action: 'LOGIN', target: 'auth', details: 'Connexion réussie', created_at: minsAgo(48) },
     ];
   }
   if (cleanPath === '/super-admin/app-logs') {
