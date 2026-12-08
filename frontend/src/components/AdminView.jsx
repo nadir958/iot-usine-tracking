@@ -1604,7 +1604,7 @@ export default function AdminView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
                   <h3 className="text-sm font-bold m-0 mb-2">Activités des comptes</h3>
                   <table>

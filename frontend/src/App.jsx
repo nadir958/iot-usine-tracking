@@ -336,7 +336,7 @@ export default function App() {
             {notifOpen && (
               <div className="notif-dropdown">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-                  <strong style={{ fontSize: '0.85rem' }}>Notifications</strong>
+                  <strong style={{ fontSize: '0.85rem', color: 'var(--text)' }}>Notifications</strong>
                   <span className={`badge ${notificationsEnabled ? 'badge-success' : 'badge-danger'}`}>
                     {notificationsEnabled ? 'ON' : 'OFF'}
                   </span>
