@@ -154,7 +154,7 @@ export default function AdminView({
     setMessage('');
     try {
       await fn();
-      setMessage('Op�ration effectu�e avec succ�s.');
+      setMessage('Opération effectuée avec succès.');
       onRefresh();
     } catch (err) {
       setMessage(`Erreur : ${err.message}`);
@@ -193,7 +193,7 @@ export default function AdminView({
         body: JSON.stringify({ image: dataUrl }),
       });
       setPhotoUrl(res.url || '');
-      setMessage('Photo envoy�e sur le serveur.');
+      setMessage('Photo envoyée sur le serveur.');
     } catch (err) {
       setMessage(`Erreur upload photo : ${err.message}`);
     } finally {
@@ -204,29 +204,29 @@ export default function AdminView({
 
   const navGroups = [
     {
-      title: 'Usine & �quipes',
+      title: 'Usine & équipes',
       items: [
         { id: 'zones', label: 'Zones', icon: MapPin, count: zones.length },
         { id: 'ouvriers', label: 'Ouvriers & Postes', icon: Users, count: ouvriers.length },
       ],
     },
     {
-      title: 'Mat�riel IoT',
+      title: 'Matériel IoT',
       items: [
-        { id: 'esp32', label: 'Nouds ESP32', icon: Cpu, count: nodes.length },
+        { id: 'esp32', label: 'Nœuds ESP32', icon: Cpu, count: nodes.length },
         { id: 'badges', label: 'Badges BLE', icon: Radio, count: badges.length },
       ],
     },
     {
-      title: 'S�curit� & Alertes',
+      title: 'Sécurité & Alertes',
       items: [
         { id: 'habilitations', label: 'Habilitations HSE', icon: ShieldCheck },
-        { id: 'regles', label: 'R�gles & Canaux', icon: AlertTriangle },
+        { id: 'regles', label: 'Règles & Canaux', icon: AlertTriangle },
         { id: 'notifications', label: 'Notifications', icon: Bell },
       ],
     },
     {
-      title: 'Syst�me',
+      title: 'Système',
       items: [
         { id: 'rapports', label: 'Rapports & Planif.', icon: FileText },
         ...(roleCfg.canManageUsers
@@ -262,7 +262,7 @@ export default function AdminView({
   return (
     <div className="rounded-2xl border border-border bg-surface shadow-sm overflow-hidden">
       <div className="flex flex-col sm:flex-row min-h-[580px]">
-        {/* S�lecteur mobile sans barre de scroll horizontale */}
+        {/* Sélecteur mobile sans barre de scroll horizontale */}
         <div className="sm:hidden p-3 border-b border-border bg-surface-alt">
           <select
             className="select w-full text-xs font-semibold"
@@ -281,7 +281,7 @@ export default function AdminView({
           </select>
         </div>
 
-        {/* Barre lat�rale gauche style Antigravity */}
+        {/* Barre latérale gauche style Antigravity */}
         <aside className="hidden sm:flex flex-col justify-between w-56 shrink-0 border-r border-border p-3 bg-surface-alt/50">
           <div className="space-y-4">
             {navGroups.map((g) => (
@@ -323,7 +323,7 @@ export default function AdminView({
           </div>
         </aside>
 
-        {/* Zone de contenu principale � droite */}
+        {/* Zone de contenu principale à droite */}
         <div className="flex-1 min-w-0 p-5 sm:p-7 space-y-5">
           {message && (
             <div className="px-3.5 py-2.5 rounded-xl border border-primary/40 bg-primary/5 text-xs font-medium flex items-center justify-between gap-2">
@@ -340,11 +340,11 @@ export default function AdminView({
               <div>
                 <h2 className="text-lg font-bold m-0">Zones de l&apos;Usine</h2>
                 <p className="text-xs text-muted mt-1 m-0">
-                  Cr�ez et classifiez vos ateliers (Normale, Restreinte ou Danger).
+                  Créez et classifiez vos ateliers (Normale, Restreinte ou Danger).
                 </p>
               </div>
               <div className="rounded-xl border border-border divide-y divide-border bg-surface">
-                <SettingRow title="Ajouter une zone" description="Cr�e un nouvel espace sur le plan 2D de l'usine.">
+                <SettingRow title="Ajouter une zone" description="Crée un nouvel espace sur le plan 2D de l'usine.">
                   <form
                     className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
                     onSubmit={(e) => {
@@ -384,9 +384,9 @@ export default function AdminView({
           {activeTab === 'ouvriers' && (
             <div className="space-y-6 max-w-3xl">
               <div>
-                <h2 className="text-lg font-bold m-0">Ouvriers &amp; r�f�rentiel des Postes</h2>
+                <h2 className="text-lg font-bold m-0">Ouvriers &amp; référentiel des Postes</h2>
                 <p className="text-xs text-muted mt-1 m-0">
-                  Enregistrez les ouvriers avec photo sur serveur et g�rez la liste des postes m�tiers.
+                  Enregistrez les ouvriers avec photo sur serveur et gérez la liste des postes métiers.
                 </p>
               </div>
 
@@ -436,7 +436,7 @@ export default function AdminView({
                     </button>
                     {photoUrl && (
                       <div className="inline-flex items-center gap-1">
-                        <img src={photoUrl} alt="Aper�u" className="w-8 h-8 rounded-full object-cover border border-border" />
+                        <img src={photoUrl} alt="Aperçu" className="w-8 h-8 rounded-full object-cover border border-border" />
                         <button type="button" className="btn btn-outline p-1 text-danger" onClick={() => setPhotoUrl('')} title="Retirer">
                           <X size={12} />
                         </button>
@@ -465,7 +465,7 @@ export default function AdminView({
               <div className="space-y-2">
                 <h3 className="text-sm font-bold m-0">Ajouter un Poste</h3>
                 <div className="rounded-xl border border-border divide-y divide-border bg-surface">
-                  <SettingRow title="Nouveau poste m�tier" description="Disponible imm�diatement dans la liste d�roulante des ouvriers.">
+                  <SettingRow title="Nouveau poste métier" description="Disponible immédiatement dans la liste déroulante des ouvriers.">
                     <form
                       className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
                       onSubmit={(e) => {
@@ -586,13 +586,13 @@ export default function AdminView({
           {activeTab === 'esp32' && (
             <div className="space-y-5 max-w-4xl">
               <div>
-                <h2 className="text-lg font-bold m-0">Nouds ESP32 &amp; Diagnostic Mat�riel</h2>
+                <h2 className="text-lg font-bold m-0">Nœuds ESP32 &amp; Diagnostic Matériel</h2>
                 <p className="text-xs text-muted mt-1 m-0">
-                  Associez les passerelles aux ateliers et surveillez leur disponibilit� (Uptime 24h &amp; coupures).
+                  Associez les passerelles aux ateliers et surveillez leur disponibilité (Uptime 24h &amp; coupures).
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-surface">
-                <SettingRow title="Ajouter un noud ESP32" description="Associez un identifiant de passerelle � une zone de d�tection.">
+                <SettingRow title="Ajouter un nœud ESP32" description="Associez un identifiant de passerelle à une zone de détection.">
                   <form
                     className="flex flex-wrap items-center gap-2"
                     onSubmit={(e) => {
@@ -673,7 +673,7 @@ export default function AdminView({
               <div>
                 <h2 className="text-lg font-bold m-0">Badges BLE</h2>
                 <p className="text-xs text-muted mt-1 m-0">
-                  Associez chaque balise Bluetooth � un ouvrier et suivez le niveau de batterie.
+                  Associez chaque balise Bluetooth à un ouvrier et suivez le niveau de batterie.
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-surface">
@@ -727,7 +727,7 @@ export default function AdminView({
                     {badgesPage.pagedItems.map((b) => (
                       <tr key={b.id}>
                         <td><code>{b.mac_address}</code></td>
-                        <td>{b.nom_complet || 'Non assign�'}</td>
+                        <td>{b.nom_complet || 'Non assigné'}</td>
                         <td>{b.niveau_batterie != null ? `${b.niveau_batterie}%` : '-'}</td>
                         <td>
                           <button className="btn btn-outline p-1.5 text-danger" onClick={() => handleAction(() => apiFetch(`/badges/${b.id}`, { method: 'DELETE' }))}>
@@ -747,14 +747,14 @@ export default function AdminView({
           {activeTab === 'habilitations' && (
             <div className="space-y-5 max-w-4xl">
               <div>
-                <h2 className="text-lg font-bold m-0">Habilitations par Zone (S�curit� HSE)</h2>
+                <h2 className="text-lg font-bold m-0">Habilitations par Zone (Sécurité HSE)</h2>
                 <p className="text-xs text-muted mt-1 m-0">
-                  D�finissez les ouvriers autoris�s dans les zones restreintes ou dangereuses (alerte imm�diate si les habilitations requises manquent).
+                  Définissez les ouvriers autorisés dans les zones restreintes ou dangereuses (alerte immédiate si les habilitations requises manquent).
                 </p>
               </div>
               {restrictedZones.length === 0 ? (
                 <div className="rounded-xl border border-border p-4 text-xs text-muted bg-surface">
-                  Aucune zone Restreinte ou Danger configur�e pour le moment.
+                  Aucune zone Restreinte ou Danger configurée pour le moment.
                 </div>
               ) : (
                 <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
@@ -814,14 +814,14 @@ export default function AdminView({
             </div>
           )}
 
-          {/* 6. R�GLES D'ALERTES & CANAUX */}
+          {/* 6. RÈGLES D'ALERTES & CANAUX */}
           {activeTab === 'regles' && (
             <div className="space-y-5 max-w-3xl">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-bold m-0">R�gles d&apos;Alertes &amp; Canaux</h2>
+                  <h2 className="text-lg font-bold m-0">Règles d&apos;Alertes &amp; Canaux</h2>
                   <p className="text-xs text-muted mt-1 m-0">
-                    Pr�vention active et routage multicanal (Email / WhatsApp).
+                    Prévention active et routage multicanal (Email / WhatsApp).
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -833,8 +833,8 @@ export default function AdminView({
                         const res = await apiFetch('/settings/alert-rules/test', { method: 'POST' });
                         setMessage(
                           res.channels?.length
-                            ? `Test envoy� via : ${res.channels.join(', ')}`
-                            : 'Aucun canal Email/WhatsApp activ� pour le test.'
+                            ? `Test envoyé via : ${res.channels.join(', ')}`
+                            : 'Aucun canal Email/WhatsApp activé pour le test.'
                         );
                       })
                     }
@@ -853,15 +853,15 @@ export default function AdminView({
                       )
                     }
                   >
-                    Enregistrer les r�gles
+                    Enregistrer les règles
                   </button>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-sm font-bold m-0">R�gles intelligentes</h3>
+                <h3 className="text-sm font-bold m-0">Règles intelligentes</h3>
                 <div className="rounded-xl border border-border divide-y divide-border bg-surface">
-                  <SettingRow title="Travailleur isol�" description="Alerte si un seul ouvrier reste dans une zone restreinte ou dangereuse.">
+                  <SettingRow title="Travailleur isolé" description="Alerte si un seul ouvrier reste dans une zone restreinte ou dangereuse.">
                     <div className="flex items-center gap-2 text-xs">
                       <input
                         className="input w-20 text-xs"
@@ -879,7 +879,7 @@ export default function AdminView({
                       />
                     </div>
                   </SettingRow>
-                  <SettingRow title="Acc�s hors horaires" description="Alerte hors des plages de travail ou le week-end.">
+                  <SettingRow title="Accès hors horaires" description="Alerte hors des plages de travail ou le week-end.">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <input
                         className="input w-16 text-xs"
@@ -932,7 +932,7 @@ export default function AdminView({
                       />
                     </div>
                   </SettingRow>
-                  <SettingRow title="Badge pos� (RSSI stable)" description="D�tecte un signal anormalement stable, par exemple un badge pos� sur une table.">
+                  <SettingRow title="Badge posé (RSSI stable)" description="Détecte un signal anormalement stable, par exemple un badge posé sur une table.">
                     <div className="flex items-center gap-2 text-xs">
                       <input
                         className="input w-20 text-xs"
@@ -956,7 +956,7 @@ export default function AdminView({
               <div className="space-y-2">
                 <h3 className="text-sm font-bold m-0">Canaux Email &amp; WhatsApp</h3>
                 <div className="rounded-xl border border-border divide-y divide-border bg-surface">
-                  <SettingRow title={<span className="inline-flex items-center gap-1.5"><Mail size={14} color="#2563eb" /> Notifications Email</span>} description="Destinataires s�par�s par des virgules.">
+                  <SettingRow title={<span className="inline-flex items-center gap-1.5"><Mail size={14} color="#2563eb" /> Notifications Email</span>} description="Destinataires séparés par des virgules.">
                     <input
                       className="input text-xs w-full sm:w-56"
                       placeholder="hse@usine.ma, chef@usine.ma"
@@ -969,7 +969,7 @@ export default function AdminView({
                       onChange={(e) => setAlertRules((r) => ({ ...r, emailEnabled: e.target.checked }))}
                     />
                   </SettingRow>
-                  <SettingRow title={<span className="inline-flex items-center gap-1.5"><MessageSquare size={14} color="#059669" /> Notifications WhatsApp</span>} description="Num�ros et URL webhook optionnelle.">
+                  <SettingRow title={<span className="inline-flex items-center gap-1.5"><MessageSquare size={14} color="#059669" /> Notifications WhatsApp</span>} description="Numéros et URL webhook optionnelle.">
                     <input
                       className="input text-xs w-full sm:w-36"
                       placeholder="+212600000000"
@@ -999,13 +999,13 @@ export default function AdminView({
               <div>
                 <h2 className="text-lg font-bold m-0">Notifications de changement de salle</h2>
                 <p className="text-xs text-muted mt-1 m-0">
-                  Activez ou d�sactivez les alertes globalement ou individuellement par ouvrier.
+                  Activez ou désactivez les alertes globalement ou individuellement par ouvrier.
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-surface">
                 <SettingRow
                   title="Notifications globales"
-                  description={`�tat actuel : ${notificationsEnabled ? 'Activ�' : 'D�sactiv�'}`}
+                  description={`État actuel : ${notificationsEnabled ? 'Activé' : 'Désactivé'}`}
                 >
                   <button
                     className="switch-btn"
@@ -1075,7 +1075,7 @@ export default function AdminView({
               <div>
                 <h2 className="text-lg font-bold m-0">Rapports PDF &amp; Planificateur</h2>
                 <p className="text-xs text-muted mt-1 m-0">
-                  Automatisez les synth�ses de la direction et r�glez la fr�quence de sauvegarde en base.
+                  Automatisez les synthèses de la direction et réglez la fréquence de sauvegarde en base.
                 </p>
               </div>
 
@@ -1089,7 +1089,7 @@ export default function AdminView({
                       onClick={() =>
                         handleAction(async () => {
                           const res = await apiFetch('/settings/scheduled-report/send-now', { method: 'POST' });
-                        setMessage(res?.sent ? `Rapport envoy� � : ${res.recipients}` : (res?.reason || 'Veuillez renseigner un destinataire.'));
+                        setMessage(res?.sent ? `Rapport envoyé à : ${res.recipients}` : (res?.reason || 'Veuillez renseigner un destinataire.'));
                         })
                       }
                     >
@@ -1112,14 +1112,14 @@ export default function AdminView({
                   </div>
                 </div>
                 <div className="rounded-xl border border-border divide-y divide-border bg-surface">
-                  <SettingRow title="Envoi automatique" description="Active l'envoi planifi� vers la direction.">
+                  <SettingRow title="Envoi automatique" description="Active l'envoi planifié vers la direction.">
                     <input
                       type="checkbox"
                       checked={Boolean(scheduledReport.enabled)}
                       onChange={(e) => setScheduledReport((s) => ({ ...s, enabled: e.target.checked }))}
                     />
                   </SettingRow>
-                  <SettingRow title="Fr�quence &amp; heure" description="Quotidien chaque soir ou hebdomadaire le lundi.">
+                  <SettingRow title="Fréquence &amp; heure" description="Quotidien chaque soir ou hebdomadaire le lundi.">
                     <select
                       className="select text-xs"
                       value={scheduledReport.frequency}
@@ -1138,7 +1138,7 @@ export default function AdminView({
                     />
                     <span className="text-xs text-muted">h00</span>
                   </SettingRow>
-                  <SettingRow title="Destinataires" description="Adresses email s�par�es par des virgules.">
+                  <SettingRow title="Destinataires" description="Adresses email séparées par des virgules.">
                     <input
                       className="input text-xs w-full sm:w-64"
                       placeholder="dg@usine.ma, dt@usine.ma"
@@ -1209,7 +1209,7 @@ export default function AdminView({
               <div>
                 <h2 className="text-lg font-bold m-0">Utilisateurs &amp; Marque Blanche</h2>
                 <p className="text-xs text-muted mt-1 m-0">
-                  G�rez les comptes d&apos;acc�s par r�le et personnalisez le sigle de l&apos;entreprise.
+                  Gérez les comptes d&apos;accès par rôle et personnalisez le sigle de l&apos;entreprise.
                 </p>
               </div>
 
@@ -1253,7 +1253,7 @@ export default function AdminView({
                           onPreviewPrimaryColor?.(color);
                         }}
                         className="w-7 h-7 p-0 border border-border rounded cursor-pointer"
-                        title="Couleur personnalis�e"
+                        title="Couleur personnalisée"
                       />
                     </div>
                     <button className="btn text-xs w-full sm:w-auto" type="submit">Enregistrer</button>
@@ -1261,7 +1261,7 @@ export default function AdminView({
                 </SettingRow>
                 )}
 
-                <SettingRow title="Cr�er un compte utilisateur" description="Attribuez un r�le m�tier (et une zone pour un Chef d'�quipe).">
+                <SettingRow title="Créer un compte utilisateur" description="Attribuez un rôle métier (et une zone pour un Chef d'équipe).">
                   <form
                     className="flex flex-wrap items-center gap-2 w-full sm:w-auto"
                     onSubmit={(e) => {
@@ -1302,7 +1302,7 @@ export default function AdminView({
                         ))}
                       </select>
                     )}
-                    <button className="btn text-xs w-full sm:w-auto" type="submit">Cr�er</button>
+                    <button className="btn text-xs w-full sm:w-auto" type="submit">Créer</button>
                   </form>
                 </SettingRow>
               </div>
@@ -1310,7 +1310,7 @@ export default function AdminView({
               <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
                 <table>
                   <thead>
-                    <tr><th>Utilisateur</th><th>R�le</th><th>Atelier assign�</th><th>Cr�� le</th><th>Action</th></tr>
+                    <tr><th>Utilisateur</th><th>Rôle</th><th>Atelier assigné</th><th>Créé le</th><th>Action</th></tr>
                   </thead>
                   <tbody>
                     {usersPage.pagedItems.map((u) => (
@@ -1337,12 +1337,12 @@ export default function AdminView({
                 <Pagination page={usersPage.page} totalPages={usersPage.totalPages} totalItems={usersPage.totalItems} onPageChange={usersPage.setPage} />
               </div>
 
-              {/* R�les & Dispositions visuelles */}
+              {/* Rôles & Dispositions visuelles */}
               <div className="space-y-3 pt-2">
                 <div>
-                  <h3 className="text-sm font-bold m-0">R�les &amp; Dispositions visuelles</h3>
+                  <h3 className="text-sm font-bold m-0">Rôles &amp; Dispositions visuelles</h3>
                   <p className="text-xs text-muted mt-0.5 m-0">
-              Cr�ez ou modifiez les r�les et choisissez la disposition d&apos;interface adapt�e � chaque m�tier.
+              Créez ou modifiez les rôles et choisissez la disposition d&apos;interface adaptée à chaque métier.
                   </p>
                 </div>
 
@@ -1389,7 +1389,7 @@ export default function AdminView({
                       />
                       <input
                         className="input text-xs w-full sm:w-44"
-                        placeholder="Libell� (ex: Responsable HSE)"
+                        placeholder="Libellé (ex: Responsable HSE)"
                         value={roleForm.label}
                         onChange={(e) => setRoleForm((f) => ({ ...f, label: e.target.value }))}
                         required
@@ -1408,10 +1408,10 @@ export default function AdminView({
                         value={roleForm.default_tab}
                         onChange={(e) => setRoleForm((f) => ({ ...f, default_tab: e.target.value }))}
                       >
-                        <option value="live">Accueil : Temps R�el</option>
+                        <option value="live">Accueil : Temps Réel</option>
                         <option value="analytics">Accueil : Analytics</option>
                         <option value="history">Accueil : Historique</option>
-                        <option value="map_editor">Accueil : �diteur Plan</option>
+                        <option value="map_editor">Accueil : Éditeur Plan</option>
                         <option value="admin">Accueil : Administration</option>
                       </select>
                     </div>
@@ -1419,8 +1419,8 @@ export default function AdminView({
                     <div className="flex flex-wrap items-center gap-3 text-xs">
                       <span className="text-muted font-semibold">Onglets :</span>
                       {[
-                        ['live', 'Temps R�el'],
-                        ['map_editor', '�diteur Plan'],
+                        ['live', 'Temps Réel'],
+                        ['map_editor', 'Éditeur Plan'],
                         ['analytics', 'Analytics'],
                         ['history', 'Historique'],
                         ['admin', 'Admin'],
@@ -1447,11 +1447,11 @@ export default function AdminView({
                       <div className="flex flex-wrap items-center gap-3 text-xs">
                         <label className="inline-flex items-center gap-1 cursor-pointer">
                           <input type="checkbox" checked={roleForm.can_edit_map} onChange={(e) => setRoleForm((f) => ({ ...f, can_edit_map: e.target.checked }))} />
-                          �diter plan
+                          Éditer plan
                         </label>
                         <label className="inline-flex items-center gap-1 cursor-pointer">
                           <input type="checkbox" checked={roleForm.can_manage_tech} onChange={(e) => setRoleForm((f) => ({ ...f, can_manage_tech: e.target.checked }))} />
-                          G�rer IoT
+                          Gérer IoT
                         </label>
                         <label className="inline-flex items-center gap-1 cursor-pointer">
                           <input type="checkbox" checked={roleForm.show_tech_diag} onChange={(e) => setRoleForm((f) => ({ ...f, show_tech_diag: e.target.checked }))} />
@@ -1459,7 +1459,7 @@ export default function AdminView({
                         </label>
                         <label className="inline-flex items-center gap-1 cursor-pointer">
                           <input type="checkbox" checked={roleForm.can_manage_users} onChange={(e) => setRoleForm((f) => ({ ...f, can_manage_users: e.target.checked }))} />
-                          G�rer comptes
+                          Gérer comptes
                         </label>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1486,7 +1486,7 @@ export default function AdminView({
                           </button>
                         )}
                         <button className="btn text-xs" type="submit">
-                          {editingRoleCode ? 'Mettre � jour le r�le' : 'Ajouter le r�le'}
+                          {editingRoleCode ? 'Mettre à jour le rôle' : 'Ajouter le rôle'}
                         </button>
                       </div>
                     </div>
@@ -1496,7 +1496,7 @@ export default function AdminView({
                 <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
                   <table>
                     <thead>
-                      <tr><th>R�le</th><th>Disposition</th><th>Accueil</th><th>Actions</th></tr>
+                      <tr><th>Rôle</th><th>Disposition</th><th>Accueil</th><th>Actions</th></tr>
                     </thead>
                     <tbody>
                       {roles.map((r) => (
@@ -1516,7 +1516,7 @@ export default function AdminView({
                             <button
                               type="button"
                               className="btn btn-outline p-1.5"
-                              title="�diter"
+                              title="Éditer"
                               onClick={() => {
                                 setEditingRoleCode(r.code);
                                 setRoleForm({
@@ -1563,7 +1563,7 @@ export default function AdminView({
                 <div>
                   <h2 className="text-lg font-bold m-0">Supervision Super Admin - Audit &amp; Logs</h2>
                   <p className="text-xs text-muted mt-1 m-0">
-                    Activit�s de tous les comptes et erreurs applicatives (Node API, MQTT, Frontend).
+                    Activités de tous les comptes et erreurs applicatives (Node API, MQTT, Frontend).
                   </p>
                 </div>
                 <button
@@ -1587,7 +1587,7 @@ export default function AdminView({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="rounded-xl border border-border bg-surface p-3">
-                <div className="text-xs text-muted">Activit�s r�centes</div>
+                <div className="text-xs text-muted">Activités récentes</div>
                   <div className="text-xl font-bold mono-num mt-0.5">{auditLogs.length}</div>
                 </div>
                 <div className="rounded-xl border border-border bg-surface p-3">
@@ -1599,14 +1599,14 @@ export default function AdminView({
                   <div className="text-xl font-bold mono-num mt-0.5">{users.length}</div>
                 </div>
                 <div className="rounded-xl border border-border bg-surface p-3">
-                  <div className="text-xs text-muted">Nouds ESP32</div>
+                  <div className="text-xs text-muted">Nœuds ESP32</div>
                   <div className="text-xl font-bold mono-num mt-0.5">{nodes.length}</div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
-                  <h3 className="text-sm font-bold m-0 mb-2">Activit�s des comptes</h3>
+                  <h3 className="text-sm font-bold m-0 mb-2">Activités des comptes</h3>
                   <table>
                     <thead>
                       <tr><th>Compte</th><th>Action</th><th>Cible</th><th>Date</th></tr>
@@ -1621,7 +1621,7 @@ export default function AdminView({
                         </tr>
                       ))}
                       {auditLogs.length === 0 && (
-                      <tr><td colSpan={4} className="text-center text-xs text-muted">Aucune activit� enregistr�e.</td></tr>
+                      <tr><td colSpan={4} className="text-center text-xs text-muted">Aucune activité enregistrée.</td></tr>
                       )}
                     </tbody>
                   </table>
@@ -1629,7 +1629,7 @@ export default function AdminView({
                 </div>
 
                 <div className="table-wrap rounded-xl border border-border p-3 bg-surface">
-                  <h3 className="text-sm font-bold m-0 mb-2">Erreurs &amp; Logs syst�me</h3>
+                  <h3 className="text-sm font-bold m-0 mb-2">Erreurs &amp; Logs système</h3>
                   <table>
                     <thead>
                       <tr><th>Source</th><th>Niveau</th><th>Message</th><th>Date</th></tr>
@@ -1644,7 +1644,7 @@ export default function AdminView({
                         </tr>
                       ))}
                       {appLogs.length === 0 && (
-                      <tr><td colSpan={4} className="text-center text-xs text-muted">Aucune erreur enregistr�e.</td></tr>
+                      <tr><td colSpan={4} className="text-center text-xs text-muted">Aucune erreur enregistrée.</td></tr>
                       )}
                     </tbody>
                   </table>
@@ -1658,5 +1658,4 @@ export default function AdminView({
     </div>
   );
 }
-
 
