@@ -383,7 +383,14 @@
     width: 76px !important;
     padding: 0.75rem 0.5rem !important;
     align-items: center !important;
-    overflow-x: hidden !important;
+    overflow: visible !important;
+  }
+  .app-shell[data-sidebar-open="false"] .navbar .notif-dropdown {
+    left: 100% !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: 0 !important;
+    margin-left: 0.5rem !important;
   }
   .app-shell[data-sidebar-open="false"] .navbar .tab-text,
   .app-shell[data-sidebar-open="false"] .navbar .brand > :not(.brand-icon),
