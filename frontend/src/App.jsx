@@ -329,7 +329,7 @@ export default function App() {
               onClick={() => { setNotifOpen((v) => !v); setUnreadCount(0); }}
               title={notificationsEnabled ? 'Notifications actives' : 'Notifications désactivées'}
             >
-              <Bell size={15} color={notificationsEnabled ? 'currentColor' : '#94a3b8'} />{sidebarOpen && <span style={{ marginLeft: '0.4rem' }}>Notifications</span>}
+              <Bell size={15} color={notificationsEnabled ? 'currentColor' : '#94a3b8'} />
             </button>
             {unreadCount > 0 && <span className="notif-count">{unreadCount}</span>}
 
