@@ -374,14 +374,26 @@ export default function App() {
       <main>
         {!profileWorker && (
           <div className="page-heading mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight m-0 text-text">
-                {pageMeta.title}
-              </h1>
+            <div className="flex items-start gap-3">
+              <button
+                type="button"
+                className="btn btn-outline mt-1"
+                style={{ padding: '0.45rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem' }}
+                onClick={() => setSidebarOpen((v) => !v)}
+                title={sidebarOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+              >
+                <Menu size={16} />
+                <span className="hidden sm:inline">Menu</span>
+              </button>
+              <div>
+                <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight m-0 text-text">
+                  {pageMeta.title}
+                </h1>
                 <p className="page-description">{pageMeta.description}</p>
-              <p className="text-xs text-muted mt-1 m-0">
-                {stats.presents_maintenant ?? liveWorkers.filter((w) => w.statut === 'present').length} ouvriers en poste • {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32 actives
-              </p>
+                <p className="text-xs text-muted mt-1 m-0">
+                  {stats.presents_maintenant ?? liveWorkers.filter((w) => w.statut === 'present').length} ouvriers en poste • {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32 actives
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-1.5 text-xs">
               <span className="role-badge">
