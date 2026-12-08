@@ -1,68 +1,90 @@
-# Plan d'amelioration du design — IoT Usine Tracking
-
-Analyse basee sur la demo GitHub Pages observee en viewport desktop 1440 x 1000. Les donnees affichees sont simulees.
+# Plan d’application de la refonte UI — IoT Usine Tracking
 
 ## Objectif
 
-Conserver l'identite actuelle (fond clair, accent orange, cartes et icones coherentes) et rendre les parcours plus rapides a lire. Ce plan porte uniquement sur la presentation et l'ergonomie visuelle.
+Intégrer les maquettes Stitch et leur design system dans l’application React existante, en modernisant l’interface sans remplacer les règles métier, les données, les API, les WebSocket ou les contrôles d’accès.
 
-## Phase 1 — Temps reel : clarifier la carte
+## Sources de conception
 
-- Garder la carte au centre, les filtres a gauche et les indicateurs a droite.
-- Augmenter la lisibilite des noms et marqueurs sur le plan; ajuster le niveau de zoom initial pour afficher clairement les zones utiles.
-- Regrouper les commandes de la carte en deux lignes maximum et separer visuellement les modes d'affichage des actions de simulation.
-- Rendre les alertes plus faciles a reperer avec une icone, un libelle court et une couleur coherente avec la gravite.
+Le dossier Stitch fournit six écrans HTML et un guide de design system : temps réel, analytics, historique, éditeur de plan, fiche ouvrier et administration/marque.
 
-**Resultat attendu :** en un coup d'oeil, l'utilisateur distingue une personne, sa zone, les alertes et l'etat des passerelles.
+Le mode Andon n’a pas de maquette dédiée. Son adaptation s’appuie sur la variante sombre décrite dans le guide et sur les comportements déjà présents dans `AndonTvView.jsx`.
 
-## Phase 2 — Analytics : hierarchiser les indicateurs
+Les fichiers HTML utilisent Tailwind par CDN et des polices Google. Ils servent de références visuelles ; le code ne doit pas être copié tel quel dans l’application. Les styles seront intégrés au CSS/Tailwind déjà compilé par Vite. Le dossier `components/` mentionné par le guide n’est pas fourni.
 
-- Conserver les quatre KPI principaux en haut.
-- Presenter ensuite la comparaison des equipes, puis la repartition par zone et l'activite horaire.
-- Deplacer les flux, durees par zone, pointage et journal d'activite dans des sections secondaires clairement titrees ou repliables.
-- Garder les filtres de date proches des graphiques qu'ils controlent.
+## Correspondance des écrans et composants
 
-**Resultat attendu :** les indicateurs essentiels sont visibles rapidement; les details restent accessibles sans former un long mur de tableaux.
+| Écran Stitch | Composant actuel | Intégration prévue |
+|---|---|---|
+| Supervision en temps réel | `LiveView.jsx`, `FactoryMap.jsx` | Reprendre la hiérarchie KPI, alertes, carte et liste live sans changer le flux temps réel. |
+| Analytics et performance équipes | `AnalyticsView.jsx` | Appliquer la grille de KPI, comparaisons de shifts et graphiques. |
+| Historique des déplacements | `HistoryView.jsx` | Clarifier filtres, tableau, pagination et exports. |
+| Éditeur du plan d’usine | `MapEditorView.jsx`, `FactoryMap.jsx` | Reprendre les panneaux d’outils et de versions en conservant l’édition et la sauvegarde du plan. |
+| Fiche ouvrier | `WorkerProfileView.jsx` | Structurer identité, présence, habilitations, temps par zone et historique. |
+| Administration et marque | `AdminView.jsx` | Organiser zones, utilisateurs, paramètres et aperçu de marque en gardant les formulaires/API. |
+| Mode Andon | `AndonTvView.jsx` | Vue sombre haute visibilité dérivée du guide, sans ajouter de navigation de bureau. |
 
-## Phase 3 — Administration : mieux utiliser l'espace
+La navigation commune reste dans `App.jsx`. Les onglets affichés doivent continuer à respecter les permissions de `roleConfig.js`.
 
-- Conserver le menu lateral par themes, qui facilite le reperage.
-- Elargir les formulaires et listes quand leur contenu le permet afin de reduire le grand espace vide a droite.
-- Regrouper les champs lies dans des sections courtes avec un titre et une action principale visible.
-- Garder les listes longues dans des tableaux avec recherche et pagination coherentes.
-- La couleur choisie doit previsualiser le theme immediatement, puis rester appliquee apres Enregistrer et lors du rechargement de la configuration.
+## Direction visuelle
 
-**Resultat attendu :** chaque section utilise mieux la largeur desktop et les actions principales se reperent sans parcourir toute la page.
+- Fond clair chaud, cartes aérées, bordures discrètes et angles cohérents dans les vues de gestion.
+- Orange de marque comme accent, relié à la variable CSS `--primary` pour que la personnalisation choisie dans l’administration continue de s’appliquer.
+- Rouge réservé aux dangers et alertes critiques ; états de présence, avertissement et passerelles identifiés par couleur, icône et libellé.
+- Typographie prévue par Stitch : Wix Madefor Display pour les titres, Instrument Sans pour les textes et Spline Sans Mono pour les identifiants/horodatages. Vérifier le chargement et les replis avant remplacement des polices actuelles.
+- Navigation latérale de 240 px sur grand écran, repliée sous 1024 px. Les vues étroites passent en grille empilée.
+- Les styles sont centralisés dans les tokens/CSS du projet ; aucune dépendance Tailwind CDN n’est ajoutée.
 
-## Phase 4 — Mode Andon : lecture a distance
+## Adaptation du mode Andon
 
-- Garder le fond sombre, les KPI visibles et la bande d'alerte rouge.
-- Agrandir les textes secondaires, les noms d'ouvriers et les compteurs pour une lecture sur un ecran d'atelier.
-- Donner aux zones en danger ou avec alerte une distinction visuelle immediatement perceptible.
-- Eviter que les couleurs soient le seul moyen de comprendre un etat; ajouter un libelle ou une icone.
+La première adaptation garde les données et actions existantes : présence, absences/hors zone, alertes HSE et règles, passerelles ESP32, répartition par zone, horloge, plein écran et sortie.
 
-**Resultat attendu :** l'etat de l'usine et l'alerte prioritaire sont lisibles a distance.
+- Palette sombre issue du thème Andon du guide, avec accent de marque dynamique.
+- En-tête lisible à distance avec sigle de marque, indication de supervision, date/heure et contrôles.
+- Quatre KPI avec chiffres tabulaires et libellés explicites.
+- Bannière d’alerte rouge visible uniquement lorsqu’une alerte est active ; avertissements de règle différenciés.
+- Cartes de zones avec type de zone, nombre d’ouvriers et noms assez grands pour un écran mural.
+- Grille de trois colonnes sur grand écran, deux sur largeur intermédiaire et une sur mobile.
+- Contraste, icône et texte accompagnent chaque état : la couleur seule ne porte pas l’information.
+- Le bouton plein écran reflète aussi les sorties clavier/navigateur, notamment Échap.
 
-## Phase 5 — Cohérence des autres vues
+## Ordre de réalisation
 
-- Garder la structure claire de l'editeur du plan : outils a gauche, canvas a droite, versions en dessous.
-- Verifier que les libelles sur le canvas restent lisibles aux niveaux de zoom courants.
-- Conserver la simplicite de l'historique : filtres et exports au-dessus du tableau, colonnes faciles a scanner.
-- Garder la fiche ouvrier en trois temps : identite et etat, temps passe par zone, historique detaille.
+### Phase 1 — Socle visuel
 
-## Ordre de realisation
+1. Convertir la palette, les espacements, rayons et niveaux de texte en variables/utilitaires du projet.
+2. Choisir et charger les polices sans intégrer le runtime Tailwind CDN.
+3. Créer ou harmoniser les composants partagés : navigation, boutons, cartes, badges, champs et alertes.
 
-1. Temps reel et lisibilite de la carte.
-2. Hierarchie et longueur d'Analytics.
-3. Mise en page des sections d'Administration.
-4. Taille des textes et alertes du mode Andon.
-5. Passe de coherence sur l'editeur, l'historique et la fiche ouvrier.
+### Phase 2 — Mode Andon
 
-## Verification visuelle
+Adapter et valider `AndonTvView.jsx` en premier, car c’est la demande immédiate et sa variante sombre est définie dans le guide.
 
-Apres chaque phase, comparer les ecrans en desktop 1440 x 1000 et en fenetre plus etroite. Verifier la lisibilite des textes, l'absence de debordement, la visibilite des alertes et le maintien d'une navigation claire entre les pages.
+### Phase 3 — Parcours opérationnels
 
-## Etat
+1. Temps réel et carte.
+2. Analytics et comparaison des équipes.
+3. Historique et exports.
+4. Éditeur de plan et gestion des versions.
+5. Fiche ouvrier.
 
-Le plan visuel reste a realiser pour les autres pages. Le selecteur de couleur previsualise maintenant le theme et la configuration demo conserve la couleur apres Enregistrer.
+Chaque étape réutilise les composants partagés et conserve les API/actions actuelles.
 
+### Phase 4 — Administration et navigation
+
+1. Appliquer le design Stitch à l’administration et à la marque.
+2. Vérifier l’aperçu immédiat et la persistance de la couleur personnalisée.
+3. Déployer la navigation latérale dans le shell commun en conservant les droits par rôle.
+
+### Phase 5 — Vérification et livraison
+
+- Vérifier les vues en desktop (1920×1080 et 1440×900), puis tablette et mobile.
+- Contrôler les alertes normales/critiques, listes vides, textes longs, permissions et état de chargement.
+- Vérifier que les contrastes et textes restent lisibles à distance en mode Andon.
+- Lancer le build Vite et suivre le workflow GitHub Pages. Le déploiement Oracle est suivi séparément.
+
+## État d’avancement
+
+- Sources Stitch et correspondance des écrans : inventoriées.
+- Adaptation visuelle du mode Andon : première passe réalisée ; validation en cours.
+- Autres vues et navigation commune : à intégrer selon l’ordre des phases ci-dessus.
