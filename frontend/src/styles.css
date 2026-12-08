@@ -399,6 +399,8 @@
 .app-shell[data-sidebar-open="false"] .navbar .btn {
   justify-content: center !important;
   padding: 0.55rem !important;
+  font-size: 0 !important;
+  gap: 0 !important;
 }
 
 @layer components {
