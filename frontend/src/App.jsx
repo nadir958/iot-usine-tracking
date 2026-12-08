@@ -79,10 +79,10 @@ export default function App() {
       id,
       critical: isCritical,
       title: nonHabilite
-        ? `? ACC�S NON HABILIT� : ${worker.nom_complet}`
+        ? `? ACCÈS NON HABILITÉ : ${worker.nom_complet}`
         : isCritical
         ? `? ALERTE ZONE DANGER : ${worker.nom_complet}`
-        : `${worker.nom_complet} a chang� de salle`,
+        : `${worker.nom_complet} a changé de salle`,
       detail: `${worker.zone_nom || 'Hors zone'}  ${newZoneName}`,
       time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
     };
@@ -296,17 +296,17 @@ export default function App() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
-          {/* Bouton Mode �cran TV Atelier (Andon) */}
+          {/* Bouton Mode Écran TV Atelier (Andon) */}
           <button
             className="btn btn-outline"
             style={{ padding: '0.4rem 0.55rem', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem' }}
             onClick={() => setAndonMode(true)}
-            title="Mode �cran TV Atelier (Andon)"
+            title="Mode Écran TV Atelier (Andon)"
           >
             <Tv size={15} color="var(--primary)" /> <span className="hidden xl:inline">TV Andon</span>
           </button>
 
-          {/* Bouton Th�me Clair / Sombre (d�sactiv� temporairement) */}
+          {/* Bouton Thème Clair / Sombre (désactivé temporairement) */}
           {DARK_MODE_ENABLED && (
             <button
               className="btn btn-outline"
@@ -324,7 +324,7 @@ export default function App() {
               className="btn btn-outline"
               style={{ padding: '0.42rem 0.6rem', display: 'flex', alignItems: 'center' }}
               onClick={() => { setNotifOpen((v) => !v); setUnreadCount(0); }}
-              title={notificationsEnabled ? 'Notifications actives' : 'Notifications d�sactiv�es'}
+              title={notificationsEnabled ? 'Notifications actives' : 'Notifications désactivées'}
             >
               <Bell size={15} color={notificationsEnabled ? 'currentColor' : '#94a3b8'} />
             </button>
@@ -339,7 +339,7 @@ export default function App() {
                   </span>
                 </div>
                 {notifications.length === 0 ? (
-                  <p style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Aucun changement de salle r�cent.</p>
+                  <p style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Aucun changement de salle récent.</p>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {notifications.map((n) => (
@@ -480,7 +480,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Barre de statut & urgence en bas (masqu�e pour le moment)
+      {/* Barre de statut & urgence en bas (masquée pour le moment)
       <footer className="status-footer">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <span className={`badge ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
@@ -502,14 +502,14 @@ export default function App() {
           className="badge badge-danger"
           style={{ border: '1px solid #ef4444', cursor: 'pointer', padding: '0.35rem 0.7rem' }}
           onClick={() => setMusteringOpen(true)}
-          title="Mode �vacuation / Appel d'urgence (Mustering)"
+          title="Mode Évacuation / Appel d'urgence (Mustering)"
         >
           <ShieldAlert size={14} /> <span>Urgence</span>
         </button>
       </footer>
       */}
 
-      {/* Toasts temps r�el */}
+      {/* Toasts temps réel */}
       <div className="toast-stack">
         <AnimatePresence>
           {toasts.map((t) => (
@@ -539,14 +539,14 @@ export default function App() {
         </AnimatePresence>
       </div>
 
-      {/* Modal Mode �vacuation / Urgence (Mustering) */}
+      {/* Modal Mode Évacuation / Urgence (Mustering) */}
       {musteringOpen && (
         <div className="popup-backdrop" onClick={() => setMusteringOpen(false)}>
           <div className="popup-card" style={{ maxWidth: '620px', maxHeight: '85vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--danger)' }}>
                 <ShieldAlert size={20} />
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Mode �vacuation / Appel d'Urgence</h3>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Mode Évacuation / Appel d'Urgence</h3>
               </div>
               <button className="btn btn-outline" style={{ padding: '0.3rem 0.5rem' }} onClick={() => setMusteringOpen(false)}>
                 <X size={15} />
@@ -560,16 +560,16 @@ export default function App() {
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', background: 'var(--danger-soft)', padding: '0.75rem 1rem', borderRadius: '0.75rem' }}>
                     <div style={{ fontSize: '0.85rem' }}>
-                      <strong>{insideWorkers.length}</strong> personne(s) d�tect�e(s) � l'int�rieur {' '}
-                      <strong style={{ color: 'var(--success)' }}>{checkedCount}</strong> �vacu�e(s) / point�e(s)
+                      <strong>{insideWorkers.length}</strong> personne(s) détectée(s) à l'intérieur {' '}
+                      <strong style={{ color: 'var(--success)' }}>{checkedCount}</strong> évacuée(s) / pointée(s)
                     </div>
                     <button className="btn btn-outline" style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem' }} onClick={() => setEvacuatedIds({})}>
-                      R�initialiser
+                      Réinitialiser
                     </button>
                   </div>
 
                   {insideWorkers.length === 0 ? (
-                    <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucun ouvrier d�tect� � l'int�rieur de l'usine.</p>
+                    <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucun ouvrier détecté à l'intérieur de l'usine.</p>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                       {insideWorkers.map((w) => {
@@ -586,12 +586,12 @@ export default function App() {
                               <div>
                                 <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{w.nom_complet} ({w.matricule})</div>
                                 <div style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>
-                                  Derni�re zone : <strong>{w.zone_nom || 'Inconnue'}</strong>
+                                  Dernière zone : <strong>{w.zone_nom || 'Inconnue'}</strong>
                                 </div>
                               </div>
                             </div>
                             <span className={`badge ${isChecked ? 'badge-success' : 'badge-danger'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                              <CheckCircle2 size={13} /> {isChecked ? '�vacu�' : '� v�rifier'}
+                              <CheckCircle2 size={13} /> {isChecked ? 'évacué' : 'À vérifier'}
                             </span>
                           </div>
                         );
