@@ -376,10 +376,25 @@
   color: #ffffff;
 }
 .app-shell[data-sidebar-open="false"] {
-  grid-template-columns: 1fr !important;
+  grid-template-columns: 76px minmax(0, 1fr) !important;
 }
 .app-shell[data-sidebar-open="false"] .navbar {
+  width: 76px !important;
+  padding: 0.75rem 0.5rem !important;
+  align-items: center !important;
+}
+.app-shell[data-sidebar-open="false"] .navbar .tab-text,
+.app-shell[data-sidebar-open="false"] .navbar .brand span,
+.app-shell[data-sidebar-open="false"] .navbar .sidebar-connection-copy,
+.app-shell[data-sidebar-open="false"] .navbar .sidebar-user-copy,
+.app-shell[data-sidebar-open="false"] .navbar .sidebar-section-label,
+.app-shell[data-sidebar-open="false"] .navbar .btn span {
   display: none !important;
+}
+.app-shell[data-sidebar-open="false"] .navbar .tab-btn,
+.app-shell[data-sidebar-open="false"] .navbar .btn {
+  justify-content: center !important;
+  padding: 0.55rem !important;
 }
 
 @layer components {
