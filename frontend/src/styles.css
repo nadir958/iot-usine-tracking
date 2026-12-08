@@ -410,15 +410,14 @@
     font-size: 0 !important;
     gap: 0 !important;
   }
-  .app-shell[data-sidebar-open="false"][data-layout="command_center"] .navbar .tab-btn.active,
-  .app-shell[data-sidebar-open="false"][data-layout="command_center"] .navbar .tab-btn.active svg {
+  .app-shell[data-sidebar-open="false"] .navbar .tab-btn.active {
+    background: var(--primary) !important;
+    border-color: var(--primary) !important;
+    color: #ffffff !important;
+  }
+  .app-shell[data-sidebar-open="false"] .navbar .tab-btn.active svg {
     color: #ffffff !important;
     stroke: #ffffff !important;
-  }
-  .app-shell[data-sidebar-open="false"]:not([data-layout="command_center"]) .navbar .tab-btn.active,
-  .app-shell[data-sidebar-open="false"]:not([data-layout="command_center"]) .navbar .tab-btn.active svg {
-    color: var(--primary) !important;
-    stroke: var(--primary) !important;
   }
   .app-shell[data-sidebar-open="false"] .navbar .brand {
     justify-content: center !important;
