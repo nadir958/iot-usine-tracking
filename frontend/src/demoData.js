@@ -1,4 +1,4 @@
-// Données simulées pour le mode Démo (GitHub Pages)
+// Donn�es simul�es pour le mode D�mo (GitHub Pages)
 
 const now = Date.now();
 const minsAgo = (m) => new Date(now - m * 60_000).toISOString();
@@ -6,47 +6,48 @@ const minsAgo = (m) => new Date(now - m * 60_000).toISOString();
 const state = {
   zones: [
     { id: 1, nom: 'Atelier Assemblage', description: 'Zone principale de montage', zone_type: 'normale', plan_x: 20, plan_y: 20, plan_w: 420, plan_h: 200 },
-    { id: 2, nom: 'Entrepôt Logistique', description: 'Zone de stockage et expédition', zone_type: 'restreinte', plan_x: 460, plan_y: 20, plan_w: 420, plan_h: 200 },
-    { id: 3, nom: 'Entrée Usine', description: 'Pointeuse et portail d’accès principal', zone_type: 'normale', plan_x: 20, plan_y: 230, plan_w: 145, plan_h: 50 },
+    { id: 2, nom: 'Entrep�t Logistique', description: 'Zone de stockage et exp�dition', zone_type: 'restreinte', plan_x: 460, plan_y: 20, plan_w: 420, plan_h: 200 },
+    { id: 3, nom: 'Entr�e Usine', description: 'Pointeuse et portail d'acc�s principal', zone_type: 'normale', plan_x: 20, plan_y: 230, plan_w: 145, plan_h: 50 },
     { id: 4, nom: 'Couloir / Piste', description: 'Piste principale reliant les ateliers', zone_type: 'normale', plan_x: 175, plan_y: 230, plan_w: 705, plan_h: 50 },
-    { id: 5, nom: 'Atelier Soudure & Usinage', description: 'Zone haute température & soudage', zone_type: 'danger', plan_x: 20, plan_y: 290, plan_w: 420, plan_h: 205 },
-    { id: 6, nom: 'Contrôle Qualité & Maintenance', description: 'Bancs de test et maintenance', zone_type: 'normale', plan_x: 460, plan_y: 290, plan_w: 420, plan_h: 205 },
+    { id: 5, nom: 'Atelier Soudure & Usinage', description: 'Zone haute temp�rature & soudage', zone_type: 'danger', plan_x: 20, plan_y: 290, plan_w: 420, plan_h: 205 },
+    { id: 6, nom: 'Contr�le Qualit� & Maintenance', description: 'Bancs de test et maintenance', zone_type: 'normale', plan_x: 460, plan_y: 290, plan_w: 420, plan_h: 205 },
   ],
   nodes: [
     { id: 1, esp_code: 'esp32_01', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 52, plan_y: 52, uptime_pct: 99.6, offline_minutes: 0, outage_alert: false },
     { id: 2, esp_code: 'esp32_03', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 410, plan_y: 52, uptime_pct: 99.2, offline_minutes: 0, outage_alert: false },
     { id: 3, esp_code: 'esp32_04', zone_id: 1, zone_nom: 'Atelier Assemblage', statut: 'online', plan_x: 230, plan_y: 198, uptime_pct: 98.9, offline_minutes: 0, outage_alert: false },
-    { id: 4, esp_code: 'esp32_02', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', plan_x: 492, plan_y: 52, uptime_pct: 97.8, offline_minutes: 0, outage_alert: false },
-    { id: 5, esp_code: 'esp32_05', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', plan_x: 848, plan_y: 52, uptime_pct: 98.5, offline_minutes: 0, outage_alert: false },
-    { id: 6, esp_code: 'esp32_06', zone_id: 2, zone_nom: 'Entrepôt Logistique', statut: 'online', plan_x: 670, plan_y: 198, uptime_pct: 99.1, offline_minutes: 0, outage_alert: false },
-    { id: 7, esp_code: 'esp32_entree', zone_id: 3, zone_nom: 'Entrée Usine', statut: 'online', plan_x: 135, plan_y: 258, uptime_pct: 99.9, offline_minutes: 0, outage_alert: false },
+    { id: 4, esp_code: 'esp32_02', zone_id: 2, zone_nom: 'Entrep�t Logistique', statut: 'online', plan_x: 492, plan_y: 52, uptime_pct: 97.8, offline_minutes: 0, outage_alert: false },
+    { id: 5, esp_code: 'esp32_05', zone_id: 2, zone_nom: 'Entrep�t Logistique', statut: 'online', plan_x: 848, plan_y: 52, uptime_pct: 98.5, offline_minutes: 0, outage_alert: false },
+    { id: 6, esp_code: 'esp32_06', zone_id: 2, zone_nom: 'Entrep�t Logistique', statut: 'online', plan_x: 670, plan_y: 198, uptime_pct: 99.1, offline_minutes: 0, outage_alert: false },
+    { id: 7, esp_code: 'esp32_entree', zone_id: 3, zone_nom: 'Entr�e Usine', statut: 'online', plan_x: 135, plan_y: 258, uptime_pct: 99.9, offline_minutes: 0, outage_alert: false },
     { id: 8, esp_code: 'esp32_piste_1', zone_id: 4, zone_nom: 'Couloir / Piste', statut: 'online', plan_x: 340, plan_y: 258, uptime_pct: 99.5, offline_minutes: 0, outage_alert: false },
     { id: 9, esp_code: 'esp32_piste_2', zone_id: 4, zone_nom: 'Couloir / Piste', statut: 'online', plan_x: 700, plan_y: 258, uptime_pct: 99.4, offline_minutes: 0, outage_alert: false },
     { id: 10, esp_code: 'esp32_07', zone_id: 5, zone_nom: 'Atelier Soudure & Usinage', statut: 'online', plan_x: 52, plan_y: 325, uptime_pct: 99.3, offline_minutes: 0, outage_alert: false },
     { id: 11, esp_code: 'esp32_08', zone_id: 5, zone_nom: 'Atelier Soudure & Usinage', statut: 'online', plan_x: 410, plan_y: 325, uptime_pct: 98.7, offline_minutes: 0, outage_alert: false },
     { id: 12, esp_code: 'esp32_09', zone_id: 5, zone_nom: 'Atelier Soudure & Usinage', statut: 'online', plan_x: 230, plan_y: 472, uptime_pct: 99.0, offline_minutes: 0, outage_alert: false },
-    { id: 13, esp_code: 'esp32_10', zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', statut: 'online', plan_x: 492, plan_y: 325, uptime_pct: 99.7, offline_minutes: 0, outage_alert: false },
-    { id: 14, esp_code: 'esp32_11', zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', statut: 'online', plan_x: 848, plan_y: 325, uptime_pct: 99.2, offline_minutes: 0, outage_alert: false },
-    { id: 15, esp_code: 'esp32_12', zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', statut: 'online', plan_x: 670, plan_y: 472, uptime_pct: 98.8, offline_minutes: 0, outage_alert: false },
+    { id: 13, esp_code: 'esp32_10', zone_id: 6, zone_nom: 'Contr�le Qualit� & Maintenance', statut: 'online', plan_x: 492, plan_y: 325, uptime_pct: 99.7, offline_minutes: 0, outage_alert: false },
+    { id: 14, esp_code: 'esp32_11', zone_id: 6, zone_nom: 'Contr�le Qualit� & Maintenance', statut: 'online', plan_x: 848, plan_y: 325, uptime_pct: 99.2, offline_minutes: 0, outage_alert: false },
+    { id: 15, esp_code: 'esp32_12', zone_id: 6, zone_nom: 'Contr�le Qualit� & Maintenance', statut: 'online', plan_x: 670, plan_y: 472, uptime_pct: 98.8, offline_minutes: 0, outage_alert: false },
   ],
   ouvriers: [
-    { id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Opérateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
+    { id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Op�rateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
     { id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', poste: 'Magasinier', photo_url: null, notify_on_move: true, actif: true },
-    { id: 3, matricule: 'OUV-003', nom_complet: 'Salma El Idrissi', poste: 'Contrôleur Qualité', photo_url: null, notify_on_move: true, actif: true },
+    { id: 3, matricule: 'OUV-003', nom_complet: 'Salma El Idrissi', poste: 'Contr�leur Qualit�', photo_url: null, notify_on_move: true, actif: true },
     { id: 4, matricule: 'OUV-004', nom_complet: 'Hamza Tazi', poste: 'Soudeur', photo_url: null, notify_on_move: true, actif: true },
-    { id: 5, matricule: 'OUV-005', nom_complet: 'Nadia Berrada', poste: 'Opérateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
+    { id: 5, matricule: 'OUV-005', nom_complet: 'Nadia Berrada', poste: 'Op�rateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
     { id: 6, matricule: 'OUV-006', nom_complet: 'Omar Chraibi', poste: 'Technicien Maintenance', photo_url: null, notify_on_move: true, actif: true },
     { id: 7, matricule: 'OUV-007', nom_complet: 'Rachid Kettani', poste: 'Magasinier', photo_url: null, notify_on_move: true, actif: true },
-    { id: 8, matricule: 'OUV-008', nom_complet: 'Amina Fassi', poste: 'Contrôleur Qualité', photo_url: null, notify_on_move: true, actif: true },
-    { id: 9, matricule: 'OUV-009', nom_complet: 'Mehdi Alaoui', poste: "Chef d'équipe", photo_url: null, notify_on_move: true, actif: true },
+    { id: 8, matricule: 'OUV-008', nom_complet: 'Amina Fassi', poste: 'Contr�leur Qualit�', photo_url: null, notify_on_move: true, actif: true },
+    { id: 9, matricule: 'OUV-009', nom_complet: 'Mehdi Alaoui', poste: "Chef d'�quipe", photo_url: null, notify_on_move: true, actif: true },
     { id: 10, matricule: 'OUV-010', nom_complet: 'Tariq Mansouri', poste: 'Soudeur', photo_url: null, notify_on_move: true, actif: true },
     { id: 11, matricule: 'OUV-011', nom_complet: 'Yassine Bouzid', poste: 'Soudeur', photo_url: null, notify_on_move: true, actif: true },
-    { id: 12, matricule: 'OUV-012', nom_complet: 'Khadija Lazrak', poste: 'Opérateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
-    { id: 13, matricule: 'OUV-013', nom_complet: 'Samir El Amri', poste: 'Contrôleur Qualité', photo_url: null, notify_on_move: true, actif: true },
+    { id: 12, matricule: 'OUV-012', nom_complet: 'Khadija Lazrak', poste: 'Op�rateur Assemblage', photo_url: null, notify_on_move: true, actif: true },
+    { id: 13, matricule: 'OUV-013', nom_complet: 'Samir El Amri', poste: 'Contr�leur Qualit�', photo_url: null, notify_on_move: true, actif: true },
     { id: 14, matricule: 'OUV-014', nom_complet: 'Imane Chahid', poste: 'Technicien Maintenance', photo_url: null, notify_on_move: true, actif: true },
     { id: 15, matricule: 'OUV-015', nom_complet: 'Badr Ouazzani', poste: 'Technicien Maintenance', photo_url: null, notify_on_move: true, actif: true },
   ],
   notificationsEnabled: true,
+  branding: { companyName: '', brandBadge: 'IoT', primaryColor: '#ea580c' },
   habilitations: [
     { ouvrier_id: 2, zone_id: 2 },
     { ouvrier_id: 7, zone_id: 2 },
@@ -79,13 +80,13 @@ const state = {
   ],
   liveWorkers: [
     {
-      ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Opérateur Assemblage',
+      ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', poste: 'Op�rateur Assemblage',
       photo_url: null, notify_on_move: true, mac_address: 'AA:BB:CC:11:22:33', niveau_batterie: 92,
       derniere_detection: minsAgo(0.2), zone_id: 1, zone_nom: 'Atelier Assemblage', zone_type: 'normale',
       non_habilite: false, rssi: -57, pos_x: 100, pos_y: 90, statut: 'present', recorded_at: minsAgo(2),
     },
     {
-      ouvrier_id: 3, matricule: 'OUV-003', nom_complet: 'Salma El Idrissi', poste: 'Contrôleur Qualité',
+      ouvrier_id: 3, matricule: 'OUV-003', nom_complet: 'Salma El Idrissi', poste: 'Contr�leur Qualit�',
       photo_url: null, notify_on_move: true, mac_address: 'AA:BB:CC:11:22:34', niveau_batterie: 87,
       derniere_detection: minsAgo(0.3), zone_id: 1, zone_nom: 'Atelier Assemblage', zone_type: 'normale',
       non_habilite: false, rssi: -60, pos_x: 245, pos_y: 85, statut: 'present', recorded_at: minsAgo(2),
@@ -97,7 +98,7 @@ const state = {
       non_habilite: false, badge_stationary: true, rssi: -63, pos_x: 350, pos_y: 120, statut: 'present', recorded_at: minsAgo(3),
     },
     {
-      ouvrier_id: 5, matricule: 'OUV-005', nom_complet: 'Nadia Berrada', poste: 'Opérateur Assemblage',
+      ouvrier_id: 5, matricule: 'OUV-005', nom_complet: 'Nadia Berrada', poste: 'Op�rateur Assemblage',
       photo_url: null, notify_on_move: true, mac_address: 'AA:BB:CC:11:22:36', niveau_batterie: 95,
       derniere_detection: minsAgo(0.6), zone_id: 1, zone_nom: 'Atelier Assemblage', zone_type: 'normale',
       non_habilite: false, rssi: -59, pos_x: 130, pos_y: 155, statut: 'present', recorded_at: minsAgo(3),
@@ -111,25 +112,25 @@ const state = {
     {
       ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', poste: 'Magasinier',
       photo_url: null, notify_on_move: true, mac_address: 'DD:EE:FF:44:55:66', niveau_batterie: 18,
-      derniere_detection: minsAgo(0.4), zone_id: 2, zone_nom: 'Entrepôt Logistique', zone_type: 'restreinte',
+      derniere_detection: minsAgo(0.4), zone_id: 2, zone_nom: 'Entrep�t Logistique', zone_type: 'restreinte',
       non_habilite: false, rssi: -64, pos_x: 540, pos_y: 90, statut: 'present', recorded_at: minsAgo(2),
     },
     {
       ouvrier_id: 7, matricule: 'OUV-007', nom_complet: 'Rachid Kettani', poste: 'Magasinier',
       photo_url: null, notify_on_move: true, mac_address: 'DD:EE:FF:44:55:67', niveau_batterie: 81,
-      derniere_detection: minsAgo(0.5), zone_id: 2, zone_nom: 'Entrepôt Logistique', zone_type: 'restreinte',
+      derniere_detection: minsAgo(0.5), zone_id: 2, zone_nom: 'Entrep�t Logistique', zone_type: 'restreinte',
       non_habilite: false, rssi: -61, pos_x: 720, pos_y: 95, statut: 'present', recorded_at: minsAgo(2),
     },
     {
-      ouvrier_id: 8, matricule: 'OUV-008', nom_complet: 'Amina Fassi', poste: 'Contrôleur Qualité',
+      ouvrier_id: 8, matricule: 'OUV-008', nom_complet: 'Amina Fassi', poste: 'Contr�leur Qualit�',
       photo_url: null, notify_on_move: true, mac_address: 'DD:EE:FF:44:55:68', niveau_batterie: 90,
-      derniere_detection: minsAgo(0.7), zone_id: 2, zone_nom: 'Entrepôt Logistique', zone_type: 'restreinte',
+      derniere_detection: minsAgo(0.7), zone_id: 2, zone_nom: 'Entrep�t Logistique', zone_type: 'restreinte',
       non_habilite: false, rssi: -62, pos_x: 575, pos_y: 155, statut: 'present', recorded_at: minsAgo(3),
     },
     {
-      ouvrier_id: 9, matricule: 'OUV-009', nom_complet: 'Mehdi Alaoui', poste: "Chef d'équipe",
+      ouvrier_id: 9, matricule: 'OUV-009', nom_complet: 'Mehdi Alaoui', poste: "Chef d'�quipe",
       photo_url: null, notify_on_move: true, mac_address: 'DD:EE:FF:44:55:69', niveau_batterie: 68,
-      derniere_detection: minsAgo(0.9), zone_id: 2, zone_nom: 'Entrepôt Logistique', zone_type: 'restreinte',
+      derniere_detection: minsAgo(0.9), zone_id: 2, zone_nom: 'Entrep�t Logistique', zone_type: 'restreinte',
       non_habilite: false, rssi: -66, pos_x: 745, pos_y: 155, statut: 'present', recorded_at: minsAgo(4),
     },
     {
@@ -145,21 +146,21 @@ const state = {
       non_habilite: false, rssi: -61, pos_x: 260, pos_y: 365, statut: 'present', recorded_at: minsAgo(3),
     },
     {
-      ouvrier_id: 12, matricule: 'OUV-012', nom_complet: 'Khadija Lazrak', poste: 'Opérateur Assemblage',
+      ouvrier_id: 12, matricule: 'OUV-012', nom_complet: 'Khadija Lazrak', poste: 'Op�rateur Assemblage',
       photo_url: null, notify_on_move: true, mac_address: 'EE:FF:11:22:33:03', niveau_batterie: 91,
       derniere_detection: minsAgo(0.8), zone_id: 5, zone_nom: 'Atelier Soudure & Usinage', zone_type: 'danger',
       non_habilite: false, rssi: -64, pos_x: 165, pos_y: 425, statut: 'present', recorded_at: minsAgo(4),
     },
     {
-      ouvrier_id: 13, matricule: 'OUV-013', nom_complet: 'Samir El Amri', poste: 'Contrôleur Qualité',
+      ouvrier_id: 13, matricule: 'OUV-013', nom_complet: 'Samir El Amri', poste: 'Contr�leur Qualit�',
       photo_url: null, notify_on_move: true, mac_address: 'EE:FF:11:22:33:04', niveau_batterie: 76,
-      derniere_detection: minsAgo(0.4), zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', zone_type: 'normale',
+      derniere_detection: minsAgo(0.4), zone_id: 6, zone_nom: 'Contr�le Qualit� & Maintenance', zone_type: 'normale',
       non_habilite: false, rssi: -59, pos_x: 535, pos_y: 355, statut: 'present', recorded_at: minsAgo(2),
     },
     {
       ouvrier_id: 14, matricule: 'OUV-014', nom_complet: 'Imane Chahid', poste: 'Technicien Maintenance',
       photo_url: null, notify_on_move: true, mac_address: 'EE:FF:11:22:33:05', niveau_batterie: 89,
-      derniere_detection: minsAgo(0.6), zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', zone_type: 'normale',
+      derniere_detection: minsAgo(0.6), zone_id: 6, zone_nom: 'Contr�le Qualit� & Maintenance', zone_type: 'normale',
       non_habilite: false, rssi: -62, pos_x: 710, pos_y: 365, statut: 'present', recorded_at: minsAgo(3),
     },
     {
@@ -172,14 +173,14 @@ const state = {
   historique: [
     { id: 110, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -57, pos_x: 100, pos_y: 90, statut: 'present', recorded_at: minsAgo(5) },
     { id: 109, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -60, pos_x: 335, pos_y: 255, statut: 'present', recorded_at: minsAgo(12) },
-    { id: 108, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 6, zone_nom: 'Contrôle Qualité & Maintenance', rssi: -63, pos_x: 560, pos_y: 360, statut: 'present', recorded_at: minsAgo(25) },
+    { id: 108, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 6, zone_nom: 'Contr�le Qualit� & Maintenance', rssi: -63, pos_x: 560, pos_y: 360, statut: 'present', recorded_at: minsAgo(25) },
     { id: 107, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -61, pos_x: 520, pos_y: 255, statut: 'present', recorded_at: minsAgo(35) },
     { id: 106, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 1, zone_nom: 'Atelier Assemblage', rssi: -59, pos_x: 245, pos_y: 135, statut: 'present', recorded_at: minsAgo(90) },
     { id: 105, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -62, pos_x: 245, pos_y: 255, statut: 'present', recorded_at: minsAgo(115) },
-    { id: 104, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 3, zone_nom: 'Entrée Usine', rssi: -55, pos_x: 95, pos_y: 255, statut: 'present', recorded_at: minsAgo(120) },
-    { id: 103, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 2, zone_nom: 'Entrepôt Logistique', rssi: -64, pos_x: 540, pos_y: 90, statut: 'present', recorded_at: minsAgo(5) },
+    { id: 104, ouvrier_id: 1, matricule: 'OUV-001', nom_complet: 'Karim Benali', zone_id: 3, zone_nom: 'Entr�e Usine', rssi: -55, pos_x: 95, pos_y: 255, statut: 'present', recorded_at: minsAgo(120) },
+    { id: 103, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 2, zone_nom: 'Entrep�t Logistique', rssi: -64, pos_x: 540, pos_y: 90, statut: 'present', recorded_at: minsAgo(5) },
     { id: 102, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 4, zone_nom: 'Couloir / Piste', rssi: -65, pos_x: 590, pos_y: 255, statut: 'present', recorded_at: minsAgo(40) },
-    { id: 101, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 3, zone_nom: 'Entrée Usine', rssi: -58, pos_x: 98, pos_y: 255, statut: 'present', recorded_at: minsAgo(110) },
+    { id: 101, ouvrier_id: 2, matricule: 'OUV-002', nom_complet: 'Youssef Amrani', zone_id: 3, zone_nom: 'Entr�e Usine', rssi: -58, pos_x: 98, pos_y: 255, statut: 'present', recorded_at: minsAgo(110) },
   ],
 };
 
@@ -239,9 +240,9 @@ export async function handleDemoRequest(path, options = {}) {
       deltaVsLastWeek: todayRate - weekRate,
       deltaWorkersYesterday: presents - yesterdayWorkers,
       shifts: [
-        { key: 'matin', label: 'Équipe Matin', hours: '06h – 14h', workers: presents, yesterdayWorkers, deltaWorkers: presents - yesterdayWorkers, rate: todayRate, events: 4, topZone: state.zones[0]?.nom || '—' },
-        { key: 'apres_midi', label: 'Équipe Après-midi', hours: '14h – 22h', workers: Math.max(0, presents - 1), yesterdayWorkers: Math.max(0, presents - 1), deltaWorkers: 0, rate: Math.round((Math.max(0, presents - 1) / total) * 100), events: 2, topZone: state.zones[1]?.nom || '—' },
-        { key: 'nuit', label: 'Équipe Nuit', hours: '22h – 06h', workers: 0, yesterdayWorkers: 1, deltaWorkers: -1, rate: 0, events: 0, topZone: '—' },
+        { key: 'matin', label: '�quipe Matin', hours: '06h - 14h', workers: presents, yesterdayWorkers, deltaWorkers: presents - yesterdayWorkers, rate: todayRate, events: 4, topZone: state.zones[0]?.nom || '-' },
+        { key: 'apres_midi', label: '�quipe Apr�s-midi', hours: '14h - 22h', workers: Math.max(0, presents - 1), yesterdayWorkers: Math.max(0, presents - 1), deltaWorkers: 0, rate: Math.round((Math.max(0, presents - 1) / total) * 100), events: 2, topZone: state.zones[1]?.nom || '-' },
+        { key: 'nuit', label: '�quipe Nuit', hours: '22h - 06h', workers: 0, yesterdayWorkers: 1, deltaWorkers: -1, rate: 0, events: 0, topZone: '-' },
       ],
     };
   }
@@ -407,12 +408,12 @@ export async function handleDemoRequest(path, options = {}) {
   if (cleanPath === '/postes') {
     if (!state.postes) {
       state.postes = [
-        { id: 1, nom: 'Opérateur Assemblage' },
+        { id: 1, nom: 'Op�rateur Assemblage' },
         { id: 2, nom: 'Magasinier' },
         { id: 3, nom: 'Technicien Maintenance' },
-        { id: 4, nom: 'Contrôleur Qualité' },
+        { id: 4, nom: 'Contr�leur Qualit�' },
         { id: 5, nom: 'Soudeur' },
-        { id: 6, nom: "Chef d'équipe" },
+        { id: 6, nom: "Chef d'�quipe" },
       ];
     }
     if (method === 'POST') {
@@ -560,12 +561,14 @@ export async function handleDemoRequest(path, options = {}) {
   }
   if (cleanPath === '/settings/branding') {
     if (method === 'PATCH') {
+      const rawColor = String(body.primaryColor || '').trim();
       state.branding = {
         companyName: String(body.companyName || '').trim(),
         brandBadge: String(body.brandBadge || 'IoT').trim() || 'IoT',
+        primaryColor: /^#[0-9a-fA-F]{6}$/.test(rawColor) ? rawColor : '#ea580c',
       };
     }
-    return state.branding || { companyName: '', brandBadge: 'IoT' };
+    return state.branding;
   }
   if (cleanPath === '/settings/alert-rules') {
     if (!state.alertRules) {
@@ -637,7 +640,7 @@ export async function handleDemoRequest(path, options = {}) {
           severity: 'warning',
           zone_id: w.zone_id,
           ouvrier_id: w.ouvrier_id,
-          message: `Badge posé / immobile : ${w.nom_complet} (${w.zone_nom})`,
+          message: `Badge pos� / immobile : ${w.nom_complet} (${w.zone_nom})`,
         });
       });
     }
@@ -651,7 +654,7 @@ export async function handleDemoRequest(path, options = {}) {
             severity: 'danger',
             zone_id: z.id,
             ouvrier_id: inZone[0].ouvrier_id,
-            message: `Travailleur isolé : ${inZone[0].nom_complet} seul en ${z.nom}`,
+            message: `Travailleur isol� : ${inZone[0].nom_complet} seul en ${z.nom}`,
           });
         }
       });
@@ -666,7 +669,7 @@ export async function handleDemoRequest(path, options = {}) {
             rule_type: 'max_capacity',
             severity: 'warning',
             zone_id: z.id,
-            message: `Seuil Max dépassé en ${z.nom} : ${inZone.length}/${cap} ouvriers`,
+            message: `Seuil Max d�pass� en ${z.nom} : ${inZone.length}/${cap} ouvriers`,
           });
         }
       });
@@ -713,7 +716,7 @@ export async function handleDemoRequest(path, options = {}) {
   if (cleanPath === '/users') {
     if (method === 'POST') {
       if (body.role === 'super_admin' && currentDemoUser.role !== 'super_admin') {
-        throw new Error('Seul un Super Administrateur peut créer un compte super_admin');
+        throw new Error('Seul un Super Administrateur peut cr�er un compte super_admin');
       }
       const zoneObj = body.assigned_zone_id ? state.zones.find((z) => z.id === Number(body.assigned_zone_id)) : null;
       const u = {
@@ -731,7 +734,7 @@ export async function handleDemoRequest(path, options = {}) {
   }
   if (cleanPath.startsWith('/users/') && method === 'DELETE') {
     const id = Number(cleanPath.split('/')[2]);
-    if (id === 1) throw new Error('Impossible de supprimer votre propre compte connecté');
+    if (id === 1) throw new Error('Impossible de supprimer votre propre compte connect�');
     state.users = state.users.filter((u) => u.id !== id);
     return { deleted: true };
   }
@@ -739,12 +742,12 @@ export async function handleDemoRequest(path, options = {}) {
     if (!state.roles) {
       state.roles = [
         { code: 'admin', label: 'Administrateur', layout_mode: 'sidebar', default_tab: 'live', allowed_tabs: ['live', 'map_editor', 'analytics', 'history', 'admin'], can_edit_map: true, can_manage_tech: true, can_manage_users: true, show_tech_diag: true, executive_only: false, is_system: true },
-        { code: 'dg', label: 'Directeur Général', layout_mode: 'editorial', default_tab: 'analytics', allowed_tabs: ['analytics'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: true, is_system: true },
+        { code: 'dg', label: 'Directeur G�n�ral', layout_mode: 'editorial', default_tab: 'analytics', allowed_tabs: ['analytics'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: true, is_system: true },
         { code: 'directeur_technique', label: 'Directeur Technique', layout_mode: 'editorial', default_tab: 'analytics', allowed_tabs: ['analytics', 'live', 'map_editor', 'history'], can_edit_map: true, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
-        { code: 'ingenieur', label: 'Ingénieur', layout_mode: 'scada', default_tab: 'live', allowed_tabs: ['live', 'map_editor', 'history', 'admin'], can_edit_map: true, can_manage_tech: true, can_manage_users: false, show_tech_diag: true, executive_only: false, is_system: true },
-        { code: 'chef_equipe', label: "Chef d'équipe", layout_mode: 'cockpit', default_tab: 'live', allowed_tabs: ['live', 'analytics', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
+        { code: 'ingenieur', label: 'Ing�nieur', layout_mode: 'scada', default_tab: 'live', allowed_tabs: ['live', 'map_editor', 'history', 'admin'], can_edit_map: true, can_manage_tech: true, can_manage_users: false, show_tech_diag: true, executive_only: false, is_system: true },
+        { code: 'chef_equipe', label: "Chef d'�quipe", layout_mode: 'cockpit', default_tab: 'live', allowed_tabs: ['live', 'analytics', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
         { code: 'superviseur', label: 'Superviseur', layout_mode: 'cockpit', default_tab: 'live', allowed_tabs: ['live', 'analytics', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
-        { code: 'securite', label: 'Sécurité', layout_mode: 'map_first', default_tab: 'live', allowed_tabs: ['live', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
+        { code: 'securite', label: 'S�curit�', layout_mode: 'map_first', default_tab: 'live', allowed_tabs: ['live', 'history'], can_edit_map: false, can_manage_tech: false, can_manage_users: false, show_tech_diag: false, executive_only: false, is_system: true },
       ];
     }
     if (cleanPath === '/roles' && method === 'POST') {
@@ -769,7 +772,7 @@ export async function handleDemoRequest(path, options = {}) {
     return [
       { id: 1, username: 'admin', role: 'admin', action: 'PATCH', target: '/settings/alert-rules', details: 'stationaryMinutes=15', created_at: minsAgo(4) },
       { id: 2, username: 'ingenieur', role: 'ingenieur', action: 'POST', target: '/map/versions', details: 'Plan Atelier v2', created_at: minsAgo(22) },
-      { id: 3, username: 'chef_equipe', role: 'chef_equipe', action: 'LOGIN', target: 'auth', details: 'Connexion réussie', created_at: minsAgo(48) },
+      { id: 3, username: 'chef_equipe', role: 'chef_equipe', action: 'LOGIN', target: 'auth', details: 'Connexion r�ussie', created_at: minsAgo(48) },
     ];
   }
   if (cleanPath === '/super-admin/app-logs') {
@@ -783,3 +786,4 @@ export async function handleDemoRequest(path, options = {}) {
   }
   return {};
 }
+

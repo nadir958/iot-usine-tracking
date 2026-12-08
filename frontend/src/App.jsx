@@ -33,6 +33,7 @@ export default function App() {
   const [schedulerInterval, setSchedulerInterval] = useState(300);
   const [floorplanImage, setFloorplanImage] = useState('');
   const [branding, setBranding] = useState({ companyName: '', brandBadge: 'IoT' });
+  const [primaryColorPreview, setPrimaryColorPreview] = useState(null);
   const [habilitations, setHabilitations] = useState([]);
   const [equipments, setEquipments] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -51,11 +52,11 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const color = branding?.primaryColor || '#ea580c';
+    const color = primaryColorPreview || branding?.primaryColor || '#ea580c';
     document.documentElement.style.setProperty('--primary', color);
     document.documentElement.style.setProperty('--primary-hover', color);
     document.documentElement.style.setProperty('--primary-soft', `${color}22`);
-  }, [branding?.primaryColor]);
+  }, [branding?.primaryColor, primaryColorPreview]);
 
   useEffect(() => {
     notifEnabledRef.current = notificationsEnabled;
@@ -69,11 +70,11 @@ export default function App() {
       id,
       critical: isCritical,
       title: nonHabilite
-        ? `⚠ ACCÈS NON HABILITÉ : ${worker.nom_complet}`
+        ? `? ACC�S NON HABILIT� : ${worker.nom_complet}`
         : isCritical
-        ? `⚠ ALERTE ZONE DANGER : ${worker.nom_complet}`
-        : `${worker.nom_complet} a changé de salle`,
-      detail: `${worker.zone_nom || 'Hors zone'} → ${newZoneName}`,
+        ? `? ALERTE ZONE DANGER : ${worker.nom_complet}`
+        : `${worker.nom_complet} a chang� de salle`,
+      detail: `${worker.zone_nom || 'Hors zone'}  ${newZoneName}`,
       time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
     };
     setNotifications((prev) => [entry, ...prev].slice(0, 30));
@@ -219,18 +220,18 @@ export default function App() {
             <button
               className={`tab-btn ${tab === 'live' && !profileWorker ? 'active' : ''}`}
               onClick={() => { setProfileWorker(null); setTab('live'); }}
-              title="Temps Réel"
+              title="Temps R�el"
             >
-              <Radio size={17} /> <span className="tab-text">Temps Réel</span>
+              <Radio size={17} /> <span className="tab-text">Temps R�el</span>
             </button>
           )}
           {roleCfg.allowedTabs.includes('map_editor') && (
             <button
               className={`tab-btn ${tab === 'map_editor' && !profileWorker ? 'active' : ''}`}
               onClick={() => { setProfileWorker(null); setTab('map_editor'); }}
-              title="Éditeur de Plan & Versions"
+              title="�diteur de Plan & Versions"
             >
-              <Layers size={17} /> <span className="tab-text">Éditeur Plan</span>
+              <Layers size={17} /> <span className="tab-text">�diteur Plan</span>
             </button>
           )}
           {roleCfg.allowedTabs.includes('analytics') && (
@@ -263,17 +264,17 @@ export default function App() {
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
-          {/* Bouton Mode Écran TV Atelier (Andon) */}
+          {/* Bouton Mode �cran TV Atelier (Andon) */}
           <button
             className="btn btn-outline"
             style={{ padding: '0.4rem 0.55rem', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem' }}
             onClick={() => setAndonMode(true)}
-            title="Mode Écran TV Atelier (Andon)"
+            title="Mode �cran TV Atelier (Andon)"
           >
             <Tv size={15} color="var(--primary)" /> <span className="hidden xl:inline">TV Andon</span>
           </button>
 
-          {/* Bouton Thème Clair / Sombre (désactivé temporairement) */}
+          {/* Bouton Th�me Clair / Sombre (d�sactiv� temporairement) */}
           {DARK_MODE_ENABLED && (
             <button
               className="btn btn-outline"
@@ -291,7 +292,7 @@ export default function App() {
               className="btn btn-outline"
               style={{ padding: '0.42rem 0.6rem', display: 'flex', alignItems: 'center' }}
               onClick={() => { setNotifOpen((v) => !v); setUnreadCount(0); }}
-              title={notificationsEnabled ? 'Notifications actives' : 'Notifications désactivées'}
+              title={notificationsEnabled ? 'Notifications actives' : 'Notifications d�sactiv�es'}
             >
               <Bell size={15} color={notificationsEnabled ? 'currentColor' : '#94a3b8'} />
             </button>
@@ -306,13 +307,13 @@ export default function App() {
                   </span>
                 </div>
                 {notifications.length === 0 ? (
-                  <p style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Aucun changement de salle récent.</p>
+                  <p style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Aucun changement de salle r�cent.</p>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {notifications.map((n) => (
                       <div key={n.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: '0.45rem', fontSize: '0.78rem' }}>
                         <div style={{ fontWeight: 600 }}>{n.title}</div>
-                        <div style={{ color: 'var(--muted)' }}>{n.detail} • {n.time}</div>
+                        <div style={{ color: 'var(--muted)' }}>{n.detail}  {n.time}</div>
                       </div>
                     ))}
                   </div>
@@ -343,7 +344,7 @@ export default function App() {
                 {new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'Bonsoir' : 'Bonjour'}, <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{user.username}.</span>
               </h1>
               <p className="text-xs text-muted mt-1 m-0">
-                {stats.presents_maintenant ?? liveWorkers.filter((w) => w.statut === 'present').length} ouvriers en poste · {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32 actives
+                {stats.presents_maintenant ?? liveWorkers.filter((w) => w.statut === 'present').length} ouvriers en poste � {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32 actives
               </p>
             </div>
             <div className="flex items-center gap-1.5 text-xs">
@@ -438,6 +439,7 @@ export default function App() {
                 schedulerInterval={schedulerInterval}
                 branding={branding}
                 habilitations={habilitations}
+                onPreviewPrimaryColor={setPrimaryColorPreview}
                 onRefresh={loadAll}
               />
             )}
@@ -445,11 +447,11 @@ export default function App() {
         )}
       </main>
 
-      {/* Barre de statut & urgence en bas (masquée pour le moment)
+      {/* Barre de statut & urgence en bas (masqu�e pour le moment)
       <footer className="status-footer">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <span className={`badge ${wsConnected ? 'badge-success' : 'badge-warning'}`}>
-            ● {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} ESP32
+            ? {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} ESP32
           </span>
           {lowBatteryWorkers.length > 0 && (
             <button
@@ -467,14 +469,14 @@ export default function App() {
           className="badge badge-danger"
           style={{ border: '1px solid #ef4444', cursor: 'pointer', padding: '0.35rem 0.7rem' }}
           onClick={() => setMusteringOpen(true)}
-          title="Mode Évacuation / Appel d'urgence (Mustering)"
+          title="Mode �vacuation / Appel d'urgence (Mustering)"
         >
           <ShieldAlert size={14} /> <span>Urgence</span>
         </button>
       </footer>
       */}
 
-      {/* Toasts temps réel */}
+      {/* Toasts temps r�el */}
       <div className="toast-stack">
         <AnimatePresence>
           {toasts.map((t) => (
@@ -490,7 +492,7 @@ export default function App() {
               <div>
                 <div style={{ fontWeight: 600 }}>{t.title}</div>
                 <div style={{ color: '#a1a1aa', fontSize: '0.75rem', marginTop: '0.15rem' }}>
-                  {t.detail} • {t.time}
+                  {t.detail}  {t.time}
                 </div>
               </div>
               <button
@@ -504,14 +506,14 @@ export default function App() {
         </AnimatePresence>
       </div>
 
-      {/* Modal Mode Évacuation / Urgence (Mustering) */}
+      {/* Modal Mode �vacuation / Urgence (Mustering) */}
       {musteringOpen && (
         <div className="popup-backdrop" onClick={() => setMusteringOpen(false)}>
           <div className="popup-card" style={{ maxWidth: '620px', maxHeight: '85vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--danger)' }}>
                 <ShieldAlert size={20} />
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Mode Évacuation / Appel d'Urgence</h3>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Mode �vacuation / Appel d'Urgence</h3>
               </div>
               <button className="btn btn-outline" style={{ padding: '0.3rem 0.5rem' }} onClick={() => setMusteringOpen(false)}>
                 <X size={15} />
@@ -525,16 +527,16 @@ export default function App() {
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', background: 'var(--danger-soft)', padding: '0.75rem 1rem', borderRadius: '0.75rem' }}>
                     <div style={{ fontSize: '0.85rem' }}>
-                      <strong>{insideWorkers.length}</strong> personne(s) détectée(s) à l'intérieur •{' '}
-                      <strong style={{ color: 'var(--success)' }}>{checkedCount}</strong> évacuée(s) / pointée(s)
+                      <strong>{insideWorkers.length}</strong> personne(s) d�tect�e(s) � l'int�rieur {' '}
+                      <strong style={{ color: 'var(--success)' }}>{checkedCount}</strong> �vacu�e(s) / point�e(s)
                     </div>
                     <button className="btn btn-outline" style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem' }} onClick={() => setEvacuatedIds({})}>
-                      Réinitialiser
+                      R�initialiser
                     </button>
                   </div>
 
                   {insideWorkers.length === 0 ? (
-                    <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucun ouvrier détecté à l'intérieur de l'usine.</p>
+                    <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>Aucun ouvrier d�tect� � l'int�rieur de l'usine.</p>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                       {insideWorkers.map((w) => {
@@ -551,12 +553,12 @@ export default function App() {
                               <div>
                                 <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{w.nom_complet} ({w.matricule})</div>
                                 <div style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>
-                                  Dernière zone : <strong>{w.zone_nom || 'Inconnue'}</strong>
+                                  Derni�re zone : <strong>{w.zone_nom || 'Inconnue'}</strong>
                                 </div>
                               </div>
                             </div>
                             <span className={`badge ${isChecked ? 'badge-success' : 'badge-danger'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                              <CheckCircle2 size={13} /> {isChecked ? 'Évacué' : 'À vérifier'}
+                              <CheckCircle2 size={13} /> {isChecked ? '�vacu�' : '� v�rifier'}
                             </span>
                           </div>
                         );
@@ -572,3 +574,4 @@ export default function App() {
     </div>
   );
 }
+
