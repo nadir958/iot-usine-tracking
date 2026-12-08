@@ -220,18 +220,18 @@ export default function App() {
             <button
               className={`tab-btn ${tab === 'live' && !profileWorker ? 'active' : ''}`}
               onClick={() => { setProfileWorker(null); setTab('live'); }}
-              title="Temps R�el"
+              title="Temps Réel"
             >
-              <Radio size={17} /> <span className="tab-text">Temps R�el</span>
+              <Radio size={17} /> <span className="tab-text">Temps Réel</span>
             </button>
           )}
           {roleCfg.allowedTabs.includes('map_editor') && (
             <button
               className={`tab-btn ${tab === 'map_editor' && !profileWorker ? 'active' : ''}`}
               onClick={() => { setProfileWorker(null); setTab('map_editor'); }}
-              title="�diteur de Plan & Versions"
+              title="Éditeur de Plan & Versions"
             >
-              <Layers size={17} /> <span className="tab-text">�diteur Plan</span>
+              <Layers size={17} /> <span className="tab-text">Éditeur Plan</span>
             </button>
           )}
           {roleCfg.allowedTabs.includes('analytics') && (
@@ -344,7 +344,7 @@ export default function App() {
                 {new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'Bonsoir' : 'Bonjour'}, <span style={{ color: 'var(--muted)', fontWeight: 500 }}>{user.username}.</span>
               </h1>
               <p className="text-xs text-muted mt-1 m-0">
-                {stats.presents_maintenant ?? liveWorkers.filter((w) => w.statut === 'present').length} ouvriers en poste � {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32 actives
+                {stats.presents_maintenant ?? liveWorkers.filter((w) => w.statut === 'present').length} ouvriers en poste • {stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32 actives
               </p>
             </div>
             <div className="flex items-center gap-1.5 text-xs">
