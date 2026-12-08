@@ -288,10 +288,12 @@ export default function App() {
             <strong>{wsConnected ? 'Connexion active' : 'Connexion interrompue'}</strong>
             <span>{stats.online_nodes ?? 0}/{stats.total_nodes ?? 0} passerelles ESP32</span>
           </div>
-          <div className="sidebar-user-avatar" aria-hidden="true">{(user.username || 'A').slice(0, 1).toUpperCase()}</div>
-          <div className="sidebar-user-copy">
-            <strong>{user.username}</strong>
-            <span>{roleCfg.label || user.role}</span>
+          <div className="flex items-center gap-2.5 mt-1">
+            <div className="sidebar-user-avatar shrink-0" aria-hidden="true">{(user.username || 'A').slice(0, 1).toUpperCase()}</div>
+            <div className="sidebar-user-copy">
+              <strong>{user.username}</strong>
+              <span>{roleCfg.label || user.role}</span>
+            </div>
           </div>
         </div>
 
