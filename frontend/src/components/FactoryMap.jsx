@@ -601,7 +601,7 @@ export default function FactoryMap({
 
       <div
         ref={viewportRef}
-        className={`map-viewport flex-1 min-w-0 ${expanded ? 'min-h-[72vh]' : ''}`}
+        className={`map-viewport flex-1 min-w-0 ${expanded ? 'min-h-0' : ''}`}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
