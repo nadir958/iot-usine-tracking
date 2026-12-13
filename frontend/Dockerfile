@@ -6,6 +6,8 @@ RUN npm install
 
 COPY index.html vite.config.js postcss.config.js tailwind.config.js ./
 COPY src ./src
+ARG VITE_DEMO_MODE=false
+ENV VITE_DEMO_MODE=$VITE_DEMO_MODE
 RUN npm run build
 
 FROM nginx:1.27-alpine

@@ -97,6 +97,18 @@ services:
     networks:
       - iot-net
 
+  frontend-demo:
+    build:
+      context: ./frontend
+      args:
+        VITE_DEMO_MODE: "true"
+    container_name: iot-frontend-demo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    networks:
+      - iot-net
+
 volumes:
   mosquitto_data:
   mosquitto_log:
