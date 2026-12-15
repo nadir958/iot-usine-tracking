@@ -693,20 +693,6 @@ export default function FactoryMap({
 
                     <rect width={MAP_W} height={MAP_H} fill="var(--surface)" />
 
-                    {/* Portes & liaisons architecturales Couloir ↔ Ateliers */}
-                    {!bgImage && (
-                      <g style={{ pointerEvents: 'none' }} stroke="#94a3b8" strokeWidth="1.3" fill="none" opacity="0.7">
-                        {/* Porte Entrée Usine -> Couloir */}
-                        <path d="M 165 246 L 179 246 A 14 14 0 0 1 165 260" />
-                        {/* Portes Ateliers Nord -> Couloir (y = 220..230) */}
-                        <path d="M 220 220 L 220 234 A 14 14 0 0 0 234 220" />
-                        <path d="M 660 220 L 660 234 A 14 14 0 0 0 674 220" />
-                        {/* Portes Ateliers Sud -> Couloir (y = 280..290) */}
-                        <path d="M 220 290 L 220 276 A 14 14 0 0 1 234 290" />
-                        <path d="M 660 290 L 660 276 A 14 14 0 0 1 674 290" />
-                      </g>
-                    )}
-
                     {/* Plan d'usine épuré (équipements personnalisés ou discrets) */}
                     {!bgImage && showEquipment && (
                       <g style={{ pointerEvents: 'none' }}>
