@@ -5,8 +5,8 @@ import { Check, Edit3, Expand, Filter, Flame, Image as ImageIcon, Layers, Maximi
 import { apiFetch } from '../api';
 import WorkerAvatar from './WorkerAvatar';
 
-const MAP_W = 900;
-const MAP_H = 515;
+const MAP_W = 1400;
+const MAP_H = 800;
 
 function compressFloorplanImage(file) {
   return new Promise((resolve, reject) => {

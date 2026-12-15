@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Cpu, History, Image as ImageIcon, Layers, MapPin, Plus, Save, Trash2, Wrench } from 'lucide-react';
 import { apiFetch } from '../api';
 
-const MAP_W = 900;
-const MAP_H = 515;
+const MAP_W = 1400;
+const MAP_H = 800;
 
 export default function MapEditorView({ zones = [], nodes = [], equipments = [], floorplanImage = '', onRefresh }) {
   const [zoneList, setZoneList] = useState([]);
