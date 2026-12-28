@@ -92,6 +92,9 @@ services:
     restart: unless-stopped
     depends_on:
       - node-api
+    environment:
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
     ports:
       - "80:80"
     networks:
